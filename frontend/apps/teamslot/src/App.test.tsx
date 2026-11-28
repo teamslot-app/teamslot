@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -25,9 +25,10 @@ describe('accueil', () => {
     expect(screen.queryByText(/Marrakech/)).toBeNull()
   })
 
-  it("le bouton principal mène à l'inscription", async () => {
+  it("le bouton principal de l'accroche mène à l'inscription", async () => {
     ouvrir('/')
-    await userEvent.click(screen.getByRole('link', { name: 'Créer mon compte' }))
+    const accroche = screen.getByRole('heading', { level: 1 }).closest('section') as HTMLElement
+    await userEvent.click(within(accroche).getByRole('link', { name: 'Créer mon compte' }))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Créer un compte')
   })
 
@@ -39,14 +40,37 @@ describe('accueil', () => {
 
   it("une adresse inconnue renvoie à l'accueil", () => {
     ouvrir('/nimporte-quoi')
-    expect(screen.getByRole('link', { name: 'Créer mon compte' })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'Créer mon compte' }).length).toBeGreaterThan(0)
   })
 
-  it("sans WebGL (ou animations réduites) : image fixe du terrain, décorative, et pas de consigne de jeu", () => {
+  it('présente le parcours en trois étapes : trouve, organise, paie', () => {
+    ouvrir('/')
+    const etapes = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(etapes).toEqual(
+      expect.arrayContaining(['Le bon terrain.Au bon moment.', 'Ton équipe.Au complet.', 'Ta part.Comme tu veux.']),
+    )
+    expect(screen.getByText('03 — Paie')).toBeTruthy()
+  })
+
+  it('les cartes sont signalées comme des exemples, jamais comme de vraies réservations', () => {
+    ouvrir('/')
+    expect(screen.getByRole('complementary', { name: 'Exemple de réservation' })).toBeTruthy()
+    const terrains = screen.getByRole('list', { name: 'Exemples de terrains' })
+    expect(within(terrains).getAllByText('Exemple')).toHaveLength(3)
+    expect(screen.getByRole('figure', { name: /Illustration/ })).toBeTruthy()
+  })
+
+  it('« Comment ça marche » mène à la section des étapes', () => {
+    ouvrir('/')
+    expect(screen.getByRole('link', { name: 'Comment ça marche' }).getAttribute('href')).toBe('#comment')
+    expect(document.getElementById('comment')).toBeTruthy()
+  })
+
+  it("sans WebGL (ou animations réduites) : ballon dessiné, décoratif, pas de 3D ni de consigne de défilement", () => {
     const { container } = ouvrir('/')
-    const image = container.querySelector('img')
-    expect(image?.getAttribute('alt')).toBe('')
-    expect(image?.getAttribute('src')).toBe('/accueil/affiche-bureau.webp')
-    expect(screen.queryByText(/Attrape le ballon/)).toBeNull()
+    expect(container.querySelector('canvas')).toBeNull()
+    expect(container.querySelector('.ballon-css')?.getAttribute('aria-hidden')).toBe('true')
+    expect(screen.queryByText(/suivre le ballon/)).toBeNull()
+    expect(container.querySelector('img')).toBeNull()
   })
 })

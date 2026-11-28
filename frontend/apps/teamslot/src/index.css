@@ -6,7 +6,7 @@
  * Thème « Terrain de nuit » (maquette Figma) : fond vert nuit, action en citron vert, titres papier.
  * Polices auto-hébergées (@fontsource, licence OFL) : Manrope pour les titres, DM Sans pour le texte ;
  * les mots en italique (<em>) passent en Georgia, police système (rien n'est téléchargé).
- * Les composants n'utilisent QUE ces jetons ; la scène 3D lit les siens (getComputedStyle).
+ * Les composants n'utilisent QUE ces jetons ; le ballon 3D lit les siens (getComputedStyle).
  * Contrastes mesurés (WCAG AA, 4,5:1 minimum) :
  *   papier/nuit 17,7:1 · sauge/nuit 8,7:1 · citron/nuit 14,8:1 · encre/citron 13,7:1
  *   encre/citron-vif 14,7:1 · alerte/nuit 8,4:1 · sauge/nuit-claire 8,0:1
@@ -21,15 +21,12 @@
   --color-encre: #111a16; /* texte sur le citron */
   --color-alerte: #ff8a80; /* erreurs, toujours avec un texte */
 
-  /* scène 3D seulement */
+  /* décor de l'accueil (terrain dessiné, lumières du ballon 3D) */
   --color-gazon: #0e4426; /* pelouse */
   --color-gazon-tonte: #145530; /* bande de tonte plus claire */
-  --color-tonte-sombre: #0b3a21; /* bande de tonte sombre (herbe couchée) */
-  --color-craie: #e6ebdc; /* marquage du terrain, cage, panneaux clairs du ballon */
+  --color-craie: #e6ebdc; /* marquage du terrain, joueurs du schéma */
   --color-projecteur: #ffe7bf; /* lumière chaude des projecteurs */
-  --color-horizon: #2f4b3d; /* vert du grillage à l'horizon de la photo HDRI (brume) */
-  --color-metal: #9aa3a0; /* grillage, poteaux */
-  --color-ciel: #23414c; /* ciel de nuit, lumière d'ambiance */
+  --color-ciel: #23414c; /* ciel de nuit, lumière d'ambiance du ballon */
 
   --font-titre: 'Manrope Variable', system-ui, sans-serif;
   --font-sans: 'DM Sans Variable', system-ui, sans-serif;
@@ -99,17 +96,5 @@
       --aimant-x: 0px;
       --aimant-y: 0px;
     }
-  }
-}
-
-@keyframes but-entree {
-  0% { transform: scale(0.6) rotate(-6deg); opacity: 0; }
-  40% { transform: scale(1.08) rotate(-3deg); opacity: 1; }
-  100% { transform: scale(1) rotate(-3deg); opacity: 1; }
-}
-@utility anim-but {
-  animation: but-entree 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
   }
 }

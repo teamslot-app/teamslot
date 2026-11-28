@@ -1,0 +1,529 @@
+/*
+ * Accueil (maquette Figma « Terrain de nuit »). Uniquement les jetons de index.css (var(--color-…)),
+ * mélangés avec color-mix pour les transparences : aucune couleur en dur. Aucune image externe : le fond
+ * du terrain, les vignettes et le ballon de secours sont dessinés en CSS.
+ * Les apparitions au défilement passent par animation-timeline (CSS pur, aucun attribut style).
+ */
+
+.accueil {
+  background: var(--color-nuit);
+  color: var(--color-papier);
+  overflow-x: clip;
+}
+
+.accueil :where(section) {
+  scroll-margin-top: 6rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.accueil) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Le canevas 3D ne doit jamais capter un clic : three.js écrit pointer-events sur ses éléments. */
+.ballon-3d * {
+  pointer-events: none !important;
+}
+
+.etiquette {
+  margin-bottom: 1.5rem;
+  font: 700 0.65rem var(--font-titre);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-citron);
+}
+
+/* ---------- barre de navigation flottante ---------- */
+.barre-flottante {
+  position: fixed;
+  z-index: 50;
+  top: 1.25rem;
+  left: 4vw;
+  right: 4vw;
+  min-height: 4.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 0.75rem 0 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--color-papier) 13%, transparent);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--color-nuit) 70%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 50px color-mix(in oklab, var(--color-nuit) 40%, transparent);
+}
+
+/* ---------- hero ---------- */
+.hero {
+  position: relative;
+  min-height: max(100svh, 44rem);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* terrain de nuit dessiné : deux projecteurs, la pelouse rayée en perspective, le marquage */
+.hero-fond {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 45% 35% at 18% -8%, color-mix(in oklab, var(--color-projecteur) 30%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 88% -6%, color-mix(in oklab, var(--color-projecteur) 24%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--color-nuit) 0%, var(--color-nuit-claire) 50%, var(--color-nuit) 100%);
+}
+.hero-pelouse {
+  position: absolute;
+  left: -40%;
+  right: -40%;
+  bottom: 0;
+  height: 58%;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--color-gazon) 85%, var(--color-nuit)) 0 5%,
+    color-mix(in oklab, var(--color-gazon-tonte) 85%, var(--color-nuit)) 5% 10%
+  );
+  transform: perspective(520px) rotateX(58deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(to top, black 45%, transparent);
+}
+.hero-ligne {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(6% + 5vw);
+  height: 2px;
+  background: color-mix(in oklab, var(--color-craie) 30%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 30%, black 85%, transparent);
+}
+.hero-rond {
+  position: absolute;
+  left: 62%;
+  bottom: 6%;
+  width: 46vw;
+  height: 10vw;
+  translate: -50% 0;
+  border: 2px solid color-mix(in oklab, var(--color-craie) 30%, transparent);
+  border-radius: 50%;
+}
+/* voile à gauche : le texte reste lisible sur la pelouse */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--color-nuit) 85%, transparent) 0%, transparent 60%);
+}
+
+.hero-ballon {
+  position: absolute;
+  z-index: 3;
+  right: 12vw;
+  bottom: 6vh;
+  width: clamp(200px, 24vw, 360px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 40px 35px color-mix(in oklab, var(--color-nuit) 70%, transparent));
+}
+
+.carte-flottante {
+  position: absolute;
+  z-index: 20;
+  right: 5vw;
+  top: 24%;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 1rem 0.6rem 0.6rem;
+  border: 1px solid color-mix(in oklab, var(--color-papier) 15%, transparent);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--color-nuit-claire) 80%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 22px 50px color-mix(in oklab, var(--color-nuit) 35%, transparent);
+}
+
+.indice-defilement {
+  position: absolute;
+  z-index: 20;
+  bottom: 1.75rem;
+  left: 8vw;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-papier) 55%, transparent);
+}
+.indice-defilement i {
+  position: relative;
+  width: 42px;
+  height: 1px;
+  background: color-mix(in oklab, var(--color-papier) 35%, transparent);
+}
+.indice-defilement i::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 1px;
+  background: var(--color-papier);
+  animation: indice 1.6s infinite;
+}
+@keyframes indice {
+  to {
+    transform: translateX(32px);
+  }
+}
+
+/* ---------- mini-terrain (vignettes) ---------- */
+.mini-terrain {
+  position: relative;
+  flex: none;
+  width: 4.5rem;
+  height: 4.2rem;
+  border-radius: 12px;
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, var(--color-gazon) 0 18%, var(--color-gazon-tonte) 18% 36%);
+}
+.mini-terrain::before {
+  content: '';
+  position: absolute;
+  inset: 18% 12%;
+  border: 1px solid color-mix(in oklab, var(--color-craie) 70%, transparent);
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent calc(50% - 0.5px),
+    color-mix(in oklab, var(--color-craie) 70%, transparent) calc(50% - 0.5px) calc(50% + 0.5px),
+    transparent calc(50% + 0.5px)
+  );
+}
+.mini-terrain-format {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--color-citron);
+  color: var(--color-encre);
+  font-size: 0.55rem;
+  font-weight: 700;
+}
+
+/* ---------- les trois étapes ---------- */
+.etapes {
+  position: relative;
+  background:
+    radial-gradient(circle at 70% 80%, color-mix(in oklab, var(--color-gazon-tonte) 60%, transparent) 0, transparent 38%),
+    linear-gradient(135deg, var(--color-nuit), var(--color-nuit-claire));
+}
+.etapes::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image:
+    linear-gradient(90deg, var(--color-papier) 1px, transparent 1px),
+    linear-gradient(var(--color-papier) 1px, transparent 1px);
+  background-size: 70px 70px;
+  pointer-events: none;
+}
+.etape-ligne {
+  position: relative;
+  z-index: 20;
+  min-height: 90vh;
+  display: grid;
+  align-items: center;
+  gap: 3rem;
+  padding: 6rem 9vw;
+}
+@media (min-width: 900px) {
+  .etape-ligne {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  .etape-inversee > :first-child {
+    order: 2;
+  }
+}
+
+.pile-terrains {
+  display: grid;
+  gap: 1rem;
+}
+.carte-terrain {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1.1rem 0.6rem 0.6rem;
+  border: 1px solid color-mix(in oklab, var(--color-papier) 13%, transparent);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--color-nuit-claire) 90%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 40px color-mix(in oklab, var(--color-nuit) 25%, transparent);
+}
+@media (min-width: 900px) {
+  .carte-terrain:nth-child(2) {
+    margin-left: 2.4rem;
+  }
+  .carte-terrain:nth-child(3) {
+    margin-left: 4.8rem;
+  }
+}
+
+.panneau-match {
+  margin: 0;
+  padding: 1.75rem;
+  border: 1px solid color-mix(in oklab, var(--color-papier) 15%, transparent);
+  border-radius: 30px;
+  background: color-mix(in oklab, var(--color-nuit-claire) 75%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 40px 90px color-mix(in oklab, var(--color-nuit) 50%, transparent);
+}
+.equipe {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.equipe small {
+  margin: 0.8rem 0 0.3rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-sauge);
+}
+.equipe strong {
+  font: 600 clamp(1rem, 2vw, 1.4rem) var(--font-titre);
+  color: var(--color-papier);
+}
+.avatars {
+  display: flex;
+}
+.avatars span {
+  width: 2.6rem;
+  height: 2.6rem;
+  margin-left: -0.45rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--color-nuit-claire);
+  border-radius: 50%;
+  background: var(--color-gazon-tonte);
+  color: var(--color-papier);
+  font-size: 0.6rem;
+}
+.avatars span:first-child {
+  margin-left: 0;
+}
+.avatars span:last-child {
+  background: var(--color-citron);
+  color: var(--color-encre);
+}
+
+.schema-terrain {
+  position: relative;
+  height: 15rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--color-craie) 30%, transparent);
+  border-radius: 8px;
+  background: repeating-linear-gradient(90deg, var(--color-gazon) 0 12.5%, var(--color-gazon-tonte) 12.5% 25%);
+}
+.schema-terrain::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid color-mix(in oklab, var(--color-craie) 30%, transparent);
+}
+.rond-central {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5.5rem;
+  height: 5.5rem;
+  translate: -50% -50%;
+  border: 1px solid color-mix(in oklab, var(--color-craie) 30%, transparent);
+  border-radius: 50%;
+}
+.surface {
+  position: absolute;
+  top: 25%;
+  width: 13%;
+  height: 50%;
+  border: 1px solid color-mix(in oklab, var(--color-craie) 30%, transparent);
+}
+.surface.gauche {
+  left: -1px;
+}
+.surface.droite {
+  right: -1px;
+}
+.joueur {
+  position: absolute;
+  width: 1.6rem;
+  height: 1.6rem;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: normal 700 0.55rem var(--font-sans);
+  color: var(--color-encre);
+  background: var(--color-craie);
+  box-shadow: 0 5px 10px var(--color-nuit);
+}
+.joueur-5,
+.joueur-6,
+.joueur-7,
+.joueur-8 {
+  background: var(--color-citron);
+}
+/* positions de la maquette (pas d'attribut style : la CSP de production le bloquerait) */
+.joueur-1 { left: 12%; top: 26%; }
+.joueur-2 { left: 24%; top: 50%; }
+.joueur-3 { left: 35%; top: 74%; }
+.joueur-4 { left: 44%; top: 26%; }
+.joueur-5 { left: 56%; top: 50%; }
+.joueur-6 { left: 65%; top: 74%; }
+.joueur-7 { left: 76%; top: 26%; }
+.joueur-8 { left: 88%; top: 50%; }
+
+.barre-progression {
+  flex: 1;
+  min-width: 8rem;
+  height: 3px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--color-papier) 12%, transparent);
+}
+.barre-progression i {
+  display: block;
+  width: 80%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-citron);
+}
+
+.carte-paiement {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border: 1px solid color-mix(in oklab, var(--color-papier) 13%, transparent);
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--color-nuit-claire) 85%, transparent);
+}
+
+/* ---------- appel final ---------- */
+.appel-final {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 8vw 8vw 9rem;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 50% 40% at 80% 70%, color-mix(in oklab, var(--color-gazon-tonte) 70%, transparent), transparent 70%),
+    radial-gradient(ellipse 35% 30% at 85% -5%, color-mix(in oklab, var(--color-projecteur) 20%, transparent), transparent 70%),
+    var(--color-nuit);
+}
+.pied-de-page {
+  position: absolute;
+  z-index: 20;
+  left: 5vw;
+  right: 5vw;
+  bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid color-mix(in oklab, var(--color-papier) 18%, transparent);
+  font-size: 0.7rem;
+  color: var(--color-sauge);
+}
+
+/* ---------- ballon dessiné (secours sans WebGL) ---------- */
+.ballon-css {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 24%,
+    var(--color-papier) 0 5%,
+    var(--color-craie) 34%,
+    color-mix(in oklab, var(--color-craie) 60%, var(--color-nuit)) 65%,
+    var(--color-nuit-claire) 100%
+  );
+  box-shadow:
+    inset -20px -20px 35px color-mix(in oklab, var(--color-nuit) 45%, transparent),
+    inset 10px 10px 28px color-mix(in oklab, var(--color-papier) 70%, transparent);
+}
+.ballon-css .pan {
+  position: absolute;
+  z-index: 2;
+  width: 26%;
+  height: 25%;
+  background: var(--color-encre);
+  clip-path: polygon(50% 0, 100% 36%, 82% 100%, 18% 100%, 0 36%);
+}
+.ballon-css .p1 { left: 38%; top: 35%; rotate: 8deg; }
+.ballon-css .p2 { left: 5%; top: 29%; scale: 0.75; rotate: -28deg; }
+.ballon-css .p3 { right: 4%; top: 17%; scale: 0.6; rotate: 35deg; }
+.ballon-css .p4 { right: 9%; bottom: 8%; scale: 0.72; rotate: -5deg; }
+.ballon-css .p5 { left: 18%; bottom: -5%; scale: 0.64; rotate: 20deg; }
+.ballon-css .reflet {
+  position: absolute;
+  z-index: 3;
+  left: 22%;
+  top: 14%;
+  width: 28%;
+  height: 16%;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--color-papier) 50%, transparent);
+  filter: blur(12px);
+}
+
+/* ---------- apparitions au défilement (CSS pur, navigateurs récents) ---------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .apparait {
+      animation: apparait linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 35%;
+    }
+  }
+}
+@keyframes apparait {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+}
+
+@media (max-width: 899px) {
+  .hero {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .carte-flottante {
+    position: relative;
+    inset: auto;
+    align-self: flex-start;
+    margin: -3rem 7vw 4rem;
+  }
+  .hero-ballon {
+    right: -6vw;
+    bottom: 22vh;
+    width: 44vw;
+  }
+  .indice-defilement {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indice-defilement i::after {
+    animation: none;
+  }
+}
