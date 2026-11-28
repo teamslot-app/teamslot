@@ -24,14 +24,14 @@ npm run lint
 npm run build
 ```
 
-## Fichiers réels (`public/accueil/`)
+## Fichiers réels (`public/`)
 
 | Fichier | Origine | Licence |
 |---|---|---|
-| `ballon/` (glTF + textures 1K) | « Dirty Football », Poly Haven, converti depuis le .blend 4K | CC0 |
-| `affiche-*.webp` | rendu fixe de l'ancienne scène (herbe ambientCG), sans texte ; fond des écrans de connexion | CC0 (dérivé de fichiers CC0) |
+| `connexion/terrains-nuit.webp` | photo de terrains de five de nuit prise par Aya El Ouarzazi (membre de l'équipe), publiée par son autrice sous CC0 ; WebP sans métadonnées | CC0 |
+| `accueil/ballon/` (glTF + textures 1K) | « Dirty Football », Poly Haven, converti depuis le .blend 4K | CC0 |
 
-Toutes les ressources sont en CC0 (Poly Haven, ambientCG) : le dépôt est public, aucune image sous licence
+Toutes les ressources sont en CC0 (Poly Haven, photo de l'équipe) : le dépôt est public, aucune image sous licence
 restrictive ne doit y entrer (les photos Unsplash de la maquette Figma ne sont pas reprises pour cette raison). Une nouvelle image : vérifier sa licence **avant** le commit.
 
 ## L'accueil (`src/pages/Accueil.tsx`, `src/accueil/`)
