@@ -210,7 +210,7 @@
   font-weight: 700;
 }
 
-/* ---------- les trois étapes ---------- */
+/* ---------- sections du milieu ---------- */
 .etapes {
   position: relative;
   background:
@@ -228,96 +228,6 @@
   background-size: 70px 70px;
   pointer-events: none;
 }
-.etape-ligne {
-  position: relative;
-  z-index: 20;
-  min-height: 90vh;
-  display: grid;
-  align-items: center;
-  gap: 3rem;
-  padding: 6rem 9vw;
-}
-@media (min-width: 900px) {
-  .etape-ligne {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  }
-  .etape-inversee > :first-child {
-    order: 2;
-  }
-}
-
-.pile-terrains {
-  display: grid;
-  gap: 1rem;
-}
-.carte-terrain {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.6rem 1.1rem 0.6rem 0.6rem;
-  border: 1px solid color-mix(in oklab, var(--color-papier) 13%, transparent);
-  border-radius: 18px;
-  background: color-mix(in oklab, var(--color-nuit-claire) 90%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 20px 40px color-mix(in oklab, var(--color-nuit) 25%, transparent);
-}
-@media (min-width: 900px) {
-  .carte-terrain:nth-child(2) {
-    margin-left: 2.4rem;
-  }
-  .carte-terrain:nth-child(3) {
-    margin-left: 4.8rem;
-  }
-}
-
-.panneau-match {
-  margin: 0;
-  padding: 1.75rem;
-  border: 1px solid color-mix(in oklab, var(--color-papier) 15%, transparent);
-  border-radius: 30px;
-  background: color-mix(in oklab, var(--color-nuit-claire) 75%, transparent);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 40px 90px color-mix(in oklab, var(--color-nuit) 50%, transparent);
-}
-.equipe {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.equipe small {
-  margin: 0.8rem 0 0.3rem;
-  font-size: 0.6rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--color-sauge);
-}
-.equipe strong {
-  font: 600 clamp(1rem, 2vw, 1.4rem) var(--font-titre);
-  color: var(--color-papier);
-}
-.avatars {
-  display: flex;
-}
-.avatars span {
-  width: 2.6rem;
-  height: 2.6rem;
-  margin-left: -0.45rem;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--color-nuit-claire);
-  border-radius: 50%;
-  background: var(--color-gazon-tonte);
-  color: var(--color-papier);
-  font-size: 0.6rem;
-}
-.avatars span:first-child {
-  margin-left: 0;
-}
-.avatars span:last-child {
-  background: var(--color-citron);
-  color: var(--color-encre);
-}
-
 .schema-terrain {
   position: relative;
   height: 15rem;
@@ -401,14 +311,172 @@
   background: var(--color-citron);
 }
 
-.carte-paiement {
+
+/* ---------- bandeau de villes (défilement continu ; arrêté avec « réduire les animations ») ---------- */
+.bandeau-villes {
+  position: relative;
+  z-index: 20;
+  overflow: hidden;
+  border-block: 1px solid color-mix(in oklab, var(--color-papier) 10%, transparent);
+  background: var(--color-nuit-claire);
+  mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+}
+.bandeau-piste {
+  display: flex;
+  width: max-content;
+  animation: bandeau 40s linear infinite;
+}
+.bandeau-liste {
+  display: flex;
+  flex: none;
+}
+.bandeau-liste li {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  padding: 1.4rem 0 1.4rem 2.5rem;
+  font: 600 clamp(1.1rem, 2vw, 1.6rem) var(--font-titre);
+  letter-spacing: -0.02em;
+  color: var(--color-papier);
+  white-space: nowrap;
+}
+.bandeau-liste li::after {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-citron);
+}
+@keyframes bandeau {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.section-sombre {
+  position: relative;
+  background: var(--color-nuit);
+}
+
+/* avant / avec */
+.colonne-avant,
+.colonne-apres {
+  padding: 2rem;
+  border-radius: 24px;
+  border: 1px solid color-mix(in oklab, var(--color-papier) 12%, transparent);
+}
+.colonne-avant {
+  background: color-mix(in oklab, var(--color-nuit-claire) 70%, transparent);
+}
+.colonne-apres {
+  background:
+    radial-gradient(circle at 100% 0, color-mix(in oklab, var(--color-citron) 14%, transparent), transparent 55%),
+    var(--color-nuit-claire);
+  border-color: color-mix(in oklab, var(--color-citron) 35%, transparent);
+}
+.ligne-avant,
+.ligne-apres {
+  display: flex;
+  gap: 0.8rem;
+  align-items: baseline;
+  line-height: 1.5;
+}
+.ligne-avant {
+  color: var(--color-sauge);
+}
+.ligne-avant::before {
+  content: '×';
+  flex: none;
+  color: var(--color-alerte);
+  font-weight: 700;
+}
+.ligne-apres {
+  color: var(--color-papier);
+}
+.ligne-apres::before {
+  content: '✓';
+  flex: none;
+  color: var(--color-citron);
+  font-weight: 700;
+}
+
+/* atouts (grille de cartes de tailles différentes) */
+.grille-atouts {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 768px) {
+  .grille-atouts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.carte-atout {
+  padding: 1.75rem;
+  border-radius: 24px;
+  border: 1px solid color-mix(in oklab, var(--color-papier) 12%, transparent);
+  background: color-mix(in oklab, var(--color-nuit-claire) 88%, transparent);
+  backdrop-filter: blur(12px);
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 220ms ease-out;
+}
+.carte-atout:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in oklab, var(--color-citron) 45%, transparent);
+}
+
+/* confiance */
+.carte-confiance {
+  padding: 2rem;
+  border-radius: 24px;
+  border: 1px solid color-mix(in oklab, var(--color-citron) 30%, transparent);
+  background: var(--color-nuit-claire);
+  line-height: 1.7;
+  color: var(--color-sauge);
+}
+
+/* gérants */
+.carte-gerants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2.5rem;
+  border-radius: 28px;
+  border: 1px solid color-mix(in oklab, var(--color-papier) 12%, transparent);
+  background:
+    radial-gradient(circle at 0 100%, color-mix(in oklab, var(--color-gazon-tonte) 60%, transparent), transparent 60%),
+    var(--color-nuit-claire);
+}
+
+/* comment ça marche, en court */
+.etape-courte {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.4rem;
   padding: 1.5rem;
-  border: 1px solid color-mix(in oklab, var(--color-papier) 13%, transparent);
-  border-radius: 20px;
-  background: color-mix(in oklab, var(--color-nuit-claire) 85%, transparent);
+  border-left: 2px solid var(--color-citron);
+  color: var(--color-sauge);
+  line-height: 1.55;
+}
+.etape-courte span {
+  font: 700 0.7rem var(--font-titre);
+  letter-spacing: 0.2em;
+  color: var(--color-citron);
+}
+.etape-courte strong {
+  font: 600 1.6rem var(--font-titre);
+  color: var(--color-papier);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandeau-piste {
+    animation: none;
+  }
+  .carte-atout {
+    transition: none;
+  }
 }
 
 /* ---------- appel final ---------- */

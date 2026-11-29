@@ -12,11 +12,12 @@ const RAYON = 1
  * (x, y en fractions de la fenêtre, 0,0 = en haut à gauche) et son diamètre (fraction de la hauteur).
  * Il part à droite du titre, roule sous les étapes, puis revient près de l'appel final (maquette Figma).
  */
+// Le ballon reste dans la marge droite pendant les sections de contenu : il ne passe jamais sur un titre ni une carte.
 const ETAPES = [
   { p: 0, x: 0.73, y: 0.6, taille: 0.34 },
-  { p: 0.2, x: 0.6, y: 0.8, taille: 0.2 },
-  { p: 0.45, x: 0.18, y: 0.84, taille: 0.14 },
-  { p: 0.72, x: 0.84, y: 0.82, taille: 0.16 },
+  { p: 0.12, x: 0.92, y: 0.78, taille: 0.13 },
+  { p: 0.5, x: 0.93, y: 0.84, taille: 0.11 },
+  { p: 0.86, x: 0.92, y: 0.8, taille: 0.13 },
   { p: 1, x: 0.76, y: 0.66, taille: 0.26 },
 ]
 
