@@ -6,7 +6,7 @@
  * Thème « Terrain de nuit » (maquette Figma) : fond vert nuit, action en citron vert, titres papier.
  * Polices auto-hébergées (@fontsource, licence OFL) : Manrope pour les titres, DM Sans pour le texte ;
  * les mots en italique (<em>) passent en Georgia, police système (rien n'est téléchargé).
- * Les composants n'utilisent QUE ces jetons ; le ballon 3D lit les siens (getComputedStyle).
+ * Les composants n'utilisent QUE ces jetons ; la sphère 3D lit les siens (getComputedStyle).
  * Contrastes mesurés (WCAG AA, 4,5:1 minimum) :
  *   papier/nuit 17,7:1 · sauge/nuit 8,7:1 · citron/nuit 14,8:1 · encre/citron 13,7:1
  *   encre/citron-vif 14,7:1 · alerte/nuit 8,4:1 · sauge/nuit-claire 8,0:1
@@ -21,12 +21,12 @@
   --color-encre: #111a16; /* texte sur le citron */
   --color-alerte: #ff8a80; /* erreurs, toujours avec un texte */
 
-  /* décor de l'accueil (terrain dessiné, lumières du ballon 3D) */
+  /* décor de l'accueil (terrain dessiné, sphère 3D) */
   --color-gazon: #0e4426; /* pelouse */
   --color-gazon-tonte: #145530; /* bande de tonte plus claire */
   --color-craie: #e6ebdc; /* marquage du terrain, joueurs du schéma */
   --color-projecteur: #ffe7bf; /* lumière chaude des projecteurs */
-  --color-ciel: #23414c; /* ciel de nuit, lumière d'ambiance du ballon */
+  --color-ciel: #23414c; /* ciel de nuit */
 
   --font-titre: 'Manrope Variable', system-ui, sans-serif;
   --font-sans: 'DM Sans Variable', system-ui, sans-serif;

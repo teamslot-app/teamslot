@@ -51,41 +51,101 @@ describe('accueil', () => {
     expect(screen.getAllByRole('link', { name: 'Créer mon compte' }).length).toBeGreaterThan(0)
   })
 
-  it('présente avant / avec TeamSlot, les atouts, la confiance et les étapes', () => {
+  it('présente chaque section, numérotée, avec un vrai titre', () => {
     ouvrir('/')
     const titres = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titres).toEqual(
-      expect.arrayContaining([
-        'Moins d’organisation. Plus de foot.',
-        'Tout ton match, au même endroit.',
-        'Ton numéro reste privé.',
-        'Comment ça marche',
-        'Ton prochain match commence ici.',
-      ]),
-    )
+    expect(titres).toEqual([
+      'Partout au Maroc. Du nord au sud, ton prochain terrain.',
+      'Moins d’organisation. Plus de foot.',
+      'Un match en tête ? Quelques clics suffisent.',
+      'Du créneau au coup d’envoi, tout est suivi.',
+      'Tout ton match, au même endroit.',
+      'Trois étapes. Pas une de plus.',
+      'Les plans changent. Nos règles, non.',
+      'Tu te demandes sûrement ça.',
+      'Ton prochain match commence ici.',
+    ])
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
-      expect.arrayContaining(['Avant', 'Avec TeamSlot', 'Complète ton équipe', 'Paie ta part']),
+      expect.arrayContaining([
+        'Avant',
+        'Avec TeamSlot',
+        'Complète ton équipe',
+        'Paie ta part',
+        'Ton numéro reste privé',
+      ]),
     )
   })
 
-  it('aucune donnée inventée présentée comme réelle : exemple et illustration signalés, ni avis ni chiffre d’utilisateurs', () => {
+  it('« de l’idée au match » : la phrase reste lisible en entier, et les champs à remplir sont listés', () => {
+    ouvrir('/')
+    expect(screen.getByText(/Exemple de match que tu as en tête/).closest('p')?.textContent).toContain(
+      'Foot 5c5 jeudi 20h à Guéliz, il nous manque 2.',
+    )
+    const etiquettes = within(screen.getByRole('list', { name: 'Ce que tu renseignes dans TeamSlot' })).getAllByRole('listitem')
+    expect(etiquettes.map((e) => e.textContent)).toEqual([
+      'Format5 contre 5',
+      'CréneauJeudi · 20:00',
+      'QuartierGuéliz',
+      'Places ouvertes2 joueurs',
+    ])
+  })
+
+  it('le fil du match est un exemple signalé, qui finit par « Match prêt »', () => {
+    ouvrir('/')
+    const fil = screen.getByRole('figure', { name: 'Exemple de fil de match' })
+    expect(fil.textContent).toMatch(/^Exemple/)
+    expect(within(fil).getAllByRole('listitem').at(-1)?.textContent).toContain('Match prêt')
+  })
+
+  it('« Comment ça marche » : des onglets utilisables au clavier (flèches, Début, Fin)', async () => {
+    ouvrir('/')
+    const liste = screen.getByRole('tablist', { name: 'Les étapes' })
+    const onglets = within(liste).getAllByRole('tab')
+    expect(onglets.map((o) => o.textContent)).toEqual(['01Trouve', '02Organise', '03Joue'])
+    expect(onglets[0].getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tabpanel').textContent).toContain('Cherche par ville')
+
+    onglets[0].focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(onglets[1])
+    expect(onglets[1].getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tabpanel').textContent).toContain('Invite ta bande')
+    await userEvent.keyboard('{End}')
+    expect(onglets[2].getAttribute('aria-selected')).toBe('true')
+    await userEvent.keyboard('{ArrowRight}')
+    expect(onglets[0].getAttribute('aria-selected')).toBe('true')
+    expect(onglets[1].tabIndex).toBe(-1)
+  })
+
+  it('les questions fréquentes s’ouvrent au clic', async () => {
+    ouvrir('/')
+    const question = screen.getByText('Et si un joueur annule ?').closest('details') as HTMLDetailsElement
+    expect(question.open).toBe(false)
+    await userEvent.click(screen.getByText('Et si un joueur annule ?'))
+    expect(question.open).toBe(true)
+  })
+
+  it('aucune donnée inventée présentée comme réelle : exemples signalés, ni avis, ni logos, ni chiffre d’utilisateurs', () => {
     const { container } = ouvrir('/')
     expect(screen.getByRole('complementary', { name: 'Exemple de réservation' })).toBeTruthy()
     expect(screen.getByText(/Illustration/)).toBeTruthy()
-    expect(container.textContent).not.toMatch(/★|avis|utilisateurs|joueurs inscrits/i)
+    expect(container.textContent).not.toMatch(/★|avis|utilisateurs|joueurs inscrits|clients|ils nous font confiance/i)
   })
 
-  it('« Comment ça marche » mène à la section des étapes', () => {
+  it('« Comment ça marche » et « Questions » mènent à leur section', () => {
     ouvrir('/')
     expect(screen.getByRole('link', { name: 'Comment ça marche' }).getAttribute('href')).toBe('#comment')
+    expect(screen.getByRole('link', { name: 'Questions' }).getAttribute('href')).toBe('#questions')
     expect(document.getElementById('comment')).toBeTruthy()
+    expect(document.getElementById('questions')).toBeTruthy()
   })
 
-  it("sans WebGL (ou animations réduites) : ballon dessiné, décoratif, pas de 3D ni de consigne de défilement", () => {
+  it('sans WebGL (ou animations réduites) : sphère dessinée et décorative, ni 3D, ni écran d’ouverture, ni image', () => {
     const { container } = ouvrir('/')
     expect(container.querySelector('canvas')).toBeNull()
-    expect(container.querySelector('.ballon-css')?.getAttribute('aria-hidden')).toBe('true')
-    expect(screen.queryByText(/suivre le ballon/)).toBeNull()
+    expect(container.querySelector('.sphere-css')?.getAttribute('aria-hidden')).toBe('true')
+    expect(container.querySelector('.coup-d-envoi')).toBeNull()
+    expect(screen.queryByText(/Fais défiler/)).toBeNull()
     expect(container.querySelector('img')).toBeNull()
   })
 })
