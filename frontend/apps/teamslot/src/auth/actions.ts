@@ -35,6 +35,27 @@ export type DemandeInscription = {
   password: string
 }
 
+/**
+ * Erreur d'inscription renvoyée par le serveur, avec l'étape du formulaire où se trouve le champ à corriger
+ * (1 : toi, 2 : contact, 3 : mot de passe), pour y ramener la personne. null : pas d'étape précise.
+ */
+export class ErreurInscription extends ErreurAuth {
+  readonly etape: 1 | 2 | 3 | null
+
+  constructor(message: string, etape: 1 | 2 | 3 | null) {
+    super(message)
+    this.etape = etape
+  }
+}
+
+/** Étape du formulaire concernée par chaque erreur du serveur. */
+const ETAPES_INSCRIPTION: Record<string, 1 | 2 | 3> = {
+  'account-exists': 2,
+  'invalid-phone': 2,
+  'invalid-birth-date': 1,
+  'weak-password': 3,
+}
+
 /** Message affiché pour chaque erreur du serveur (type du ProblemDetail). */
 const MESSAGES_INSCRIPTION: Record<string, string> = {
   'account-exists': 'Un compte existe déjà avec ce numéro ou cette adresse e-mail. Essaie de te connecter.',
@@ -51,13 +72,14 @@ export async function sInscrire(demande: DemandeInscription): Promise<void> {
       type?: string
       violations?: unknown
     }
-    const type = probleme.type?.split('/').pop() ?? ''
+    const type = (probleme.type?.split('/').pop() ?? '') || (status === 409 ? 'account-exists' : '')
     if (type === 'weak-password' && Array.isArray(probleme.violations)) {
-      throw new ErreurAuth(`Mot de passe refusé : ${probleme.violations.join(', ')}.`)
+      throw new ErreurInscription(`Mot de passe refusé : ${probleme.violations.join(', ')}.`, 3)
     }
-    throw new ErreurAuth(
+    throw new ErreurInscription(
       MESSAGES_INSCRIPTION[type] ??
         (status === 409 ? MESSAGES_INSCRIPTION['account-exists'] : 'Vérifie les champs du formulaire.'),
+      ETAPES_INSCRIPTION[type] ?? (status === 409 ? 2 : null),
     )
   }
   if (!ok) throw new ErreurAuth(MESSAGE_INDISPONIBLE)

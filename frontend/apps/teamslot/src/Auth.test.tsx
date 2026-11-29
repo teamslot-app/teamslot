@@ -139,15 +139,24 @@ describe('connexion', () => {
 describe('inscription v2 (SCRUM-135)', () => {
   const MDP_FORT = 'Terrain-Synthe-2026'
 
-  async function remplir(u: Utilisateur, { confirmation = MDP_FORT, motDePasse = MDP_FORT } = {}) {
+  /** Étapes 1 et 2 remplies correctement : on arrive au mot de passe. */
+  async function allerAuMotDePasse(u: Utilisateur) {
     await u.type(screen.getByLabelText('Nom affiché'), 'Yassir')
+    await u.type(screen.getByLabelText('Date de naissance'), '2001-04-17')
+    await u.click(screen.getByRole('button', { name: 'Continuer' }))
     await u.type(screen.getByLabelText('Adresse e-mail'), 'yassir@gmail.com')
     await u.type(screen.getByLabelText('Téléphone'), '06 45 48 84 42')
-    await u.type(screen.getByLabelText('Date de naissance'), '2001-04-17')
+    await u.click(screen.getByRole('button', { name: 'Continuer' }))
+  }
+
+  async function remplir(u: Utilisateur, { confirmation = MDP_FORT, motDePasse = MDP_FORT } = {}) {
+    await allerAuMotDePasse(u)
     await u.type(screen.getByLabelText('Mot de passe'), motDePasse)
     await u.type(screen.getByLabelText('Confirme le mot de passe'), confirmation)
     await u.click(screen.getByRole('button', { name: 'Créer mon compte' }))
   }
+
+  const etapeCourante = () => document.querySelector('[aria-current="step"]')?.textContent
 
   it('envoie e-mail, pays, numéro international et date, puis demande le code reçu par e-mail', async () => {
     const corps: unknown[] = []
@@ -203,6 +212,7 @@ describe('inscription v2 (SCRUM-135)', () => {
   it('les règles se cochent pendant la saisie', async () => {
     const u = userEvent.setup()
     rendre('/inscription')
+    await allerAuMotDePasse(u)
     await u.type(screen.getByLabelText('Mot de passe'), MDP_FORT)
     expect(screen.getAllByText(/: respecté/)).toHaveLength(3)
   })
@@ -210,6 +220,7 @@ describe('inscription v2 (SCRUM-135)', () => {
   it('bouton œil : affiche puis masque le mot de passe', async () => {
     const u = userEvent.setup()
     rendre('/inscription')
+    await allerAuMotDePasse(u)
     const champ = screen.getByLabelText('Mot de passe') as HTMLInputElement
     await u.click(screen.getAllByRole('button', { name: 'Afficher le mot de passe' })[0])
     expect(champ.type).toBe('text')
@@ -235,6 +246,9 @@ describe('inscription v2 (SCRUM-135)', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('ce numéro ou cette adresse e-mail')
     expect(session.estConnecte()).toBe(false)
+    // retour à l'étape du téléphone et de l'e-mail, avec ce qui avait été saisi
+    expect(etapeCourante()).toContain('Étape 2')
+    expect((screen.getByLabelText('Adresse e-mail') as HTMLInputElement).value).toBe('yassir@gmail.com')
   })
 
   it('mot de passe refusé par le serveur : on affiche ses règles', async () => {
@@ -254,6 +268,52 @@ describe('inscription v2 (SCRUM-135)', () => {
     await remplir(u)
 
     expect((await screen.findByRole('alert')).textContent).toBe('Mot de passe refusé : ne pas contenir le nom affiché.')
+  })
+})
+
+describe('inscription en trois étapes', () => {
+  it('commence à l’étape 1 sur 3, avec deux champs seulement', () => {
+    rendre('/inscription')
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Étape 1 sur 3Toi')
+    expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('Étape 1')
+    expect(screen.getAllByRole('textbox')).toHaveLength(1) // nom affiché (la date n'est pas une « textbox »)
+    expect(screen.queryByLabelText('Mot de passe')).toBeNull()
+  })
+
+  it('étape incomplète : on reste dessus, erreur sous le champ, rien n’est envoyé', async () => {
+    const reseau = vi.spyOn(globalThis, 'fetch')
+    const u = userEvent.setup()
+    rendre('/inscription')
+
+    await u.click(screen.getByRole('button', { name: 'Continuer' }))
+
+    expect(screen.getByText('Entre le nom que verront tes coéquipiers.')).toBeTruthy()
+    expect(screen.getByText('Entre ta date de naissance.')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('Étape 1 sur 3')
+    expect(reseau).not.toHaveBeenCalled()
+  })
+
+  it('« Retour » garde ce qui a été saisi', async () => {
+    const u = userEvent.setup()
+    rendre('/inscription')
+    await u.type(screen.getByLabelText('Nom affiché'), 'Yassir')
+    await u.type(screen.getByLabelText('Date de naissance'), '2001-04-17')
+    await u.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('Étape 2 sur 3')
+
+    await u.click(screen.getByRole('button', { name: 'Retour' }))
+
+    expect((screen.getByLabelText('Nom affiché') as HTMLInputElement).value).toBe('Yassir')
+    expect((screen.getByLabelText('Date de naissance') as HTMLInputElement).value).toBe('2001-04-17')
+  })
+
+  it('au changement d’étape, le focus va sur le titre de l’étape (lecteurs d’écran)', async () => {
+    const u = userEvent.setup()
+    rendre('/inscription')
+    await u.type(screen.getByLabelText('Nom affiché'), 'Yassir')
+    await u.type(screen.getByLabelText('Date de naissance'), '2001-04-17')
+    await u.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }))
   })
 })
 
