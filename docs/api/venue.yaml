@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: venue-service
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Terrains, créneaux d'1 h, prix, équipement et réservation de créneaux.
     Contrat issu de la conception (sections 4, 6.3 et 7.2).
@@ -16,6 +16,12 @@ tags:
     description: Consultation et gestion des terrains
   - name: slots
     description: Créneaux d'un terrain
+  - name: venue-applications
+    description: |
+      Dossier de terrain d'un propriétaire (SCRUM-144) : sa demande pour devenir gérant.
+      Le propriétaire est toujours lu dans le JWT (sub), jamais dans l'URL : toutes les routes sont en /me.
+      États : BROUILLON -> EN_ATTENTE -> VALIDE ou REFUSE (un dossier REFUSE peut être corrigé puis renvoyé).
+      Le terrain (ligne venue) n'est créé qu'à la validation par un administrateur (SCRUM-137).
   - name: internal
     description: Appels entre services, non exposés par la passerelle
 security:
@@ -157,6 +163,147 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/venue-applications/me:
+    get:
+      tags: [venue-applications]
+      summary: Mon dossier de terrain et son état
+      description: 'Le dossier du compte connecté. 404 si ce compte n''a pas de dossier. Quand le dossier est VALIDE, venueId donne le terrain créé.'
+      operationId: getMyVenueApplication
+      responses:
+        '200':
+          description: Mon dossier
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueApplication' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [venue-applications]
+      summary: Créer ou modifier mon brouillon
+      description: |
+        Crée le dossier s'il n'existe pas (un seul dossier par compte), sinon remplace ses champs.
+        Tous les champs sont facultatifs dans un brouillon : ils sont exigés à l'envoi (submit).
+        Modifiable seulement en BROUILLON ou REFUSE, sinon 409 (type application-not-editable).
+      operationId: saveMyVenueApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VenueApplicationDraft' }
+      responses:
+        '200':
+          description: Brouillon enregistré
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueApplication' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/venue-applications/me/photos:
+    post:
+      tags: [venue-applications]
+      summary: Ajouter une photo à mon dossier
+      description: |
+        Un fichier par appel, 5 Mo au plus, 6 photos au plus par dossier.
+        Le type est lu dans les premiers octets du fichier (JPEG, PNG ou WebP), jamais dans le nom
+        ni dans le Content-Type envoyé. Les métadonnées (EXIF, dont la position GPS) sont effacées
+        avant le stockage. Refus : 400 (type, taille ou nombre). 404 sans dossier, 409 hors BROUILLON ou REFUSE.
+      operationId: addMyVenueApplicationPhoto
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Photo ajoutée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueApplicationPhoto' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/venue-applications/me/photos/{photoId}:
+    parameters:
+      - { name: photoId, in: path, required: true, description: Identifiant de la photo, schema: { type: string, format: uuid } }
+    delete:
+      tags: [venue-applications]
+      summary: Retirer une photo de mon dossier
+      description: '404 si la photo n''appartient pas à mon dossier (même réponse qu''une photo inexistante). 409 hors BROUILLON ou REFUSE.'
+      operationId: deleteMyVenueApplicationPhoto
+      responses:
+        '204': { description: Photo retirée }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/venue-applications/me/patente:
+    put:
+      tags: [venue-applications]
+      summary: Déposer ou remplacer ma patente
+      description: |
+        Un fichier PDF, JPEG ou PNG de 5 Mo au plus (type lu dans les premiers octets).
+        Stockée dans un espace privé : jamais d'accès anonyme. 404 sans dossier, 409 hors BROUILLON ou REFUSE.
+      operationId: putMyVenueApplicationPatente
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Patente enregistrée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatenteInfo' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      tags: [venue-applications]
+      summary: Lien temporaire vers ma patente
+      description: |
+        Lien présigné valable quelques minutes, qui force le téléchargement
+        (Content-Disposition attachment) : le fichier n'est jamais affiché dans l'application.
+        404 si pas de dossier ou pas de patente.
+      operationId: getMyVenueApplicationPatenteLink
+      responses:
+        '200':
+          description: Lien présigné
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PresignedLink' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/venue-applications/me/submit:
+    post:
+      tags: [venue-applications]
+      summary: Envoyer mon dossier à la validation
+      description: |
+        BROUILLON ou REFUSE -> EN_ATTENTE. Écrit l'événement venue.application_submitted (outbox) ;
+        identity-service passe alors le compte en managerStatus PENDING.
+        409 si le dossier est incomplet (type application-incomplete : nom, adresse, position,
+        prix, au moins une photo, patente) ou s'il n'est pas dans un état qui permet l'envoi
+        (type application-not-editable). 404 sans dossier.
+      operationId: submitMyVenueApplication
+      responses:
+        '200':
+          description: Dossier envoyé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueApplication' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /api/v1/slot-reservations:
     post:
       tags: [internal]
@@ -374,3 +521,69 @@ components:
           type: boolean
           description: Le terrain accepte-t-il le paiement sur place ? Repris par match-service dans l'événement match.created (SCRUM-62).
         status: { type: string, enum: [RESERVED, RELEASED] }
+    VenueApplicationStatus:
+      type: string
+      enum: [BROUILLON, EN_ATTENTE, VALIDE, REFUSE]
+    VenueApplicationDraft:
+      type: object
+      description: Champs du brouillon, tous facultatifs (exigés à l'envoi)
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        address: { type: string, maxLength: 255 }
+        latitude: { type: number, format: double, minimum: -90, maximum: 90 }
+        longitude: { type: number, format: double, minimum: -180, maximum: 180 }
+        pricePerHour: { $ref: '#/components/schemas/Money' }
+        acceptsOnSitePayment: { type: boolean, default: false }
+        equipment:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/EquipmentInput' }
+    VenueApplicationPhoto:
+      type: object
+      required: [id, contentType, sizeBytes, position]
+      properties:
+        id: { type: string, format: uuid }
+        contentType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        sizeBytes: { type: integer, format: int64 }
+        position: { type: integer, minimum: 0, description: Ordre d'affichage }
+    PatenteInfo:
+      type: object
+      description: Informations sur la patente déposée (jamais son contenu ni son emplacement de stockage)
+      required: [contentType, sizeBytes, uploadedAt]
+      properties:
+        contentType: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+        sizeBytes: { type: integer, format: int64 }
+        uploadedAt: { type: string, format: date-time }
+    PresignedLink:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url: { type: string, format: uri, description: Lien présigné en lecture seule }
+        expiresAt: { type: string, format: date-time }
+    VenueApplication:
+      type: object
+      required: [id, status, photos, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/VenueApplicationStatus' }
+        name: { type: string }
+        description: { type: string }
+        address: { type: string }
+        latitude: { type: number, format: double }
+        longitude: { type: number, format: double }
+        pricePerHour: { $ref: '#/components/schemas/Money' }
+        acceptsOnSitePayment: { type: boolean }
+        equipment:
+          type: array
+          items: { $ref: '#/components/schemas/EquipmentInput' }
+        photos:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/VenueApplicationPhoto' }
+        patente: { $ref: '#/components/schemas/PatenteInfo' }
+        refusalReason: { type: string, description: Motif du refus, présent seulement si status vaut REFUSE }
+        venueId: { type: string, format: uuid, description: Terrain créé, présent seulement si status vaut VALIDE }
+        submittedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

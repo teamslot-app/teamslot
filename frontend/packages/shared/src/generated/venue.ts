@@ -95,6 +95,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/venue-applications/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mon dossier de terrain et son état
+         * @description Le dossier du compte connecté. 404 si ce compte n'a pas de dossier. Quand le dossier est VALIDE, venueId donne le terrain créé.
+         */
+        get: operations["getMyVenueApplication"];
+        /**
+         * Créer ou modifier mon brouillon
+         * @description Crée le dossier s'il n'existe pas (un seul dossier par compte), sinon remplace ses champs.
+         *     Tous les champs sont facultatifs dans un brouillon : ils sont exigés à l'envoi (submit).
+         *     Modifiable seulement en BROUILLON ou REFUSE, sinon 409 (type application-not-editable).
+         */
+        put: operations["saveMyVenueApplication"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/venue-applications/me/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter une photo à mon dossier
+         * @description Un fichier par appel, 5 Mo au plus, 6 photos au plus par dossier.
+         *     Le type est lu dans les premiers octets du fichier (JPEG, PNG ou WebP), jamais dans le nom
+         *     ni dans le Content-Type envoyé. Les métadonnées (EXIF, dont la position GPS) sont effacées
+         *     avant le stockage. Refus : 400 (type, taille ou nombre). 404 sans dossier, 409 hors BROUILLON ou REFUSE.
+         */
+        post: operations["addMyVenueApplicationPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/venue-applications/me/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la photo */
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer une photo de mon dossier
+         * @description 404 si la photo n'appartient pas à mon dossier (même réponse qu'une photo inexistante). 409 hors BROUILLON ou REFUSE.
+         */
+        delete: operations["deleteMyVenueApplicationPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/venue-applications/me/patente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lien temporaire vers ma patente
+         * @description Lien présigné valable quelques minutes, qui force le téléchargement
+         *     (Content-Disposition attachment) : le fichier n'est jamais affiché dans l'application.
+         *     404 si pas de dossier ou pas de patente.
+         */
+        get: operations["getMyVenueApplicationPatenteLink"];
+        /**
+         * Déposer ou remplacer ma patente
+         * @description Un fichier PDF, JPEG ou PNG de 5 Mo au plus (type lu dans les premiers octets).
+         *     Stockée dans un espace privé : jamais d'accès anonyme. 404 sans dossier, 409 hors BROUILLON ou REFUSE.
+         */
+        put: operations["putMyVenueApplicationPatente"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/venue-applications/me/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer mon dossier à la validation
+         * @description BROUILLON ou REFUSE -> EN_ATTENTE. Écrit l'événement venue.application_submitted (outbox) ;
+         *     identity-service passe alors le compte en managerStatus PENDING.
+         *     409 si le dossier est incomplet (type application-incomplete : nom, adresse, position,
+         *     prix, au moins une photo, patente) ou s'il n'est pas dans un état qui permet l'envoi
+         *     (type application-not-editable). 404 sans dossier.
+         */
+        post: operations["submitMyVenueApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/slot-reservations": {
         parameters: {
             query?: never;
@@ -271,6 +394,80 @@ export interface components {
             acceptsOnSitePayment: boolean;
             /** @enum {string} */
             status: "RESERVED" | "RELEASED";
+        };
+        /** @enum {string} */
+        VenueApplicationStatus: "BROUILLON" | "EN_ATTENTE" | "VALIDE" | "REFUSE";
+        /** @description Champs du brouillon, tous facultatifs (exigés à l'envoi) */
+        VenueApplicationDraft: {
+            name?: string;
+            description?: string;
+            address?: string;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            pricePerHour?: components["schemas"]["Money"];
+            /** @default false */
+            acceptsOnSitePayment: boolean;
+            equipment?: components["schemas"]["EquipmentInput"][];
+        };
+        VenueApplicationPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png" | "image/webp";
+            /** Format: int64 */
+            sizeBytes: number;
+            /** @description Ordre d'affichage */
+            position: number;
+        };
+        /** @description Informations sur la patente déposée (jamais son contenu ni son emplacement de stockage) */
+        PatenteInfo: {
+            /** @enum {string} */
+            contentType: "application/pdf" | "image/jpeg" | "image/png";
+            /** Format: int64 */
+            sizeBytes: number;
+            /** Format: date-time */
+            uploadedAt: string;
+        };
+        PresignedLink: {
+            /**
+             * Format: uri
+             * @description Lien présigné en lecture seule
+             */
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        VenueApplication: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["VenueApplicationStatus"];
+            name?: string;
+            description?: string;
+            address?: string;
+            /** Format: double */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            pricePerHour?: components["schemas"]["Money"];
+            acceptsOnSitePayment?: boolean;
+            equipment?: components["schemas"]["EquipmentInput"][];
+            photos: components["schemas"]["VenueApplicationPhoto"][];
+            patente?: components["schemas"]["PatenteInfo"];
+            /** @description Motif du refus */
+            refusalReason?: string;
+            /**
+             * Format: uuid
+             * @description Terrain créé
+             */
+            venueId?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
     };
     responses: {
@@ -513,6 +710,186 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getMyVenueApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mon dossier */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueApplication"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveMyVenueApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VenueApplicationDraft"];
+            };
+        };
+        responses: {
+            /** @description Brouillon enregistré */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueApplication"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    addMyVenueApplicationPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Photo ajoutée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueApplicationPhoto"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteMyVenueApplicationPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant de la photo */
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo retirée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getMyVenueApplicationPatenteLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lien présigné */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresignedLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    putMyVenueApplicationPatente: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Patente enregistrée */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatenteInfo"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    submitMyVenueApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dossier envoyé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueApplication"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     reserveSlot: {
