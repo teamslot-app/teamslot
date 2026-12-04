@@ -3,8 +3,10 @@ import RequireAuth from './auth/RequireAuth'
 import Accueil from './pages/Accueil'
 import BientotDisponible from './pages/BientotDisponible'
 import Connexion from './pages/Connexion'
+import Creneaux from './pages/Creneaux'
 import Inscription from './pages/Inscription'
 import Layout from './pages/Layout'
+import Terrains from './pages/Terrains'
 import VerificationEmail from './pages/VerificationEmail'
 
 export default function App() {
@@ -21,7 +23,10 @@ export default function App() {
           </RequireAuth>
         }
       >
-        <Route path="/terrains" element={<BientotDisponible titre="Terrains" />} />
+        <Route path="/terrains" element={<Terrains />} />
+        <Route path="/terrains/:venueId" element={<Creneaux />} />
+        {/* SCRUM-153, PR B : réservation et paiement */}
+        <Route path="/terrains/:venueId/creneaux/:slotId" element={<BientotDisponible titre="Réserver" />} />
         <Route path="/matchs-ouverts" element={<BientotDisponible titre="Matchs ouverts" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
