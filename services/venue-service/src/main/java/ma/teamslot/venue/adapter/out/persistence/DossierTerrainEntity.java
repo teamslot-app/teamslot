@@ -60,7 +60,8 @@ public class DossierTerrainEntity {
     return BROUILLON.equals(status) || REFUSE.equals(status);
   }
 
-  public void remplacerChamps(
+  /** Champs du brouillon, déjà nettoyés par DossierTerrainService. */
+  public record Champs(
       String name,
       String description,
       String address,
@@ -69,17 +70,18 @@ public class DossierTerrainEntity {
       Long pricePerHourCents,
       String currency,
       boolean acceptsOnSitePayment,
-      String equipmentJson,
-      Instant now) {
-    this.name = name;
-    this.description = description;
-    this.address = address;
-    this.latitude = latitude;
-    this.longitude = longitude;
-    this.pricePerHourCents = pricePerHourCents;
-    this.currency = currency;
-    this.acceptsOnSitePayment = acceptsOnSitePayment;
-    this.equipment = equipmentJson;
+      String equipmentJson) {}
+
+  public void remplacerChamps(Champs champs, Instant now) {
+    this.name = champs.name();
+    this.description = champs.description();
+    this.address = champs.address();
+    this.latitude = champs.latitude();
+    this.longitude = champs.longitude();
+    this.pricePerHourCents = champs.pricePerHourCents();
+    this.currency = champs.currency();
+    this.acceptsOnSitePayment = champs.acceptsOnSitePayment();
+    this.equipment = champs.equipmentJson();
     this.updatedAt = now;
   }
 

@@ -95,15 +95,16 @@ public class DossierTerrainService {
             .orElseGet(() -> dossiers.saveAndFlush(new DossierTerrainEntity(ownerId, now)));
     exigerModifiable(dossier);
     dossier.remplacerChamps(
-        nettoyer(commande.name()),
-        nettoyer(commande.description()),
-        nettoyer(commande.address()),
-        commande.latitude(),
-        commande.longitude(),
-        prix == null ? null : prix.amount(),
-        prix == null ? null : prix.currency(),
-        Boolean.TRUE.equals(commande.acceptsOnSitePayment()),
-        enJson(equipements),
+        new DossierTerrainEntity.Champs(
+            nettoyer(commande.name()),
+            nettoyer(commande.description()),
+            nettoyer(commande.address()),
+            commande.latitude(),
+            commande.longitude(),
+            prix == null ? null : prix.amount(),
+            prix == null ? null : prix.currency(),
+            Boolean.TRUE.equals(commande.acceptsOnSitePayment()),
+            enJson(equipements)),
         now);
     return vue(dossier);
   }

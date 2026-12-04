@@ -7,10 +7,8 @@ import ma.teamslot.venue.application.StockageFichiers;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
-import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 /**
@@ -51,19 +49,18 @@ public class S3Stockage implements StockageFichiers {
 
   @Override
   public LienTemporaire lienTelechargement(Espace espace, String cle, Duration duree) {
-    GetObjectRequest lecture =
-        GetObjectRequest.builder()
-            .bucket(bucket(espace))
-            .key(cle)
-            // Force le téléchargement : un PDF piégé n'est jamais affiché dans une page.
-            .responseContentDisposition("attachment")
-            .build();
+    // Force le téléchargement : un PDF piégé n'est jamais affiché dans une page.
     PresignedGetObjectRequest signe =
         presigner.presignGetObject(
-            GetObjectPresignRequest.builder()
-                .signatureDuration(duree)
-                .getObjectRequest(lecture)
-                .build());
+            demande ->
+                demande
+                    .signatureDuration(duree)
+                    .getObjectRequest(
+                        lecture ->
+                            lecture
+                                .bucket(bucket(espace))
+                                .key(cle)
+                                .responseContentDisposition("attachment")));
     Instant expiration = signe.expiration();
     return new LienTemporaire(URI.create(signe.url().toString()), expiration);
   }

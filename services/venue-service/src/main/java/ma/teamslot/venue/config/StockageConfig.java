@@ -5,7 +5,6 @@ import ma.teamslot.venue.adapter.out.stockage.S3Stockage;
 import ma.teamslot.venue.adapter.out.stockage.StockageIndisponible;
 import ma.teamslot.venue.application.StockageFichiers;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -25,16 +24,22 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 @Configuration
 public class StockageConfig {
 
+  /**
+   * Un seul bean (pas deux beans conditionnels) : S3Stockage si le stockage est configuré,
+   * sinon StockageIndisponible (503 sur les routes de fichiers).
+   */
   @Bean
-  @ConditionalOnExpression("!'${teamslot.stockage.endpoint:}'.isBlank()")
-  StockageFichiers s3Stockage(
-      @Value("${teamslot.stockage.endpoint}") String endpoint,
+  StockageFichiers stockageFichiers(
+      @Value("${teamslot.stockage.endpoint:}") String endpoint,
       @Value("${teamslot.stockage.public-endpoint:}") String endpointPublic,
       @Value("${teamslot.stockage.region:us-east-1}") String region,
-      @Value("${teamslot.stockage.access-key}") String accessKey,
-      @Value("${teamslot.stockage.secret-key}") String secretKey,
+      @Value("${teamslot.stockage.access-key:}") String accessKey,
+      @Value("${teamslot.stockage.secret-key:}") String secretKey,
       @Value("${teamslot.stockage.bucket-photos:terrains-photos}") String bucketPhotos,
       @Value("${teamslot.stockage.bucket-patentes:terrains-patentes}") String bucketPatentes) {
+    if (endpoint.isBlank()) {
+      return new StockageIndisponible();
+    }
     // Sans adresse publique (développement local, tests), les liens sont signés pour l'adresse interne.
     String adresseDesLiens = endpointPublic.isBlank() ? endpoint : endpointPublic;
     StaticCredentialsProvider identifiants =
@@ -56,11 +61,5 @@ public class StockageConfig {
             .serviceConfiguration(cheminDansLUrl)
             .build();
     return new S3Stockage(client, presigner, bucketPhotos, bucketPatentes);
-  }
-
-  @Bean
-  @ConditionalOnExpression("'${teamslot.stockage.endpoint:}'.isBlank()")
-  StockageFichiers stockageIndisponible() {
-    return new StockageIndisponible();
   }
 }

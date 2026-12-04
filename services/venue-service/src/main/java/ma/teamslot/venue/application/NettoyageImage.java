@@ -6,6 +6,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Arrays;
 import java.util.Iterator;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -33,7 +34,26 @@ public final class NettoyageImage {
 
   private NettoyageImage() {}
 
-  public record ImageNettoyee(byte[] contenu, TypeFichier type) {}
+  /** Le contenu est un tableau : equals, hashCode et toString comparent ses octets, pas sa référence. */
+  public record ImageNettoyee(byte[] contenu, TypeFichier type) {
+
+    @Override
+    public boolean equals(Object autre) {
+      return autre instanceof ImageNettoyee image
+          && type == image.type
+          && Arrays.equals(contenu, image.contenu);
+    }
+
+    @Override
+    public int hashCode() {
+      return 31 * Arrays.hashCode(contenu) + type.hashCode();
+    }
+
+    @Override
+    public String toString() {
+      return "ImageNettoyee[type=" + type + ", taille=" + contenu.length + " octets]";
+    }
+  }
 
   public static ImageNettoyee nettoyer(byte[] contenu, TypeFichier type) {
     if (!type.estImage()) {
