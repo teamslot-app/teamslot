@@ -109,4 +109,18 @@ public class UserEntity {
     }
     public Instant getManagerRequestedAt() { return managerRequestedAt; }
 
+    /**
+     * SCRUM-144 : le dossier de terrain a été envoyé (venue.application_submitted).
+     * NONE ou REJECTED -> PENDING. Un compte déjà gérant (APPROVED) ne repasse jamais en attente.
+     * @return true si l'état a changé
+     */
+    public boolean demanderGerance(Instant envoyeLe) {
+        if (managerStatus == ManagerStatus.APPROVED || managerStatus == ManagerStatus.PENDING) {
+            return false;
+        }
+        this.managerStatus = ManagerStatus.PENDING;
+        this.managerRequestedAt = envoyeLe;
+        return true;
+    }
+
 }

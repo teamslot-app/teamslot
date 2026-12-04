@@ -4,7 +4,7 @@ package ma.teamslot.identity.domain;
 public enum ManagerStatus {
     /** Aucune demande : compte joueur. */
     NONE,
-    /** Demande faite à l'inscription, en attente d'un administrateur ; le compte reste PLAYER. */
+    /** Dossier de terrain envoyé (SCRUM-144), en attente d'un administrateur ; le compte reste PLAYER. */
     PENDING,
     /** Validée par un administrateur : platformRole = VENUE_MANAGER. */
     APPROVED,
