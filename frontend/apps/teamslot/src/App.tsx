@@ -6,6 +6,7 @@ import Connexion from './pages/Connexion'
 import Creneaux from './pages/Creneaux'
 import Inscription from './pages/Inscription'
 import Layout from './pages/Layout'
+import Reservation from './pages/Reservation'
 import Terrains from './pages/Terrains'
 import VerificationEmail from './pages/VerificationEmail'
 
@@ -25,8 +26,7 @@ export default function App() {
       >
         <Route path="/terrains" element={<Terrains />} />
         <Route path="/terrains/:venueId" element={<Creneaux />} />
-        {/* SCRUM-153, PR B : réservation et paiement */}
-        <Route path="/terrains/:venueId/creneaux/:slotId" element={<BientotDisponible titre="Réserver" />} />
+        <Route path="/terrains/:venueId/creneaux/:slotId" element={<Reservation />} />
         <Route path="/matchs-ouverts" element={<BientotDisponible titre="Matchs ouverts" />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
