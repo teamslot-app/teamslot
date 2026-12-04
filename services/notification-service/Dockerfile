@@ -21,6 +21,11 @@ RUN --mount=type=cache,target=/root/.m2 \
 
 FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
 RUN addgroup -S -g 101 app && adduser -S -u 100 -G app app
+# PROVISOIRE (CVE-2026-140044 busybox, CVE-2026-107494 et CVE-2026-124709 openssl, HIGH) : l'image
+# 21-jre-alpine n'est pas encore republiée avec ces correctifs Alpine. A retirer dès qu'une nouvelle
+# empreinte les contient (même démarche que SCRUM-121). Après la création de l'utilisateur :
+# le script d'installation du nouveau busybox prend le gid 101 s'il est encore libre.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client openssl libssl3 libcrypto3
 WORKDIR /app
 COPY --from=build /app/services/notification-service/target/*.jar app.jar
 USER 100
