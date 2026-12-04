@@ -22,10 +22,10 @@ resources:
 - sealed-secrets/redis-auth.yaml
 - sealed-secrets/staging-tls.yaml
 images:
-- digest: sha256:1cf4c1a963552a8e9c234037d3058e36931d2b778413bcea0386a16ec921cf42
+- digest: sha256:1bc48db879b974f2af1e59a94bab1252771047ea06a7e3c3c35570ae1399da2a
   name: ghcr.io/teamslot-app/gateway
   newName: ghcr.io/teamslot-app/gateway
-  newTag: 1b079c3c13a69c23bfa139609be4593f45cc5d4b
+  newTag: aed9c4fbe00f578f810a404bc961b13f82e4bdc6
 - digest: sha256:f4af7285c6ca87fd2bf043ad82959ee539f4ed2d617f80036c2bba46cd824020
   name: ghcr.io/teamslot-app/identity-service
   newName: ghcr.io/teamslot-app/identity-service
@@ -54,10 +54,10 @@ images:
   name: ghcr.io/teamslot-app/venue-service
   newName: ghcr.io/teamslot-app/venue-service
   newTag: 1b079c3c13a69c23bfa139609be4593f45cc5d4b
-- digest: sha256:27ff2c5852dbce92d4064075e1cb299abd04fc327966c6afffe58d040552ae41
+- digest: sha256:a6da82f261a697f6f4bd37413c75a37ece944292870a4e1406f33b1f582af6f7
   name: ghcr.io/teamslot-app/web
   newName: ghcr.io/teamslot-app/web
-  newTag: f11b6629efda759bcf1b5ee771e6d96528de945d
+  newTag: 6b6390454858535705baf311bce1e2a1a6136ffc
 # SCRUM-99 : copie les tags d'image déployés dans le Job smoke-test (affichés dans ses logs)
 replacements:
 - path: smoke-test-versions.yaml
