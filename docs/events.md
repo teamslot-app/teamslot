@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Ticket** | SCRUM-24 |
-| **Version** | 1.5 — Sprint 3 (`identity.email_verification_requested` ; `user.registered` enrichi, SCRUM-131 ; `correlationId` dans l'enveloppe depuis 1.4, SCRUM-89) |
+| **Version** | 1.6 — Sprint 4 (`venue.application_submitted`, SCRUM-144) |
 | **Source** | Conception TeamSlot, section 7.3 ; contrats `docs/api/*.yaml` |
 
 Les services communiquent par événements (ADR-002). Ce catalogue est **la référence** : un producteur n'émet que des événements listés ici, avec ces noms et ces champs, et tout nouvel événement est ajouté dans ce fichier **dans la même pull request** que le code qui le produit.
@@ -98,6 +98,7 @@ Publié via l'outbox, dans la même transaction que la création du compte ou le
 | Topic | Clé | Consommateurs | Champs de `data` | S1 |
 |---|---|---|---|---|
 | `venue.created` | venueId | search, match, payment | venueId, ownerId, name, latitude, longitude, pricePerHour, acceptsOnSitePayment | |
+| `venue.application_submitted` | applicationId | identity | applicationId, ownerId, submittedAt (aucun contenu du dossier, aucun fichier) — produit depuis SCRUM-144 | |
 | `venue.updated` | venueId | search, match | venueId, champs modifiés | |
 | `slot.reserved` | venueId | search, match | venueId, slotId, matchId, start, end, totalAmount, currency | ✓ |
 | `slot.released` | venueId | search, match | venueId, slotId, matchId, reason | ✓ |
@@ -177,6 +178,7 @@ sequenceDiagram
 
 | Version | Changement | Raison |
 |---|---|---|
+| 1.6 | `venue.application_submitted` produit par venue-service à l'envoi d'un dossier de terrain (SCRUM-144) ; topic et `.dlt` dans `create-topics.sh`. Consommé par identity-service, qui passe le compte en `managerStatus = PENDING`. | Un propriétaire envoie son dossier pour devenir gérant. Nouvel événement : aucun consommateur existant touché. |
 | 1.5 | `identity.email_verification_requested` (nouveau) ; champ `email` ajouté à `user.registered` (SCRUM-131). | Inscription v2 : e-mail vérifié par code avant la première connexion. Nouvel événement et ajout de champ : aucun consommateur existant cassé. |
 | 1.4 | Champ facultatif `correlationId` (UUID) dans l'enveloppe, rempli par `libs/events` depuis le MDC de la requête (SCRUM-89). Absent du JSON quand il n'y en a pas. | Suivre une requête d'un service à l'autre à travers l'outbox et Kafka. Ajout d'un champ facultatif : compatible avec tous les consommateurs (règle d'évolution). |
 | 1.3 | `match.join_requested` et `match.join_accepted` produits par match-service (SCRUM-79) ; topics et `.dlt` dans `create-topics.sh`. L'acceptation ne publie **pas** `match.participant_added` : notification-service doit consommer `match.join_accepted` pour prévenir le joueur accepté. | Un joueur demande une place, l'organisateur accepte. Nouveaux événements : aucun consommateur existant touché. |

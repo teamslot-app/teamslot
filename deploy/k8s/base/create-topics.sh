@@ -29,6 +29,8 @@ TOPICS=(
   match.join_accepted
   # SCRUM-133 : code de vérification de l'e-mail (consommé par notification-service, SCRUM-134)
   identity.email_verification_requested
+  # SCRUM-144 : un propriétaire envoie son dossier de terrain (consommé par identity-service)
+  venue.application_submitted
 )
 
 for topic in "${TOPICS[@]}"; do
