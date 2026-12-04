@@ -79,6 +79,8 @@ jobs:
               */web) FLUX=web.yml ;;
               # SCRUM-148 : plateforme joueur, signée par le workflow réutilisable des fronts
               */teamslot) FLUX=frontend-app.yml ;;
+              # SCRUM-142 : plateforme propriétaire, même workflow réutilisable
+              */gerant) FLUX=frontend-app.yml ;;
               *) FLUX=java-service.yml ;;
             esac
             IDENTITE="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/${FLUX}@refs/heads/main"
