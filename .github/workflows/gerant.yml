@@ -1,0 +1,27 @@
+name: gerant
+# Plateforme propriétaire (frontend/apps/gerant) : SCRUM-142, même chemin que teamslot (SCRUM-148).
+on:
+  pull_request:
+    paths:
+      - 'frontend/apps/gerant/**'
+      - 'frontend/packages/shared/**'
+      - '.github/workflows/frontend-app.yml'
+      - '.github/workflows/gerant.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/apps/gerant/**'
+      - 'frontend/packages/shared/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+  # Plafond nécessaire pour que frontend-app.yml signe avec cosign sans clé (seul le job « image » l'utilise).
+  id-token: write
+jobs:
+  ci:
+    uses: ./.github/workflows/frontend-app.yml
+    with:
+      app: gerant
+    # Le robot de déploiement (CI_BOT_PRIVATE_KEY) a besoin des secrets du dépôt
+    secrets: inherit
