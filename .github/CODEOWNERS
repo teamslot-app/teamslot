@@ -1,6 +1,10 @@
-# Qui relit quoi : pour un fichier donné, c'est la dernière ligne qui correspond qui s'applique
+# Qui relit quoi : pour un fichier donné, c'est la dernière ligne qui correspond qui s'applique.
+# SCRUM-158 : avec « Require review from Code Owners » sur main, une PR qui touche ces dossiers
+# ne peut pas être fusionnée sans l'approbation d'un de leurs propriétaires (au Sprint 3, #253 et #254
+# ont touché deploy/ sans relecture d'Amira).
 /.github/     @ALAOUISOSSISARA @Amiraez20
-/deploy/      @Amiraez20
+/deploy/      @Amiraez20 @ALAOUISOSSISARA
+/infra/       @Amiraez20 @ALAOUISOSSISARA
 /docs/        @lailaelamiri
 /services/    @El-ouarzazi-aya
 /frontend/    @El-ouarzazi-aya
