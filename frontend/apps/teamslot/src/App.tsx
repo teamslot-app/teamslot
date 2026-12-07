@@ -1,11 +1,15 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import RequireAuth from './auth/RequireAuth'
 import Accueil from './pages/Accueil'
-import BientotDisponible from './pages/BientotDisponible'
 import Connexion from './pages/Connexion'
 import Creneaux from './pages/Creneaux'
 import Inscription from './pages/Inscription'
 import Layout from './pages/Layout'
+import MatchsOuverts from './pages/MatchsOuverts'
+import MesMatchs from './pages/MesMatchs'
+import Notifications from './pages/Notifications'
+import PageMatch from './pages/PageMatch'
+import Profil from './pages/Profil'
 import Reservation from './pages/Reservation'
 import Terrains from './pages/Terrains'
 import VerificationEmail from './pages/VerificationEmail'
@@ -27,7 +31,12 @@ export default function App() {
         <Route path="/terrains" element={<Terrains />} />
         <Route path="/terrains/:venueId" element={<Creneaux />} />
         <Route path="/terrains/:venueId/creneaux/:slotId" element={<Reservation />} />
-        <Route path="/matchs-ouverts" element={<BientotDisponible titre="Matchs ouverts" />} />
+        {/* SCRUM-154 : la seconde moitié des pages de apps/web, à l'apparence Figma */}
+        <Route path="/matchs-ouverts" element={<MatchsOuverts />} />
+        <Route path="/mes-matchs" element={<MesMatchs />} />
+        <Route path="/matchs/:matchId" element={<PageMatch />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/profil" element={<Profil />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
