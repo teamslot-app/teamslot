@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import '../accueil/accueil.css'
 import CoupDEnvoi from '../accueil/CoupDEnvoi'
+import GardeFou3D from '../accueil/GardeFou3D'
 import { useRalentiAuSurvol, useVisible } from '../accueil/crochets'
 import { Etiquette, Mots, Onglets, TitreSection, type Onglet } from '../accueil/morceaux'
 import { peutAfficher3D } from '../accueil/peutAfficher3D'
@@ -350,7 +351,9 @@ const ONGLETS_COMMENT: Onglet[] = [
  * l'inscription ou à la connexion : elles ne dépendent jamais de la 3D.
  */
 export default function Accueil() {
-  const [en3D] = useState(peutAfficher3D)
+  const [en3D, setEn3D] = useState(peutAfficher3D)
+  // Si la 3D plante, l'accueil repasse en mode « sans 3D » au lieu d'afficher un écran noir
+  const sans3D = useCallback(() => setEn3D(false), [])
   const [etape, setEtape] = useState(0)
   const surEtape = useCallback((n: number) => setEtape((e) => Math.max(e, n)), [])
   const aimant = useAimant<HTMLAnchorElement>()
@@ -360,9 +363,11 @@ export default function Accueil() {
       {en3D && (
         <>
           <CoupDEnvoi etape={etape} />
-          <Suspense fallback={null}>
-            <SphereParticules surEtape={surEtape} />
-          </Suspense>
+          <GardeFou3D surErreur={sans3D}>
+            <Suspense fallback={null}>
+              <SphereParticules surEtape={surEtape} />
+            </Suspense>
+          </GardeFou3D>
         </>
       )}
 
