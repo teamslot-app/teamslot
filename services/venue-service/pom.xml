@@ -83,13 +83,13 @@
 		<dependency>
 			<groupId>com.twelvemonkeys.imageio</groupId>
 			<artifactId>imageio-webp</artifactId>
-			<version>3.12.0</version>
+			<version>3.15.3</version>
 		</dependency>
 		<!-- SCRUM-144 : stockage des photos et patentes dans MinIO (API S3). Client HTTP synchrone seulement. -->
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>s3</artifactId>
-			<version>2.31.0</version>
+			<version>2.59.16</version>
 			<exclusions>
 				<exclusion>
 					<groupId>software.amazon.awssdk</groupId>
