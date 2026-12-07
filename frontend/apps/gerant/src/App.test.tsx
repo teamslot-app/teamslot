@@ -47,6 +47,8 @@ describe('plateforme propriétaire (SCRUM-140)', () => {
     expect(screen.getByRole('heading', { name: 'Connexion' })).toBeTruthy()
   })
 
+  // Ce test tape ~80 caractères touche par touche (userEvent.type) : seul il dure ~3,5 s, mais lancé avec les autres
+  // fichiers sur un PC Windows chargé il a dépassé les 5 s par défaut (5 047 ms le 7/12). 15 s pour CE test seulement.
   it('inscription : compte simple (aucun type de compte envoyé), puis vérification de l’e-mail', async () => {
     const corps: Record<string, unknown>[] = []
     const reseau = vi.spyOn(globalThis, 'fetch').mockImplementation(async (entree) => {
@@ -68,7 +70,7 @@ describe('plateforme propriétaire (SCRUM-140)', () => {
     expect(corps[0]).toMatchObject({ phone: '+212645488442', phoneCountry: 'MA' })
     expect(corps[0]).not.toHaveProperty('accountType')
     expect(reseau.mock.calls.map(([e]) => cheminDe(e))).toEqual(['/api/v1/auth/register'])
-  })
+  }, 15_000)
 
   it('connexion d’un compte dont l’e-mail n’est pas vérifié : page du code', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
