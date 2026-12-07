@@ -5,7 +5,7 @@ import Logo from '../ui/Logo'
 const lien = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center font-semibold ${isActive ? 'text-creme underline decoration-rouge-vif decoration-3 underline-offset-8' : 'text-sauge hover:text-creme'}`
 
-/** Cadre de l'espace gérant (contenu des pages : SCRUM-141). */
+/** Cadre de l'espace gérant : Mon terrain, Créneaux, Réservations (SCRUM-141). */
 export default function Layout() {
   const { seDeconnecter } = useAuth()
   return (
@@ -16,6 +16,9 @@ export default function Layout() {
           <nav aria-label="Navigation de l'espace gérant" className="flex flex-wrap items-center gap-6">
             <NavLink to="/mon-terrain" className={lien}>
               Mon terrain
+            </NavLink>
+            <NavLink to="/creneaux" className={lien}>
+              Créneaux
             </NavLink>
             <NavLink to="/reservations" className={lien}>
               Réservations
