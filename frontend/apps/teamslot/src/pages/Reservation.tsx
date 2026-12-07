@@ -256,13 +256,17 @@ export default function Reservation() {
             )}
             {paiement.type === 'erreur' && <Alerte>{paiement.message}</Alerte>}
           </div>
-          {paiement.type === 'ok' && (
-            <p className="mt-6">
+          <p className="mt-6 flex flex-wrap gap-6">
+            {/* SCRUM-154 : la page du match (amis, places ouvertes, demandes, annulation) */}
+            <Link to={`/matchs/${matchId}`} className="lien-secondaire">
+              Voir mon match
+            </Link>
+            {paiement.type === 'ok' && (
               <Link to="/terrains" className="lien-secondaire">
                 Réserver un autre créneau
               </Link>
-            </p>
-          )}
+            )}
+          </p>
         </section>
       )}
     </main>
