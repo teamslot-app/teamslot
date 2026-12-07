@@ -1,9 +1,8 @@
 # Nouveau front TeamSlot (`apps/teamslot`)
 
 Front repris de zéro, thème **« Terrain de nuit »** (maquette Figma) : fond vert nuit, action en citron vert,
-titres couleur papier. Sur l'accueil, un terrain de quartier en 3D éclairé de nuit (projecteurs, ombres, grillage), une cage
-et un vrai ballon qu'on attrape et qu'on tire
-(panneaux aux noms des villes du Maroc) : un but affiche « BUT ! » et fait monter le score. Il est construit **à côté** de `apps/web`, qui reste
+titres couleur papier. L'accueil suit la maquette ; le seul élément 3D est une sphère de particules
+(écrite pour TeamSlot), qui suit le défilement de la page. Il est construit **à côté** de `apps/web`, qui reste
 le front déployé en staging tant que celui-ci n'a pas toutes les pages. Ensuite, on bascule l'image `web`
 sur ce dossier et on supprime `apps/web`.
 
@@ -11,7 +10,7 @@ Stack inchangée : React + TypeScript + Vite, React Router, client d'API génér
 (alias, comme dans `apps/web`). En plus : **Tailwind CSS 4** (jetons du thème dans `src/index.css`), les
 polices **Manrope** (titres) et **DM Sans** (texte), auto-hébergées (`@fontsource-variable/…`, licence OFL ;
 les mots en italique passent en Georgia, police système), et
-**three.js + React Three Fiber** pour le ballon (chargés seulement sur l'accueil) : rien n'est chargé depuis un autre site, ce
+**three.js + React Three Fiber** pour la sphère (chargés seulement sur l'accueil) : rien n'est chargé depuis un autre site, ce
 qu'exige la CSP de production (`default-src 'self'`).
 
 ## Lancer
@@ -25,27 +24,36 @@ npm run lint
 npm run build
 ```
 
-## Fichiers réels (`public/accueil/`)
+## Fichiers réels (`public/`)
 
 | Fichier | Origine | Licence |
 |---|---|---|
-| `ballon/` (glTF + textures 1K) | « Dirty Football », Poly Haven, converti depuis le .blend 4K | CC0 |
-| `terrain.hdr` (2K) | HDRI « Netball Court », Poly Haven, réduit depuis l'EXR 4K | CC0 |
-| `herbe.jpg`, `herbe-normal.jpg` | « Grass006 » d'ambientCG (couleur et NormalGL), réduite en 1K, teinte ajustée à la scène de nuit | CC0 |
-| `affiche-*.webp` | rendu fixe de la scène (herbe ambientCG), sans texte | CC0 (dérivé de fichiers CC0) |
+| `connexion/terrains-nuit.webp` | photo de terrains de five de nuit prise par Aya El Ouarzazi (membre de l'équipe), publiée par son autrice sous CC0 ; WebP sans métadonnées | CC0 |
 
-Toutes les ressources sont en CC0 (Poly Haven, ambientCG) : le dépôt est public, aucune image sous licence
-restrictive ne doit y entrer. Une nouvelle image : vérifier sa licence **avant** le commit.
+Toutes les ressources sont en CC0 (photo de l'équipe ; la sphère 3D est calculée par le code, sans fichier) : le dépôt est public, aucune image sous licence
+restrictive ne doit y entrer (les photos Unsplash de la maquette Figma ne sont pas reprises pour cette raison). Une nouvelle image : vérifier sa licence **avant** le commit.
 
-## La scène 3D (`src/accueil/`)
+## L'accueil (`src/pages/Accueil.tsx`, `src/accueil/`)
 
-- `Decor.tsx` : ciel et lumière réels (HDRI en fond et en éclairage, soleil avec ombres), pelouse (photo d'herbe
-  répétée avec son relief), marquage et bandes de tonte (`stade.ts`, canevas), grillage avec toile brise-vue.
-- `BallonReel.tsx` : le vrai ballon (glTF), recentré et mis à l'échelle.
-- `ScenePelouse.tsx` : cage avec filet, physique maison du ballon (gravité, rebonds, roulement, grillage) ;
-  on l'attrape, on tire ; ballon dans l'ouverture de la cage → `onBut()`, puis remise au point de coup d'envoi.
-- `PelouseStatique.tsx` : image fixe de la scène si pas de WebGL, « réduire les animations », ou pendant le chargement.
-- Fichiers séparés (.gltf + .bin + .jpg), pas de .glb : un .glb crée des URL `blob:` que la CSP bloque.
+Les animations s'inspirent du template Ordin (Hyperiux) et le bandeau des villes du « logo cloud » de 21st.dev :
+**idées reprises, code écrit pour TeamSlot** (aucun code, texte ou image copié ; pas de framer-motion).
+
+- `accueil.css` : la mise en page de la maquette Figma, uniquement avec les jetons du thème. Le terrain de nuit,
+  les vignettes des cartes et la sphère de secours sont dessinés en CSS : aucune photo.
+- `SphereParticules.tsx` : environ 1 500 points citron sur une sphère (650 sur téléphone), trois anneaux en orbite,
+  une coque de verre et une lueur au centre, dessinés par de petits shaders. Elle suit le défilement (`ETAPES`,
+  `ETAPES_TELEPHONE`), reste dans la marge droite pendant le contenu, aspire les étiquettes de « De l'idée au
+  match » et éclate puis se reforme à l'appel final. Aucun fichier à télécharger.
+- `CoupDEnvoi.tsx` : écran d'ouverture dont le pourcentage suit le vrai chargement de la sphère (code reçu,
+  canevas créé, première image) ; 3 s au plus, décoratif et sans clic.
+- `morceaux.tsx` / `crochets.ts` : titres révélés mot par mot, étiquettes numérotées, onglets accessibles
+  (flèches, Début, Fin), fil de match qui s'écrit, bandeau qui ralentit au survol.
+- Sans WebGL ou avec « réduire les animations » (`peutAfficher3D.ts`) : sphère dessinée et fixe, ni three.js ni
+  écran d'ouverture.
+- Apparitions au défilement : `animation-timeline: view()` (CSS pur), ignorée par les navigateurs qui ne la
+  connaissent pas (tout est alors affiché) et avec « réduire les animations ».
+- Les cartes de l'accueil sont des **exemples**, signalés comme tels (« Exemple », « Illustration ») : aucune donnée
+  inventée n'est présentée comme réelle (ni chiffres, ni avis, ni logos de clients).
 
 ## Boutons (`src/index.css`)
 
@@ -65,7 +73,7 @@ restrictive ne doit y entrer. Une nouvelle image : vérifier sa licence **avant*
 
 | Étape | Contenu | État |
 |---|---|---|
-| 1 | Squelette, thème, accueil public avec le ballon 3D | ✅ |
+| 1 | Squelette, thème, accueil public avec la sphère 3D | ✅ |
 | 2 | Connexion, inscription, cadre des pages connectées (session reprise de `apps/web`) | ✅ |
 | 3 | Terrains, créneaux, réservation | à faire |
 | 4 | Page du match, matchs ouverts, demandes | à faire |

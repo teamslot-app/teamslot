@@ -4,7 +4,8 @@ import Logo from '../ui/Logo'
 
 /**
  * Cadre des écrans Connexion et Inscription : le formulaire à gauche sur le vert nuit, et à droite
- * (sur ordinateur) la photo du terrain de l'accueil. Image légère (webp), pas de 3D : on vient pour se connecter.
+ * (sur ordinateur) une photo de terrains de five sous les projecteurs, prise par l'équipe (voir README).
+ * Image légère (webp, sans métadonnées), pas de 3D : on vient pour se connecter.
  */
 export default function EcranAuth({
   titre,
@@ -33,9 +34,9 @@ export default function EcranAuth({
       </div>
       <div aria-hidden="true" className="relative hidden overflow-hidden lg:block">
         <img
-          src="/accueil/affiche-bureau.webp"
+          src="/connexion/terrains-nuit.webp"
           alt=""
-          className="absolute inset-0 size-full object-cover object-[70%_50%]"
+          className="absolute inset-0 size-full object-cover object-[32%_50%]"
         />
         <div className="absolute inset-0 bg-linear-to-r from-nuit to-transparent to-35%" />
       </div>
