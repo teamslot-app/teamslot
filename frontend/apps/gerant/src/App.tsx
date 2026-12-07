@@ -1,11 +1,13 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import RequireAuth, { RequireGerant } from './auth/RequireAuth'
 import { useAuth } from './auth/useAuth'
-import BientotDisponible from './pages/BientotDisponible'
 import Connexion from './pages/Connexion'
+import Creneaux from './pages/Creneaux'
 import Inscription from './pages/Inscription'
 import InscrireMonTerrain from './pages/InscrireMonTerrain'
 import Layout from './pages/Layout'
+import MonTerrain from './pages/MonTerrain'
+import Reservations from './pages/Reservations'
 import VerificationEmail from './pages/VerificationEmail'
 
 /** « / » : connexion si personne n'est connecté, espace gérant si le jeton porte VENUE_MANAGER, sinon le dossier. */
@@ -40,8 +42,10 @@ export default function App() {
           </RequireAuth>
         }
       >
-        <Route path="/mon-terrain" element={<BientotDisponible titre="Mon terrain" />} />
-        <Route path="/reservations" element={<BientotDisponible titre="Réservations" />} />
+        {/* SCRUM-141 : les écrans de l'espace gérant (le serveur vérifie aussi le rôle et le propriétaire). */}
+        <Route path="/mon-terrain" element={<MonTerrain />} />
+        <Route path="/creneaux" element={<Creneaux />} />
+        <Route path="/reservations" element={<Reservations />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
