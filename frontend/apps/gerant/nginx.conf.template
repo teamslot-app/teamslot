@@ -1,4 +1,5 @@
-# SCRUM-142 : copie de apps/teamslot/nginx.conf.template (mêmes en-têtes durcis, SCRUM-120) : garder les trois identiques.
+# SCRUM-142 : copie de apps/teamslot/nginx.conf.template (mêmes en-têtes durcis, SCRUM-120) : garder les trois identiques,
+# sauf img-src de la CSP, élargi ici seulement pour le dossier de terrain (SCRUM-146, voir plus bas).
 # Modèle nginx : l'image nginx-unprivileged remplace ${API_UPSTREAM} au démarrage (20-envsubst-on-templates.sh)
 # et écrit le résultat dans /etc/nginx/conf.d/default.conf.
 #   docker-compose : API_UPSTREAM=http://gateway:8080
@@ -15,14 +16,19 @@ server {
   # SCRUM-114 : en-têtes de sécurité. « always » les envoie aussi sur les erreurs (404, 502...).
   # Attention : un add_header dans un bloc location remplacerait TOUS ceux-ci pour ce bloc (héritage nginx).
   # SCRUM-120 : form-action 'self' (une CSP sans form-action laisse un formulaire poster ailleurs, alerte ZAP Medium).
-  add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+  # SCRUM-146 (seule différence avec apps/teamslot, décision d'Aya du 7/12) : img-src ajoute
+  #   - blob: : aperçu des photos du dossier, créé dans le navigateur à partir du fichier choisi (jamais d'un autre site) ;
+  #   - https://tile.openstreetmap.org : tuiles de la carte du dossier (CarteOsm.tsx), et rien d'autre.
+  # Les scripts, styles, polices et appels d'API restent limités à 'self'.
+  add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
   add_header X-Content-Type-Options "nosniff" always;
   add_header X-Frame-Options "DENY" always;
   add_header Referrer-Policy "no-referrer" always;
   # SCRUM-120 : fonctions du navigateur dont TeamSlot n'a pas besoin, refusées à la page et à tout cadre (alerte ZAP Low)
   add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()" always;
-  # SCRUM-120 : isolation contre Spectre (alerte ZAP Low). Tout est servi par la même origine (front, /api, polices,
-  # textures 3D) : aucune ressource d'une autre origine n'est chargée, require-corp ne bloque donc rien.
+  # SCRUM-120 : isolation contre Spectre (alerte ZAP Low). Tout est servi par la même origine (front, /api, polices),
+  # sauf les tuiles OpenStreetMap (SCRUM-146) : elles sont chargées avec crossorigin="anonymous" et OSM répond avec
+  # Access-Control-Allow-Origin, ce que require-corp accepte. Leur Referer (origine seule) est posé sur la balise img.
   add_header Cross-Origin-Opener-Policy "same-origin" always;
   add_header Cross-Origin-Embedder-Policy "require-corp" always;
   add_header Cross-Origin-Resource-Policy "same-origin" always;

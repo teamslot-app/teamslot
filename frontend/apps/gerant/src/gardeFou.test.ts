@@ -16,13 +16,24 @@ const regles: [string, RegExp][] = [
   ['couleur en dur (utiliser les jetons de index.css)', /#[0-9a-fA-F]{3,8}\b|rgba?\(/],
   ['style en ligne (bloqué par la CSP de production)', /style=\{/],
   ['HTML injecté (risque XSS)', /dangerouslySetInnerHTML/],
-  ['ressource venue d’un autre site (bloquée par la CSP)', /https?:\/\/(?!www\.w3\.org)/],
+  // Seule exception (SCRUM-146, décision d'Aya du 7/12) : les tuiles et l'attribution OpenStreetMap, voir plus bas.
+  [
+    'ressource venue d’un autre site (bloquée par la CSP)',
+    /https?:\/\/(?!www\.w3\.org|tile\.openstreetmap\.org\/|www\.openstreetmap\.org\/copyright)/,
+  ],
   ['stockage du navigateur (jetons : mémoire seulement)', /localStorage|sessionStorage|document\.cookie/],
 ]
 
 describe('garde-fou', () => {
   it('trouve bien les fichiers à vérifier', () => {
     expect(sources.length).toBeGreaterThan(3)
+  })
+
+  it('OpenStreetMap n’apparaît que dans la carte du dossier (CarteOsm.tsx), seule source autorisée par la CSP', () => {
+    const fautifs = sources
+      .filter((s) => /openstreetmap\.org/.test(s.texte) && !s.chemin.endsWith('/dossier/CarteOsm.tsx'))
+      .map((s) => s.chemin)
+    expect(fautifs).toEqual([])
   })
 
   for (const [regle, motif] of regles) {
