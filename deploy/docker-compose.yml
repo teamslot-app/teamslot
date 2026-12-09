@@ -247,9 +247,28 @@ services:
       timeout: 3s
       retries: 10
 
+  garage:
+    image: dxflrs/garage:v2.6.0 # SCRUM-145 : à épingler par empreinte sha256 (SCRUM-84)
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?à définir dans deploy/.env}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?à définir dans deploy/.env}
+    ports:
+      - "127.0.0.1:3900:3900"
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
 volumes:
   kafka-data:
   pgdata:
   mongodata:
   mysqldata:
   redisdata:
+  garage-meta:
+  garage-data:
