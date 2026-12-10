@@ -1,11 +1,14 @@
 # Runbook Azure du staging (SCRUM-157)
 
-Ce document est la **procédure à suivre** pour utiliser le staging TeamSlot sur Azure : obtenir l'accès, démarrer et
-arrêter le cluster, surveiller les crédits, basculer en secours sur le cluster k3d, et savoir qui contacter.
+Ce document est la **procédure à suivre** pour utiliser le staging TeamSlot : obtenir l'accès à Azure, démarrer et
+arrêter le cluster, surveiller les crédits, utiliser le cluster k3d, et savoir qui contacter.
 Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sans aide et y arrive.**
 
-> Les passages marqués **À COMPLÉTER** dépendent de travaux en cours (cluster AKS : SCRUM-45/151, Amira ;
-> alertes de crédits : Sara). On les remplit dès que ces tickets sont fusionnés.
+> **État au 10/12** : le cluster AKS n'est pas encore créé (SCRUM-45/151, Amira ; la structure Terraform n'est pas
+> encore sur `main`). **Le staging officiel de la démo est le cluster k3d d'Amira** (décision de Laila, PO, 10/12) :
+> c'est lui qu'Argo CD synchronise, à l'adresse de la section 5. Les sections 3 et 4 s'appliqueront quand AKS existera.
+>
+> Les passages marqués **À COMPLÉTER** dépendent de ces travaux en cours (AKS : Amira ; alertes de crédits : Sara).
 
 ## 1. Ce qui existe
 
@@ -108,15 +111,19 @@ az aks stop  -g rg-teamslot-staging -n <NOM-DU-CLUSTER>
 - Ne **jamais** créer une ressource à la main dans le groupe : tout passe par Terraform (Sara), pour savoir exactement
   ce qui consomme les crédits. Seule exception : un test de droits, supprimé aussitôt (preuve de SCRUM-41).
 
-## 5. Secours : le cluster k3d d'Amira
+## 5. Le cluster k3d d'Amira (staging de la démo aujourd'hui, secours ensuite)
 
-Le cluster k3d sur le PC d'Amira reste le plan de secours si Azure n'est pas disponible (crédits épuisés, panne).
+**Aujourd'hui**, le cluster k3d sur le PC d'Amira est le staging officiel de la démo (décision de Laila, 10/12).
+Argo CD le synchronise avec `deploy/k8s/overlays/staging`. Quand AKS existera, il redeviendra le plan de secours si
+Azure n'est pas disponible (crédits épuisés, panne).
 
 - Mise en route, accès par Tailscale et HTTPS : `docs/cluster.md`.
-- Adresse du staging k3d : `https://amira.tail764250.ts.net:8443`. Elle ne répond que si le PC d'Amira est allumé et
-  connecté : ce n'est pas un bug.
-- **À COMPLÉTER (Amira)** : comment basculer de l'un à l'autre (quel cluster Argo CD synchronise, quelle adresse
-  annoncer à l'équipe et au professeur), et comment revenir sur Azure.
+- Adresse du staging k3d : `https://amira.tail764250.ts.net:8443` (réseau Tailscale de l'équipe). Elle ne répond que si
+  le PC d'Amira est allumé et connecté : ce n'est pas un bug. **Avant de conclure à une panne, demander à Amira si son
+  PC est allumé.**
+- Le jour de la démo : prévenir Amira la veille pour que son PC reste allumé, branché et connecté à Tailscale.
+- **À COMPLÉTER (Amira, quand AKS existera)** : comment passer d'Argo CD sur le k3d à Argo CD sur AKS (quelle adresse
+  annoncer à l'équipe et au professeur), et comment revenir sur le k3d en secours.
 
 ## 6. Pièges connus
 
