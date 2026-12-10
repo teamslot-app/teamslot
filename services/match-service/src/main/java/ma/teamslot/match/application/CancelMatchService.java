@@ -3,8 +3,6 @@ package ma.teamslot.match.application;
 import java.util.UUID;
 import ma.teamslot.events.Outbox;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * SCRUM-76 : l'organisateur annule son match. Le match passe à CANCELLED et match.cancelled est publié :
@@ -19,12 +17,12 @@ public class CancelMatchService {
 
     private final MatchRepository matches;
     private final Outbox outbox;
-    private final TransactionTemplate transaction;
+    private final Transactions transactions;
 
-    public CancelMatchService(MatchRepository matches, Outbox outbox, PlatformTransactionManager transactionManager) {
+    public CancelMatchService(MatchRepository matches, Outbox outbox, Transactions transactions) {
         this.matches = matches;
         this.outbox = outbox;
-        this.transaction = new TransactionTemplate(transactionManager);
+        this.transactions = transactions;
     }
 
     /**
@@ -32,7 +30,7 @@ public class CancelMatchService {
      * Changement d'état et outbox dans la même transaction MongoDB.
      */
     public void cancel(UUID appelant, UUID matchId) {
-        transaction.executeWithoutResult(status -> {
+        transactions.executer(() -> {
             MatchPourAnnulation match = matches.pourAnnulation(matchId)
                     .orElseThrow(() -> new MatchNotFoundException(matchId));
             if (!match.organisateur().equals(appelant)) {
@@ -43,6 +41,7 @@ public class CancelMatchService {
                 throw new MatchNotCancellableException(match.statut());
             }
             outbox.record(matchId, EVENEMENT, new MatchCancelledData(matchId, RAISON, appelant));
+            return null;
         });
     }
 }
