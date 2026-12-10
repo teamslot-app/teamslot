@@ -9,6 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
@@ -51,7 +53,11 @@ public class StockageConfig {
             .endpointOverride(URI.create(endpoint))
             .region(Region.of(region))
             .credentialsProvider(identifiants)
-            .serviceConfiguration(cheminDansLUrl)
+            // Garage refuse l'envoi signé par morceaux du SDK ("Invalid payload signature")
+            .serviceConfiguration(
+                S3Configuration.builder().pathStyleAccessEnabled(true).chunkedEncodingEnabled(false).build())
+            .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+            .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
             .build();
     S3Presigner presigner =
         S3Presigner.builder()
