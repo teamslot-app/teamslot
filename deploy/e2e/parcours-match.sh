@@ -2,7 +2,7 @@
 # Test E2E du parcours « groupe d'amis » en staging (SCRUM-112, ADR-017).
 # Passe par la passerelle, comme le front : inscription, connexion, créneau, match, amis, places ouvertes,
 # demande et acceptation d'un joueur extérieur, mes matchs, paiement, répartition, notifications dans l'application,
-# annulation.
+# annulation, puis dossier de terrain (SCRUM-144).
 # Tourne DANS le cluster (aucun port à ouvrir) :
 #   kubectl run e2e-match --rm -i --restart=Never -n staging --image=curlimages/curl:8.10.1 \
 #     --command -- sh -s < deploy/e2e/parcours-match.sh
@@ -12,6 +12,9 @@ set -u
 
 API="${API:-http://gateway}"
 TERRAIN="${TERRAIN:-a1000000-0000-4000-8000-000000000001}" # Terrain Démo Guéliz (profil demo de venue-service)
+# SCRUM-144 : étape 9 (dossier de terrain). auto = ignorée si le stockage répond 503 (Garage absent, SCRUM-145) ;
+# oui = 503 compte comme un échec (à mettre dans e2e-job.yaml quand Garage est dans le cluster) ; non = ignorée.
+DOSSIER="${DOSSIER:-auto}"
 ok=0
 ko=0
 REPONSE=$(mktemp)
@@ -307,6 +310,91 @@ while [ "$i" -lt 30 ] && [ "$libre" = non ]; do
   i=$((i + 1))
 done
 if [ "$libre" = oui ]; then reussi "créneau de nouveau libre (match.cancelled -> venue-service)"; else echoue "créneau toujours réservé après 60 s"; fi
+
+echo "== 9. Dossier de terrain (SCRUM-144) =="
+# Compte jetable dédié : le compte passe en managerStatus PENDING, les autres comptes du test n'en sont pas affectés.
+# Fichiers de test minimaux, écrits dans /tmp : une image PNG de 1 x 1 pixel et un PDF d'une ligne.
+# Le Job n'a aucune clé S3 : il ne lit les fichiers qu'avec le lien signé que renvoie l'API.
+# fichier METHODE CHEMIN JETON FICHIER -> envoi multipart (champ « file »), code et réponse comme appel()
+fichier() {
+  : > "$REPONSE"
+  code=$(curl -s -o "$REPONSE" -w '%{http_code}' --max-time 30 -X "$1" -H "Authorization: Bearer $3" \
+    -F "file=@$4" "$API$2")
+  corps=$(cat "$REPONSE" 2>/dev/null)
+}
+# lien URL -> GET direct (sans passerelle) du lien de stockage, code dans $code, début du contenu dans $corps
+lien() {
+  : > "$REPONSE"
+  code=$(curl -s -o "$REPONSE" -w '%{http_code}' --max-time 30 "$1")
+  corps=$(head -c 5 "$REPONSE" 2>/dev/null)
+}
+if [ "$DOSSIER" = non ]; then
+  echo "    ignorée (DOSSIER=non)"
+else
+  PHOTO=$(mktemp)
+  PATENTE=$(mktemp)
+  trap 'rm -f "$REPONSE" "$PHOTO" "$PATENTE"' EXIT
+  echo 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' \
+    | base64 -d > "$PHOTO"
+  printf '%%PDF-1.4\n%% Patente de test E2E (aucune donnee reelle)\n%%%%EOF\n' > "$PATENTE"
+
+  appel POST /api/v1/auth/register "" "{\"phone\":\"+2128$suffixe\",\"password\":\"$mdp\",\"displayName\":\"E2E Gerant $suffixe\"}"
+  attendu 201 "inscription du futur gérant"
+  appel POST /api/v1/auth/login "" "{\"phone\":\"+2128$suffixe\",\"password\":\"$mdp\"}"
+  attendu 200 "connexion du futur gérant"
+  gerant=$(champ "$corps" accessToken)
+  [ -n "$gerant" ] || { echoue "jeton du futur gérant absent : arrêt"; fin; }
+
+  appel GET /api/v1/venue-applications/me ""
+  attendu 401 "dossier sans jeton"
+  appel PUT /api/v1/venue-applications/me "$gerant" "{\"name\":\"Terrain E2E $suffixe\",\"description\":\"Dossier de test E2E\",\"address\":\"Gueliz, Marrakech\",\"latitude\":31.6340,\"longitude\":-8.0083,\"pricePerHour\":{\"amount\":30000,\"currency\":\"MAD\"},\"acceptsOnSitePayment\":true}"
+  attendu 200 "brouillon du dossier enregistré par la passerelle"
+  case "$corps" in *'"status":"BROUILLON"'*) reussi "dossier en BROUILLON" ;; *) echoue "statut BROUILLON attendu" ;; esac
+
+  fichier POST /api/v1/venue-applications/me/photos "$gerant" "$PHOTO"
+  if [ "$code" = 503 ] && [ "$DOSSIER" = auto ]; then
+    echo "    IGNORÉ : stockage indisponible (503), Garage pas encore dans le cluster (SCRUM-145)"
+  else
+    attendu 201 "photo envoyée (type vérifié, EXIF retiré)"
+    appel POST /api/v1/venue-applications/me/submit "$gerant"
+    attendu 409 "envoi refusé sans patente"
+    fichier PUT /api/v1/venue-applications/me/patente "$gerant" "$PATENTE"
+    attendu 200 "patente déposée"
+
+    appel GET /api/v1/venue-applications/me/patente "$gerant"
+    attendu 200 "lien temporaire de la patente"
+    url=$(champ "$corps" url)
+    if [ -z "$url" ]; then
+      echoue "lien de la patente absent"
+    else
+      lien "${url%%\?*}"
+      if [ "$code" = 403 ]; then reussi "patente refusée sans signature (403)"; else echoue "patente sans signature : 403 attendu, reçu $code"; fi
+      lien "$url"
+      if [ "$code" = 200 ] && [ "$corps" = "%PDF-" ]; then
+        reussi "patente lue avec le lien signé"
+      else
+        echoue "patente avec le lien signé : 200 et un PDF attendus, reçu $code"
+      fi
+    fi
+
+    appel POST /api/v1/venue-applications/me/submit "$gerant"
+    attendu 200 "dossier envoyé"
+    case "$corps" in *'"status":"EN_ATTENTE"'*) reussi "dossier EN_ATTENTE" ;; *) echoue "statut EN_ATTENTE attendu" ;; esac
+    appel PUT /api/v1/venue-applications/me "$gerant" '{"name":"Autre nom"}'
+    attendu 409 "dossier envoyé plus modifiable"
+
+    # venue.application_submitted (outbox, Kafka) -> identity-service : managerStatus PENDING, rôle toujours PLAYER
+    i=0
+    attente=non
+    while [ "$i" -lt 30 ] && [ "$attente" = non ]; do
+      appel GET /api/v1/users/me "$gerant"
+      case "$corps" in *'"managerStatus":"PENDING"'*) attente=oui ;; *) sleep 2 ;; esac
+      i=$((i + 1))
+    done
+    if [ "$attente" = oui ]; then reussi "compte en managerStatus PENDING"; else echoue "managerStatus pas PENDING après 60 s"; fi
+    case "$corps" in *'"platformRole":"PLAYER"'*) reussi "rôle toujours PLAYER (pas de gérant sans validation)" ;; *) echoue "platformRole PLAYER attendu" ;; esac
+  fi
+fi
 
 echo "    matchs testés : $match (joué), $match2 (annulé)"
 fin
