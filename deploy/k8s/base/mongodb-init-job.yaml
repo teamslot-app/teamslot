@@ -30,12 +30,11 @@ spec:
       containers:
         - name: init
           image: mongo:7.0 # même image que la base : mongosh est inclus
+          # k3s applique les NetworkPolicy a un nouveau pod avec du retard : attendre avant de se connecter
           command:
-            - mongosh
-            - --quiet
-            - mongodb://mongodb-0.mongodb:27017/admin?directConnection=true
-            - --file
-            - /scripts/init-mongodb.js
+            - /bin/bash
+            - -c
+            - sleep 20; exec mongosh --quiet "mongodb://mongodb-0.mongodb:27017/admin?directConnection=true" --file /scripts/init-mongodb.js
           env:
             # Les mots de passe sont lus par le script dans l'environnement :
             # ils n'apparaissent ni dans la ligne de commande ni dans les logs
