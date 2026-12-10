@@ -16,3 +16,13 @@ Thumbs.db
 .env
 *.pem
 *.key
+
+# Terraform (SCRUM-43) : l'état vit dans Azure, jamais dans le dépôt.
+# .terraform.lock.hcl, lui, est commité (version et empreinte du fournisseur).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+crash.log
