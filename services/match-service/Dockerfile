@@ -25,7 +25,7 @@ RUN addgroup -S -g 101 app && adduser -S -u 100 -G app app
 # 21-jre-alpine n'est pas encore republiée avec ces correctifs Alpine. A retirer dès qu'une nouvelle
 # empreinte les contient (même démarche que SCRUM-121). Après la création de l'utilisateur :
 # le script d'installation du nouveau busybox prend le gid 101 s'il est encore libre.
-RUN apk upgrade --no-cache busybox busybox-binsh ssl_client openssl libssl3 libcrypto3
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client openssl libssl3 libcrypto3 sqlite-libs
 WORKDIR /app
 COPY --from=build /app/services/match-service/target/*.jar app.jar
 USER 100

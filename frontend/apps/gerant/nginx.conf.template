@@ -36,6 +36,9 @@ server {
 
   location /api/ {
     proxy_pass ${API_UPSTREAM};
+    # SCRUM-144 : photos et patente jusqu'à 5 Mo (limite de venue-service) ; nginx refuse au-delà de 1 Mo par défaut (413).
+    # 6m laisse la place à l'enveloppe multipart. Seul apps/gerant envoie des fichiers : pas dans les deux autres modèles.
+    client_max_body_size 6m;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     # Rien de ce qui vient de l'API ne doit être mis en cache par le navigateur sans que le serveur le décide
