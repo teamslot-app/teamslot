@@ -22,6 +22,11 @@ tags:
       Le propriétaire est toujours lu dans le JWT (sub), jamais dans l'URL : toutes les routes sont en /me.
       États : BROUILLON -> EN_ATTENTE -> VALIDE ou REFUSE (un dossier REFUSE peut être corrigé puis renvoyé).
       Le terrain (ligne venue) n'est créé qu'à la validation par un administrateur (SCRUM-137).
+  - name: admin-venue-applications
+    description: |
+      Validation des dossiers de terrain par un administrateur (SCRUM-137).
+      Réservé au rôle ADMIN, lu dans le JWT vérifié, jamais dans la requête : tout autre rôle reçoit 403, sans jeton 401.
+      Le droit est vérifié avant toute lecture des données.
   - name: internal
     description: Appels entre services, non exposés par la passerelle
 security:
@@ -304,6 +309,32 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/admin/venue-applications:
+    get:
+      tags: [admin-venue-applications]
+      summary: Dossiers de terrain à juger (administrateur)
+      description: |
+        Les dossiers envoyés, du plus ancien au plus récent (premier envoyé, premier jugé).
+        Les brouillons ne sont jamais visibles : un dossier n'appartient qu'à son propriétaire tant qu'il ne l'a pas envoyé.
+        La réponse ne contient aucune donnée personnelle du propriétaire (ni nom, ni e-mail, ni téléphone) : seulement son identifiant.
+      operationId: listVenueApplicationsForAdmin
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: État des dossiers à lister (EN_ATTENTE par défaut). BROUILLON est refusé (400).
+          schema: { type: string, enum: [EN_ATTENTE, VALIDE, REFUSE], default: EN_ATTENTE }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Page de dossiers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminVenueApplicationPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /api/v1/slot-reservations:
     post:
       tags: [internal]
@@ -587,3 +618,24 @@ components:
         submittedAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    AdminVenueApplicationSummary:
+      type: object
+      description: Un dossier dans la liste de l'administrateur. Aucune donnée personnelle du propriétaire, seulement son identifiant.
+      required: [id, ownerId, status, name, address, submittedAt]
+      properties:
+        id: { type: string, format: uuid }
+        ownerId: { type: string, format: uuid, description: Compte du propriétaire (sub de son JWT). Le seul lien vers la personne. }
+        status: { $ref: '#/components/schemas/VenueApplicationStatus' }
+        name: { type: string, example: Terrain Hay Hassani }
+        address: { type: string }
+        submittedAt: { type: string, format: date-time, description: 'Date du dernier envoi (UTC). Sert au tri, du plus ancien au plus récent.' }
+    AdminVenueApplicationPage:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/AdminVenueApplicationSummary' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
