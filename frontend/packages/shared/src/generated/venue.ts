@@ -218,6 +218,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/venue-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dossiers de terrain à juger (administrateur)
+         * @description Les dossiers envoyés, du plus ancien au plus récent (premier envoyé, premier jugé).
+         *     Les brouillons ne sont jamais visibles : un dossier n'appartient qu'à son propriétaire tant qu'il ne l'a pas envoyé.
+         *     La réponse ne contient aucune donnée personnelle du propriétaire (ni nom, ni e-mail, ni téléphone) : seulement son identifiant.
+         */
+        get: operations["listVenueApplicationsForAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/venue-applications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Ouvrir un dossier envoyé (administrateur)
+         * @description Le dossier complet, avec des liens présignés de quelques minutes pour voir les photos et
+         *     télécharger la patente (Content-Disposition attachment). Les liens ne sont jamais écrits dans les logs.
+         *     Chaque consultation est journalisée (administrateur, dossier, date), sans les liens.
+         *     404 si le dossier n'existe pas ou n'a jamais été envoyé (un brouillon reste privé, même réponse qu'un dossier inexistant).
+         */
+        get: operations["getVenueApplicationForAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/venue-applications/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider un dossier (administrateur)
+         * @description EN_ATTENTE -> VALIDE. Dans la même transaction : crée le terrain (venueId), écrit venue.created et
+         *     venue.application_approved (outbox). identity-service donne alors au propriétaire le rôle VENUE_MANAGER.
+         *     409 (type application-not-pending) si le dossier n'est pas EN_ATTENTE, par exemple déjà validé :
+         *     un second clic ne crée jamais un second terrain.
+         *     403 si l'administrateur est le propriétaire du dossier : personne ne valide son propre dossier.
+         *     Chaque décision est journalisée (administrateur, dossier, décision, date).
+         */
+        post: operations["approveVenueApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/venue-applications/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refuser un dossier avec un motif (administrateur)
+         * @description EN_ATTENTE -> REFUSE, avec un motif que le propriétaire lit dans son dossier (refusalReason) pour le corriger
+         *     et le renvoyer. Écrit venue.application_rejected (outbox), sans le motif.
+         *     Le motif est du texte brut : affiché échappé, jamais interprété comme du HTML.
+         *     400 si le motif manque ou ne respecte pas les longueurs. 409 (type application-not-pending) si le dossier
+         *     n'est pas EN_ATTENTE. 403 si l'administrateur est le propriétaire du dossier.
+         */
+        post: operations["rejectVenueApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/slot-reservations": {
         parameters: {
             query?: never;
@@ -455,11 +558,11 @@ export interface components {
             equipment?: components["schemas"]["EquipmentInput"][];
             photos: components["schemas"]["VenueApplicationPhoto"][];
             patente?: components["schemas"]["PatenteInfo"];
-            /** @description Motif du refus */
+            /** @description Motif du refus, présent seulement si status vaut REFUSE */
             refusalReason?: string;
             /**
              * Format: uuid
-             * @description Terrain créé
+             * @description Terrain créé, présent seulement si status vaut VALIDE
              */
             venueId?: string;
             /** Format: date-time */
@@ -468,6 +571,62 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @description Un dossier dans la liste de l'administrateur. Aucune donnée personnelle du propriétaire, seulement son identifiant. */
+        AdminVenueApplicationSummary: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Compte du propriétaire (sub de son JWT). Le seul lien vers la personne.
+             */
+            ownerId: string;
+            status: components["schemas"]["VenueApplicationStatus"];
+            /** @example Terrain Hay Hassani */
+            name: string;
+            address: string;
+            /**
+             * Format: date-time
+             * @description Date du dernier envoi (UTC). Sert au tri, du plus ancien au plus récent.
+             */
+            submittedAt: string;
+        };
+        AdminVenueApplicationPage: {
+            content: components["schemas"]["AdminVenueApplicationSummary"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        /** @description Le dossier vu par l'administrateur. Aucune donnée personnelle du propriétaire, seulement son identifiant. */
+        AdminVenueApplication: {
+            /**
+             * Format: uuid
+             * @description Compte du propriétaire (sub de son JWT)
+             */
+            ownerId: string;
+            application: components["schemas"]["VenueApplication"];
+            /** @description Un lien présigné par photo, dans l'ordre d'affichage */
+            photoLinks: components["schemas"]["AdminPhotoLink"][];
+            patenteLink?: components["schemas"]["PresignedLink"];
+        };
+        AdminPhotoLink: {
+            /** Format: uuid */
+            photoId: string;
+            /**
+             * Format: uri
+             * @description Lien présigné en lecture seule
+             */
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        VenueApplicationRejection: {
+            /**
+             * @description Ce qu'il faut corriger, lu par le propriétaire. Texte brut, sans donnée personnelle.
+             * @example La patente est illisible, merci de déposer un scan net.
+             */
+            motif: string;
         };
     };
     responses: {
@@ -685,7 +844,7 @@ export interface operations {
     listVenueReservations: {
         parameters: {
             query: {
-                /** @description Jour demandé (ISO 8601 */
+                /** @description Jour demandé (ISO 8601, AAAA-MM-JJ) */
                 date: string;
             };
             header?: never;
@@ -888,6 +1047,119 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listVenueApplicationsForAdmin: {
+        parameters: {
+            query?: {
+                /** @description État des dossiers à lister (EN_ATTENTE par défaut). BROUILLON est refusé (400). */
+                status?: "EN_ATTENTE" | "VALIDE" | "REFUSE";
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de dossiers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenueApplicationPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getVenueApplicationForAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Le dossier et ses liens temporaires */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminVenueApplication"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    approveVenueApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dossier validé, terrain publié */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueApplication"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    rejectVenueApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VenueApplicationRejection"];
+            };
+        };
+        responses: {
+            /** @description Dossier refusé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueApplication"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
