@@ -126,6 +126,22 @@ class JwtSecurityTests {
     }
 
     @Test
+    void sansJeton_dossierDeTerrain_401() {
+        // SCRUM-144 : le dossier et la patente sont privés, la passerelle refuse avant d'appeler venue-service
+        client.get().uri("/api/v1/venue-applications/me").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/api/v1/venue-applications/me/patente").exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void jetonValide_dossierDeTerrain_aUneRoute() {
+        // venue-service n'est pas lancé : ni 401 ni 403, et surtout pas 404 (route absente de la passerelle)
+        client.get().uri("/api/v1/venue-applications/me")
+                .headers(h -> h.setBearerAuth(token(IDENTITY_KEY, ISSUER, inMinutes(15))))
+                .exchange()
+                .expectStatus().value(status -> assertThat(status).isNotIn(401, 403, 404));
+    }
+
+    @Test
     void jetonValide_endpointInterne_refuse() {
         client.post().uri("/api/v1/slot-reservations")
                 .headers(h -> h.setBearerAuth(token(IDENTITY_KEY, ISSUER, inMinutes(15))))
