@@ -9,22 +9,102 @@ sans visibilité sur les créneaux libres ni sur les prix. Compléter une équip
 ou trouver un adversaire se fait au bouche-à-oreille.
 
 ## Ce que fait TeamSlot
-- Réservation de créneaux d'1 h, prix selon le terrain, chasubles en option
-- Équipes créées par un joueur qui invite les autres ; un joueur peut être
-  dans plusieurs équipes
-- Recherche de joueurs pour compléter une équipe
-- Défis entre équipes
-- Paiement par le responsable : en ligne ou sur place
-- Vote du joueur du match (MVP) après chaque match
+
+Deux plateformes sur le même backend et les mêmes comptes :
+
+- **Joueurs** (`frontend/apps/teamslot`) : trouver un terrain partout au Maroc, réserver un créneau d'1 h (prix
+  calculé par le serveur, chasubles en option), ajouter ses amis au match, ouvrir des places aux joueurs du coin,
+  demander à rejoindre un match ouvert, payer (en ligne ou sur place, par le responsable), recevoir des notifications.
+- **Gérants de terrain** (`frontend/apps/gerant`) : créer un compte, envoyer le dossier du terrain (description,
+  localisation, photos, patente), puis, une fois le dossier validé, publier ses créneaux, voir ses réservations et
+  confirmer les paiements reçus sur place.
+
+Prévu mais pas encore livré : les équipes, les défis entre équipes et le vote du joueur du match (MVP).
 
 ## Ce que l'équipe veut apprendre
-- Microservices Spring Boot et Kafka
-- CI/CD avec GitHub Actions, GitOps avec Argo CD, Kubernetes (k3d)
-- Sécurité automatisée : Gitleaks, SonarCloud, Trivy, OWASP ZAP
+- Microservices Spring Boot et Kafka, une base de données adaptée à chaque service
+- CI/CD avec GitHub Actions, GitOps avec Argo CD, Kubernetes (k3d puis AKS sur Azure)
+- Sécurité automatisée : Gitleaks, SonarCloud, Trivy, OWASP ZAP, signature des images (cosign), SBOM
 
 ## Stack
-Java 21 · Spring Boot · Kafka · React + TypeScript · Docker · k3d · Kustomize ·
-Argo CD · Grafana · GitHub Actions / GHCR · Jira (Scrum)
+Java 21 · Spring Boot · Kafka · PostgreSQL · MongoDB · MySQL · Redis · Garage (S3) · React + TypeScript ·
+Docker · Kubernetes (k3d, AKS) · Kustomize · Argo CD · Prometheus / Grafana · GitHub Actions / GHCR · Azure ·
+Jira (Scrum)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  J[Joueur] --> FJ["apps/teamslot<br/>(nginx)"]
+  G[Gérant] --> FG["apps/gerant<br/>(nginx)"]
+  FJ & FG -->|/api| GW["gateway<br/>vérifie les JWT"]
+  GW --> ID["identity-service<br/>MySQL + Redis"]
+  GW --> VE["venue-service<br/>PostgreSQL"]
+  GW --> MA["match-service<br/>MongoDB"]
+  GW --> PA["payment-service<br/>PostgreSQL"]
+  GW --> NO["notification-service<br/>PostgreSQL"]
+  VE --> S3[("Garage (S3)<br/>photos, patentes")]
+  ID & VE & MA & PA & NO <-->|"événements (outbox)"| K[(Kafka)]
+  subgraph Azure["Azure : groupe rg-teamslot-staging (AKS)"]
+    FJ
+    FG
+    GW
+    ID
+    VE
+    MA
+    PA
+    NO
+    S3
+    K
+  end
+  GH["GitHub Actions<br/>tests, Trivy, cosign, SBOM"] -->|"image@sha256"| GHCR[(GHCR)]
+  GH -->|"commit du robot<br/>deploy/k8s/overlays/staging"| AR[Argo CD]
+  AR --> Azure
+```
+
+- Chaque service a sa propre base (persistance polyglotte, ADR-017) et parle aux autres par des événements Kafka
+  (`docs/events.md`, `docs/outbox-howto.md`).
+- Le staging passe sur **Azure (AKS)** au Sprint 4 ; le cluster **k3d** d'Amira reste le secours. Accès, démarrage et arrêt,
+  crédits : `docs/azure.md`.
+
+## Lancer en local
+
+Prérequis : Docker Desktop, Node.js 22, Git Bash (Windows).
+
+1. **Secrets locaux** : copier `deploy/.env.example` en `deploy/.env`, puis remplir **chaque** valeur avec un secret
+   généré sur ton PC (les commandes sont en commentaire dans le fichier). `deploy/.env` n'est jamais commité.
+2. **Backend** (sous Windows, arrêter d'abord un MongoDB installé sur le PC, sinon il occupe le port 27017 :
+   `Stop-Service MongoDB` dans PowerShell administrateur) :
+
+   ```bash
+   cd deploy
+   docker compose up -d --build
+   bash garage/init.sh          # une seule fois : espaces et clé du stockage des photos
+   ```
+
+3. **Fronts** :
+
+   ```bash
+   cd frontend/packages/shared && npm ci
+   cd ../../apps/teamslot && npm ci && npm run dev     # plateforme joueur : http://localhost:5174
+   cd ../gerant && npm ci && npm run dev               # plateforme gérant : http://localhost:5175
+   ```
+
+4. Les e-mails envoyés en local (code de vérification) se lisent dans Mailpit : http://localhost:8025
+
+## Voir la CI/CD et ses preuves
+
+| Quoi | Où |
+|---|---|
+| Tests, analyses et checks d'une PR | Onglet **Checks** de la PR ; `ci-gate` bloque la fusion si un check échoue |
+| Déploiement sur le staging | Historique de `main` : commit `chore(deploy): staging <service> -> <commit>` et son statut **`deploy/staging`** (coche verte = déployé, test de fumée réussi). Détails : `docs/cd.md` |
+| Signature des images et SBOM | Job `image` des workflows des services ; vérifiées avant le déploiement. Détails : `docs/cd.md` |
+| Scan OWASP ZAP du staging | Run de `zap-staging.yml`, rubrique **Artifacts**, `zap-rapport-<n>` → `rapport.html`. Détails : `docs/zap.md` |
+| Qualité et sécurité du code | SonarCloud (Quality Gate, Security Rating A exigé) |
+| Preuve de chaque user story | `docs/verification.md` (matrice de vérification) |
+
+Règle de `main` (ruleset `protect-main`) : PR obligatoire, 1 approbation, revue des propriétaires du code pour
+`deploy/` et `infra/` (`.github/CODEOWNERS`), conversations résolues ; seul le robot de déploiement peut contourner.
 
 ## Équipe (Sprint 0)
 | Chantier | Qui |
@@ -69,7 +149,10 @@ Valables pour tous les services. En cas de doute, `services/service-template` fa
 | payment-service | 8085 |
 | notification-service | 8086 |
 | Mailpit (e-mails reçus en local, docker-compose) | 8025 |
-| front (Vite / nginx dans compose) | 5173 / 3000 |
+| plateforme joueur `apps/teamslot` (Vite) | 5174 |
+| plateforme gérant `apps/gerant` (Vite) | 5175 |
+| ancien front `apps/web` (Vite / nginx dans compose) | 5173 / 3000 |
+| Garage, stockage S3 (docker-compose) | 3900 |
 
 `service-template` écoute aussi sur 8081 mais ne tourne qu'en conteneur (modèle et démo). Dans Docker et Kubernetes, chaque conteneur a son propre réseau : les doublons ne comptent que pour les lancements depuis l'IDE.
 
@@ -161,4 +244,8 @@ Détails, voir un déploiement et revenir en arrière : `docs/cd.md`.
 - `docs/api/` — contrats OpenAPI
 - `docs/events.md` — catalogue des événements Kafka
 - `docs/security/threat-model.md` — modèle de menaces
-- `docs/cluster.md` — cluster local k3d
+- `docs/cluster.md` — cluster local k3d (secours du staging)
+- `docs/azure.md` — runbook Azure : accès, démarrer et arrêter le cluster, crédits, secours
+- `docs/verification.md` — matrice de vérification (user stories et preuves)
+- `docs/zap.md` — scan OWASP ZAP du staging
+- `docs/security-howto.md` — règles de sécurité de l'équipe
