@@ -42,6 +42,20 @@ spec:
               value: "kafka:9092"
             - name: JWT_JWK_SET_URI
               value: "http://identity-service/.well-known/jwks.json"
+            - name: S3_ENDPOINT
+              value: "http://garage:3900"
+            - name: S3_REGION
+              value: "garage"
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garage-venue-key
+                  key: S3_ACCESS_KEY
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garage-venue-key
+                  key: S3_SECRET_KEY
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -18,7 +18,12 @@ resources:
   - mongodb-init-job.yaml
   - mysql.yaml
   - redis.yaml
+  - garage.yaml
+  - garage-init-job.yaml
 configMapGenerator:
+  - name: garage-init
+    files:
+      - garage-init.sh
   - name: postgres-init
     files:
       - init-databases.sh
@@ -35,3 +40,9 @@ configMapGenerator:
       annotations:
         # Doit exister avant le Job mongodb-init (vague -1)
         argocd.argoproj.io/sync-wave: "-2"
+  - name: garage-config
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
+    files:
+      - garage.toml
