@@ -355,3 +355,47 @@ spec:
   ingress:
   - from: [{podSelector: {matchLabels: {app: teamslot}}}]
     ports: [{port: 8080}]
+---
+# SCRUM-145 : Garage, interne au cluster (aucun Ingress). S3 : venue-service et l'E2E (test du lien signé).
+# Administration (3903) : Job d'initialisation seulement.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: garage}
+spec:
+  podSelector: {matchLabels: {app: garage}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from: [{podSelector: {matchLabels: {app: venue-service}}}, {podSelector: {matchLabels: {job-name: e2e-parcours-match}}}]
+    ports: [{port: 3900}]
+  - from: [{podSelector: {matchLabels: {job-name: garage-init}}}]
+    ports: [{port: 3903}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: venue-to-garage}
+spec:
+  podSelector: {matchLabels: {app: venue-service}}
+  policyTypes: [Egress]
+  egress:
+  - to: [{podSelector: {matchLabels: {app: garage}}}]
+    ports: [{port: 3900}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: e2e-to-garage}
+spec:
+  podSelector: {matchLabels: {job-name: e2e-parcours-match}}
+  policyTypes: [Egress]
+  egress:
+  - to: [{podSelector: {matchLabels: {app: garage}}}]
+    ports: [{port: 3900}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: job-garage-init}
+spec:
+  podSelector: {matchLabels: {job-name: garage-init}}
+  policyTypes: [Egress]
+  egress:
+  - to: [{podSelector: {matchLabels: {app: garage}}}]
+    ports: [{port: 3903}]

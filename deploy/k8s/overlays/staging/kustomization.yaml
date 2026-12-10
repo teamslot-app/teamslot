@@ -21,6 +21,8 @@ resources:
 - sealed-secrets/mysql-auth.yaml
 - sealed-secrets/redis-auth.yaml
 - sealed-secrets/staging-tls.yaml
+- sealed-secrets/garage-auth.yaml
+- sealed-secrets/garage-venue-key.yaml
 images:
 - digest: sha256:1bc48db879b974f2af1e59a94bab1252771047ea06a7e3c3c35570ae1399da2a
   name: ghcr.io/teamslot-app/gateway
