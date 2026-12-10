@@ -31,10 +31,10 @@
 | SCRUM-78 Ouvrir des places | 10 joueurs au plus | `OpenSpotsTests` | CI match ; E2E « 4 bis. » | |
 | SCRUM-118 Matchs ouverts | Seuls les matchs publics avec des places | `OpenMatchesTests` | CI match ; E2E « 4 ter. » | |
 | SCRUM-79 Rejoindre un match | Demande, acceptation, match complet → 409 | `JoinMatchTests` | CI match ; E2E « 4 quater. » | |
-| SCRUM-77 Mes matchs à venir | Je ne vois pas les matchs des autres | `MyMatchesTests`, `MesMatchs.test.tsx` (web) | CI match ; E2E « 4 quinquies. » | |
+| SCRUM-77 Mes matchs à venir | Je ne vois pas les matchs des autres | `MyMatchesTests`, `PlateformeJoueur2.test.tsx` « Mes matchs » (teamslot) | CI match ; E2E « 4 quinquies. » | |
 | SCRUM-76 Annuler un match | Créneau libéré, paiement en ligne remboursé, une seule fois par événement | `CancelMatchTests`, `MatchCancelledConsumerTests` (venue, payment) | CI match, venue, payment ; E2E « 8. » | |
-| SCRUM-81 Être prévenu | Notification quand on m'ajoute à un match | `NotificationConsumerTests`, `NotificationApiTests` | CI notification ; E2E « 7 bis. » | |
-| SCRUM-95 Mon profil | Modifier son surnom seulement | `ProfilApiTests`, `Profil.test.tsx` (web) | CI identity | |
+| SCRUM-81 Être prévenu | Notification quand on m'ajoute à un match | `NotificationConsumerTests`, `NotificationApiTests`, `PlateformeJoueur2.test.tsx` « Notifications » (teamslot) | CI notification, CI teamslot ; E2E « 7 bis. » | |
+| SCRUM-95 Mon profil | Modifier son surnom seulement | `ProfilApiTests`, `PlateformeJoueur2.test.tsx` « Mon profil » (teamslot) | CI identity | |
 | SCRUM-82 Chercher un joueur | 30 requêtes/min, réponse minimale (surnom seulement) | `RechercheJoueursApiTests` | CI identity | |
 
 ## 2. Parcours propriétaire et gérant
@@ -50,7 +50,8 @@
 | SCRUM-139 Voir les réservations de mon terrain | Gérant d'un autre terrain → 403 ; aucune donnée personnelle de joueur | `ReservationsGerantTests` | CI venue | |
 | SCRUM-75 Confirmer l'encaissement sur place | Seul le gérant du terrain confirme | `EncaissementSurPlaceTests` | CI payment | |
 | SCRUM-137 Valider ou refuser un dossier (Sara) | | | | |
-| SCRUM-141 / 146 Espace gérant et formulaire du dossier (Aya) | | | | |
+| SCRUM-141 Espace gérant : mon terrain, créneaux, réservations | Un compte gérant sans dossier validé n'a aucun terrain et ne déclenche aucun autre appel ; heures publiées en UTC à partir de l'heure du Maroc ; chevauchement (409) et terrain d'un autre gérant (403) expliqués ; encaissement seulement après confirmation | `EspaceGerant.test.tsx` (gerant), `ReservationsGerantTests` (venue) | CI gerant, CI venue | |
+| SCRUM-146 Formulaire du dossier de terrain | Fichier de plus de 5 Mo ou d'un autre type refusé sans appel au serveur ; 6 photos au plus ; envoi incomplet (409) → retour à l'étape qui manque ; dossier envoyé non modifiable ; carte OpenStreetMap avec attribution et Referer limité à l'origine | `InscrireMonTerrain.test.tsx`, `regles.test.ts`, `gardeFou.test.ts` (gerant) | CI gerant | |
 
 ## 3. Contrôles DevSecOps (critères transverses)
 
