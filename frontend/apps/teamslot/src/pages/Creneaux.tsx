@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { dateDuJour, formatChiffre, formatHeure, formatMontant, joursSuivants } from '../format'
+import { dateDuJour, formatChiffre, formatHeure, formatMontant } from '../format'
 import { listerCreneaux, trouverTerrain, type Creneau, type Terrain } from '../terrains/donnees'
 import Alerte from '../ui/Alerte'
+import BandeauJours from '../ui/BandeauJours'
 import EnTetePage, { Chiffre } from '../ui/EnTetePage'
 
 type Resultat = { cle: string; creneaux: Creneau[] | null }
@@ -83,39 +84,7 @@ export default function Creneaux() {
         }
       />
 
-      <section aria-label="Jour du match" className="mt-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div className="flex gap-1 overflow-x-auto pb-1">
-          {joursSuivants(aujourdhui, 7).map((j) => {
-            const actif = j.date === date
-            return (
-              <button
-                key={j.date}
-                type="button"
-                aria-pressed={actif}
-                onClick={() => setDate(j.date)}
-                className={`flex min-h-16 min-w-16 flex-col items-center justify-center border-b-2 px-3 transition-colors ${
-                  actif
-                    ? 'border-citron bg-nuit-claire text-citron'
-                    : 'border-sauge/15 text-sauge hover:border-sauge/40 hover:text-papier'
-                }`}
-              >
-                <span className="text-xs tracking-widest uppercase">{j.jour}</span>
-                <span className="font-titre text-2xl font-extrabold tabular-nums">{j.numero}</span>
-              </button>
-            )
-          })}
-        </div>
-        <label className="flex max-w-xs flex-col gap-2 text-sm font-semibold text-papier">
-          Date
-          <input
-            type="date"
-            value={date}
-            min={aujourdhui}
-            onChange={(e) => setDate(e.target.value)}
-            className="min-h-12 border border-sauge/30 bg-nuit-claire px-4 text-papier"
-          />
-        </label>
-      </section>
+      <BandeauJours aujourdhui={aujourdhui} date={date} surChoix={setDate} libelle="Jour du match" />
 
       <div className="mt-8" aria-live="polite">
         {!date && <p className="text-sauge">Choisis une date.</p>}

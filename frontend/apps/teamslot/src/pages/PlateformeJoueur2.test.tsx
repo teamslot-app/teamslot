@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
+import { formatHeure } from '../format'
 import { AuthProvider } from '../auth/AuthContext'
 import { session } from '../auth/session'
 import { oublierTerrains } from '../terrains/donnees'
@@ -87,6 +88,9 @@ describe('Mes matchs', () => {
     expect(liens[0].getAttribute('href')).toBe('/matchs/m1')
     expect(await screen.findByText(/Five Guéliz · En attente de paiement/)).toBeTruthy()
     expect(screen.getByText(/Five Guéliz · Annulé/)).toBeTruthy()
+    // chiffres clés : le match annulé ne compte pas
+    expect(screen.getByText('match à venir').previousElementSibling?.textContent).toBe('1')
+    expect(screen.getByText('en attente de paiement').previousElementSibling?.textContent).toBe('1')
   })
 
   it('aucun match : lien vers les terrains ; erreur : message et « Réessayer »', async () => {
@@ -237,6 +241,9 @@ describe('Page d’un match', () => {
     expect(screen.queryByRole('heading', { name: 'Compléter mon groupe' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Paiement' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Annuler le match' })).toBeNull()
+    // en-tête : coup d'envoi à l'heure de Marrakech (calculée, jamais écrite en dur : le décalage dépend de tzdata)
+    expect(screen.getByText('coup d’envoi').previousElementSibling?.textContent).toBe(formatHeure(MATCH.startsAt))
+    expect(screen.getByText('joueurs inscrits').previousElementSibling?.textContent).toBe('0/10')
   })
 
   it('organisateur : ajoute un ami par son surnom seulement, ouvre des places, accepte une demande', async () => {
