@@ -8,7 +8,7 @@ Un ADR (*Architecture Decision Record*) est une note courte qui garde la trace d
 | [002](ADR-002-kafka-evenements.md) | Communication par événements Kafka (saga chorégraphiée) | Accepté |
 | [003](ADR-003-cluster-k3d.md) | Cluster local k3d, accès par Tailscale | Accepté |
 | [004](ADR-004-github-actions-ghcr-argocd.md) | GitHub Actions, GHCR et Argo CD (GitOps) | Accepté |
-| [005](ADR-005-aws-always-free-fin-de-projet.md) | AWS Always Free, en fin de projet seulement | Accepté |
+| [005](ADR-005-aws-always-free-fin-de-projet.md) | AWS Always Free, en fin de projet seulement | Remplacé par ADR-018 (hébergement du staging) |
 | [006](ADR-006-paiement-responsable.md) | Paiement par un responsable, en ligne ou sur place | Accepté |
 | [007](ADR-007-equipes-joueurs.md) | Équipes créées et gérées par les joueurs, sans limite d'appartenance | Accepté |
 | [008](ADR-008-kustomize-helm.md) | Kustomize pour nos manifestes, Helm pour les outils tiers | Accepté |
@@ -21,6 +21,7 @@ Un ADR (*Architecture Decision Record*) est une note courte qui garde la trace d
 | [015](ADR-015-modules-partages.md) | Modules partagés et build Maven unique | Proposé |
 | [016](ADR-016-kafka-statefulset.md) | Kafka KRaft en StatefulSet Kustomize, image officielle apache/kafka | Accepté |
 | [017](ADR-017-persistance-polyglotte.md) | Persistance polyglotte : une base adaptée aux données de chaque service | Proposé |
+| [018](ADR-018-staging-azure-aks.md) | Staging sur Azure (AKS) avec les crédits Azure for Students | Proposé |
 
 ## Faire évoluer une décision
 
