@@ -117,7 +117,7 @@ export default function VerificationEmail() {
           type="button"
           onClick={renvoyer}
           disabled={attente > 0}
-          className="self-start text-sm font-semibold text-sauge underline-offset-4 hover:text-creme hover:underline disabled:no-underline disabled:opacity-60"
+          className="self-start text-sm font-semibold text-sauge underline-offset-4 hover:text-papier hover:underline disabled:no-underline disabled:opacity-60"
         >
           {attente > 0 ? `Renvoyer le code (dans ${attente} s)` : 'Renvoyer le code'}
         </button>

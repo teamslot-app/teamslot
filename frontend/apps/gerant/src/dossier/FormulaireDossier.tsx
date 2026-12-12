@@ -273,14 +273,14 @@ export default function FormulaireDossier({ dossier, onDossier, onRelire }: Prop
           <li
             key={nom}
             aria-current={i === etape ? 'step' : undefined}
-            className={i === etape ? 'font-bold text-creme underline decoration-rouge-vif decoration-3 underline-offset-8' : i < etape ? 'text-sauge' : 'text-sauge/60'}
+            className={i === etape ? 'font-bold text-papier underline decoration-citron-vif decoration-3 underline-offset-8' : i < etape ? 'text-sauge' : 'text-sauge/60'}
           >
             {i + 1}. {nom}
           </li>
         ))}
       </ol>
 
-      <h2 ref={titre} tabIndex={-1} className="text-2xl font-extrabold text-creme focus:outline-none">
+      <h2 ref={titre} tabIndex={-1} className="text-2xl font-extrabold text-papier focus:outline-none">
         {etape + 1}. {ETAPES[etape]}
       </h2>
 
@@ -311,12 +311,12 @@ export default function FormulaireDossier({ dossier, onDossier, onRelire }: Prop
                 erreur={erreurs.prix}
                 aide="Le prix affiché aux joueurs est toujours calculé par le serveur à partir de ce montant."
               />
-              <label className="flex min-h-11 items-center gap-3 text-creme">
+              <label className="flex min-h-11 items-center gap-3 text-papier">
                 <input
                   type="checkbox"
                   checked={champs.surPlace}
                   onChange={(e) => changer('surPlace', e.target.checked)}
-                  className="size-5 accent-rouge"
+                  className="size-5 accent-citron"
                 />
                 J’accepte le paiement sur place
               </label>
@@ -509,7 +509,7 @@ export function Recapitulatif({ dossier }: { dossier: Dossier | null }) {
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[12rem_1fr]">
       {lignes.map(([terme, valeur, nature]) => (
         <div key={terme} className="contents">
-          <dt className="font-semibold text-creme">{terme}</dt>
+          <dt className="font-semibold text-papier">{terme}</dt>
           {valeur ? (
             <dd className="text-sauge">{valeur}</dd>
           ) : nature === 'facultatif' ? (
@@ -552,7 +552,7 @@ function ZoneTexte({
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-creme">
+      <label htmlFor={id} className="text-sm font-semibold text-papier">
         {libelle}
       </label>
       <textarea
@@ -590,7 +590,7 @@ function Equipements({
     onChange(liste.map((q, j) => (j === i ? { ...q, ...valeur } : q)))
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="text-sm font-semibold text-creme">Équipements en option (facultatif)</legend>
+      <legend className="text-sm font-semibold text-papier">Équipements en option (facultatif)</legend>
       <p className="text-sm text-sauge">Par exemple des chasubles, avec leur supplément en dirhams.</p>
       {liste.map((q, i) => (
         <div key={i} className="grid items-end gap-3 sm:grid-cols-[1fr_10rem_auto]">
@@ -640,7 +640,7 @@ function ChoixFichier({
       <input id={id} type="file" className="peer sr-only" {...reste} />
       <label
         htmlFor={id}
-        className="inline-flex min-h-12 cursor-pointer items-center rounded-[3px] border border-sauge/45 px-5 font-semibold text-creme peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-creme peer-disabled:cursor-not-allowed peer-disabled:opacity-50 hover:border-creme"
+        className="inline-flex min-h-12 cursor-pointer items-center rounded-[3px] border border-sauge/45 px-5 font-semibold text-papier peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-papier peer-disabled:cursor-not-allowed peer-disabled:opacity-50 hover:border-papier"
       >
         {libelle}
       </label>

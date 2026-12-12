@@ -3,7 +3,7 @@ import Logo from '../ui/Logo'
 
 /**
  * Cadre des écrans Connexion et Inscription de la plateforme propriétaire : le formulaire à gauche, et à droite
- * (sur ordinateur) la photo d'un terrain. Même habillage que la plateforme joueur.
+ * (sur ordinateur) la photo de terrains de nuit (photo d'Aya, CC0 : la même que la plateforme joueur).
  */
 export default function EcranAuth({
   titre,
@@ -21,15 +21,15 @@ export default function EcranAuth({
       <div className="flex flex-col px-6 py-6 sm:px-12">
         <Logo />
         <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-creme">{titre}</h1>
+          <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-papier">{titre}</h1>
           <p className="mt-2 text-sauge">{sousTitre}</p>
           <div className="mt-8">{children}</div>
           <p className="mt-8 text-sauge">{bas}</p>
         </main>
       </div>
       <div aria-hidden="true" className="relative hidden overflow-hidden lg:block">
-        <img src="/affiche.webp" alt="" className="absolute inset-0 size-full object-cover object-[70%_50%]" />
-        <div className="absolute inset-0 bg-linear-to-r from-maillot to-transparent to-35%" />
+        <img src="/connexion/terrains-nuit.webp" alt="" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute inset-0 bg-linear-to-r from-nuit to-transparent to-35%" />
       </div>
     </div>
   )

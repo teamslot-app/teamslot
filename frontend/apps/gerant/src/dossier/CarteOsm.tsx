@@ -100,9 +100,9 @@ export default function CarteOsm({ point, onChoisir }: Props) {
             ),
           )}
           {marqueur && (
-            <svg aria-hidden="true" viewBox="0 0 24 32" className="carte-marqueur size-8 fill-rouge stroke-rose-pale">
+            <svg aria-hidden="true" viewBox="0 0 24 32" className="carte-marqueur size-8 fill-citron stroke-encre">
               <path strokeWidth="2" d="M12 31s10-10.3 10-18A10 10 0 0 0 2 13c0 7.7 10 18 10 18Z" />
-              <circle cx="12" cy="13" r="3.5" className="fill-rose-pale stroke-none" />
+              <circle cx="12" cy="13" r="3.5" className="fill-encre stroke-none" />
             </svg>
           )}
         </div>
@@ -130,13 +130,13 @@ export default function CarteOsm({ point, onChoisir }: Props) {
             →
           </BoutonCarte>
         </div>
-        <p className="absolute right-0 bottom-0 bg-maillot/85 px-2 py-0.5 text-xs text-sauge">
+        <p className="absolute right-0 bottom-0 bg-nuit/85 px-2 py-0.5 text-xs text-sauge">
           ©{' '}
           <a
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline hover:text-creme"
+            className="underline hover:text-papier"
           >
             les contributeurs d'OpenStreetMap
           </a>
@@ -176,7 +176,7 @@ function BoutonCarte({
       title={libelle}
       onClick={onClick}
       disabled={disabled}
-      className="flex size-11 items-center justify-center rounded-[3px] bg-maillot/90 text-lg font-bold text-creme hover:bg-gazon-tonte disabled:opacity-50"
+      className="flex size-11 items-center justify-center rounded-[3px] bg-nuit/90 text-lg font-bold text-papier hover:bg-gazon-tonte disabled:opacity-50"
     >
       {children}
     </button>
