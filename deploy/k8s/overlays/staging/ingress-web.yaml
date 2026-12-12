@@ -1,14 +1,16 @@
 # SCRUM-114 : entrée HTTP du front (/) en staging, via Traefik (k3s), sur le même port 8080 que l'Ingress /api (SCRUM-72).
+# SCRUM-154 : l'entrée / pointe maintenant vers la plateforme joueur (teamslot) au lieu de l'ancien front web.
+# Le nom de l'Ingress (web) ne change pas : Argo CD modifie l'objet existant au lieu d'en créer un second.
 # Dans l'overlay staging uniquement, comme ingress-api.yaml : la prod n'en hérite pas.
 # Traefik choisit la règle la plus spécifique : /api va directement à la passerelle (ingress-api.yaml),
-# tout le reste va au front. nginx (API_UPSTREAM) ne relaie /api que si on atteint le Service web
+# tout le reste va au front. nginx (API_UPSTREAM) ne relaie /api que si on atteint le Service teamslot
 # directement (docker-compose, port-forward).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: web
   labels:
-    app: web
+    app: teamslot
 spec:
   ingressClassName: traefik
   tls:
@@ -22,6 +24,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: web
+                name: teamslot
                 port:
                   name: http

@@ -192,12 +192,13 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
 
-  web:
+  # SCRUM-154 : plateforme joueur (remplace l'ancien front web). http://localhost:3000
+  teamslot:
     build:
       context: ../frontend
-      dockerfile: apps/web/Dockerfile
+      dockerfile: apps/teamslot/Dockerfile
     ports:
-      - "3000:8080"
+      - "127.0.0.1:3000:8080"
     depends_on:
       - gateway
 

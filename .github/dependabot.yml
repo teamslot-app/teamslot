@@ -30,10 +30,11 @@ updates:
         patterns: ["*"]
         update-types: ["major"]
 
-  # npm : le front React
+  # npm : les fronts React (SCRUM-154 : apps/web retiré, remplacé par la plateforme joueur et la plateforme gérant)
   - package-ecosystem: "npm"
     directories:
-      - "/frontend/apps/web"
+      - "/frontend/apps/teamslot"
+      - "/frontend/apps/gerant"
       - "/frontend/packages/shared"
     schedule:
       interval: "weekly"
@@ -48,7 +49,8 @@ updates:
     directories:
       - "/gateway"
       - "/services/*"
-      - "/frontend/apps/web"
+      - "/frontend/apps/teamslot"
+      - "/frontend/apps/gerant"
       # SCRUM-129 : image du scan ZAP (fichier .zap/Dockerfile, utilisé par zap-staging.yml)
       - "/.zap"
     schedule:

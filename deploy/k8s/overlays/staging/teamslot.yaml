@@ -1,6 +1,6 @@
 # SCRUM-148 : plateforme joueur (frontend/apps/teamslot), à côté de web.
-# Décision d'équipe (14/11) : web garde l'adresse du staging ; teamslot n'a pas d'Ingress et se teste par port-forward :
-#   kubectl port-forward -n staging svc/teamslot 5180:80   puis http://localhost:5180
+# SCRUM-154 : teamslot reprend l'adresse du staging (Ingress web, ingress-web.yaml) ; web n'est plus exposé.
+# Le port-forward reste possible pour un test isolé : kubectl port-forward -n staging svc/teamslot 5180:80
 # Seulement dans l'overlay de staging : la prod ne change pas.
 # L'image (tag@empreinte signée) est écrite par le robot de frontend-app.yml dans kustomization.yaml.
 apiVersion: apps/v1

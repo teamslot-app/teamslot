@@ -151,7 +151,7 @@ Valables pour tous les services. En cas de doute, `services/service-template` fa
 | Mailpit (e-mails reçus en local, docker-compose) | 8025 |
 | plateforme joueur `apps/teamslot` (Vite) | 5174 |
 | plateforme gérant `apps/gerant` (Vite) | 5175 |
-| ancien front `apps/web` (Vite / nginx dans compose) | 5173 / 3000 |
+| plateforme joueur `apps/teamslot` (nginx dans docker-compose) | 3000 |
 | Garage, stockage S3 (docker-compose) | 3900 |
 
 `service-template` écoute aussi sur 8081 mais ne tourne qu'en conteneur (modèle et démo). Dans Docker et Kubernetes, chaque conteneur a son propre réseau : les doublons ne comptent que pour les lancements depuis l'IDE.

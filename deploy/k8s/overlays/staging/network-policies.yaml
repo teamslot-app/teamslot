@@ -21,11 +21,12 @@ spec:
     ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
 ---
 # Ingress Traefik -> passerelle et front
+# SCRUM-154 : le front servi par Traefik est teamslot ; web n'a plus d'Ingress, Traefik ne doit plus l'atteindre.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: allow-traefik}
 spec:
-  podSelector: {matchExpressions: [{key: app, operator: In, values: [gateway, web]}]}
+  podSelector: {matchExpressions: [{key: app, operator: In, values: [gateway, teamslot]}]}
   policyTypes: [Ingress]
   ingress:
   - from:
@@ -335,7 +336,8 @@ spec:
         except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
     ports: [{port: 587, protocol: TCP}]
 ---
-# SCRUM-148 : plateforme joueur (sans Ingress, testée par port-forward) -> passerelle pour /api/
+# SCRUM-148 : plateforme joueur -> passerelle pour /api/ (relais nginx, utilisé par port-forward ;
+# derrière l'Ingress, Traefik envoie /api directement à la passerelle). SCRUM-154 : teamslot sert maintenant /.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: {name: teamslot-egress}

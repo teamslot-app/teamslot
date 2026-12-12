@@ -9,7 +9,6 @@ resources:
   - payment-service.yaml
   - notification-service.yaml
   - venue-service.yaml
-  - web.yaml
   - identity-service.yaml
   - kafka.yaml
   - kafka-topics-job.yaml

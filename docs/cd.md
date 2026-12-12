@@ -242,15 +242,14 @@ kubectl run e2e-match --rm -i --restart=Never -n staging --labels=job-name=smoke
 
 Le label `job-name=smoke-test` emprunte la règle réseau du test de fumée (NetworkPolicies, SCRUM-125).
 
-## Image du front (SCRUM-114)
+## Images des fronts (SCRUM-114, SCRUM-148)
 
-Le front a son propre workflow, `.github/workflows/web.yml` (ce n'est pas une application Maven : il n'appelle pas `java-service.yml`) :
+Les fronts (`apps/teamslot`, `apps/gerant`) passent par le workflow réutilisable `.github/workflows/frontend-app.yml`, appelé par `teamslot.yml` et `gerant.yml` (ce ne sont pas des applications Maven : ils n'appellent pas `java-service.yml`). L'ancien front `apps/web` et son workflow `web.yml` ont été retirés (SCRUM-154).
 
-- **PR** : `npm ci`, lint, tests et build (`build-test`), puis construction de l'image et scan Trivy sans publication (`image-scan`).
-- **`main`** : l'image `ghcr.io/teamslot-app/web` est publiée, signée (cosign sans clé) avec sa SBOM, puis `deploy-staging` vérifie la signature et écrit `tag@empreinte` dans `deploy/k8s/overlays/staging/kustomization.yaml`, avec le même garde-fou que les services Java.
-- L'identité de signature exigée est celle de ce workflow : `.../workflows/web.yml@refs/heads/main` (et non `java-service.yml`).
+- **PR** : `npm ci`, lint, tests et build, puis construction de l'image et scan Trivy sans publication.
+- **`main`** : l'image (`ghcr.io/teamslot-app/teamslot` ou `.../gerant`) est publiée, signée (cosign sans clé) avec sa SBOM, puis le robot vérifie la signature et écrit `tag@empreinte` dans `deploy/k8s/overlays/staging/kustomization.yaml`, avec le même garde-fou que les services Java.
+- L'identité de signature exigée est celle du workflow réutilisable : `.../workflows/frontend-app.yml@refs/heads/main` (et non `java-service.yml`).
 - Le groupe de concurrence `deploy-staging` est partagé avec les services Java : un seul commit du robot à la fois sur l'overlay.
-- Les jobs `image` et `deploy-staging` sont une copie de ceux de `java-service.yml` ; les extraire dans un workflow réutilisable est prévu séparément.
 - Le conteneur nginx se configure avec `API_UPSTREAM` (docker-compose : `http://gateway:8080` ; Kubernetes : `http://gateway`) et se lance en lecture seule avec des volumes inscriptibles (uid/gid 101) sur `/tmp`, `/var/cache/nginx` et `/etc/nginx/conf.d`.
 
 ## Promotion vers la production (SCRUM-106)

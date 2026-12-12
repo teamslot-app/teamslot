@@ -15,7 +15,7 @@ export default defineConfig({
     alias: { '@teamslot/shared': shared },
   },
   server: {
-    port: 5175, // 5173 : apps/web · 5174 : plateforme joueur · 5175 : plateforme propriétaire
+    port: 5175, // 5174 : plateforme joueur · 5175 : plateforme propriétaire
     fs: { allow: [frontend] },
     proxy: {
       // Par défaut la passerelle locale (docker compose). Pour tester contre le staging via Tailscale :

@@ -1,4 +1,4 @@
-# Même configuration que apps/web/nginx.conf.template (SCRUM-148), en-têtes durcis par SCRUM-120 : garder les deux identiques.
+# Repris de l'ancien apps/web (SCRUM-148, retiré par SCRUM-154), en-têtes durcis par SCRUM-120.
 # Modèle nginx : l'image nginx-unprivileged remplace ${API_UPSTREAM} au démarrage (20-envsubst-on-templates.sh)
 # et écrit le résultat dans /etc/nginx/conf.d/default.conf.
 #   docker-compose : API_UPSTREAM=http://gateway:8080
