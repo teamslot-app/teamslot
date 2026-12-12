@@ -27,7 +27,9 @@ export default defineConfig({
     // three.js (~920 ko, 245 ko gzip) vit dans son propre morceau, chargé à la demande sur l'accueil seulement
     chunkSizeWarningLimit: 1000,
     // drapeaux (SCRUM-135) : un fichier par pays, jamais intégré au JavaScript ; seul le drapeau affiché est chargé
-    assetsInlineLimit: (fichier) => (fichier.includes('flag-icons') ? false : undefined),
+    // polices (@fontsource) : toujours un vrai fichier, jamais une URL data: que la CSP « default-src 'self' » bloque
+    assetsInlineLimit: (fichier) =>
+      fichier.includes('flag-icons') || fichier.endsWith('.woff2') || fichier.endsWith('.woff') ? false : undefined,
   },
   test: {
     environment: 'jsdom',
