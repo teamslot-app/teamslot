@@ -13,7 +13,7 @@ COPY apps/teamslot apps/teamslot
 WORKDIR /repo/frontend/apps/teamslot
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:alpine@sha256:378d0c32f6562f7fd9629170797f57d2b953aa09be983b3daaf4809bb039ca00
+FROM nginxinc/nginx-unprivileged:alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 # SCRUM-119 : correctifs Alpine absents de l'image de base (scan Trivy du 10/11 : brotli-libs CRITICAL,
 # curl, libexpat, libx11, musl, zlib HIGH). L'image tourne en nginx : root seulement pour apk, USER nginx plus bas.
 # A retirer avec une nouvelle empreinte de nginx-unprivileged qui embarque ces versions.
