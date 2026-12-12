@@ -2,7 +2,7 @@
 # Test E2E du parcours « groupe d'amis » en staging (SCRUM-112, ADR-017).
 # Passe par la passerelle, comme le front : inscription, connexion, créneau, match, amis, places ouvertes,
 # demande et acceptation d'un joueur extérieur, mes matchs, paiement, répartition, notifications dans l'application,
-# annulation, puis dossier de terrain (SCRUM-144).
+# annulation, espace gérant fermé aux joueurs (SCRUM-141), puis dossier de terrain (SCRUM-144).
 # Tourne DANS le cluster (aucun port à ouvrir) :
 #   kubectl run e2e-match --rm -i --restart=Never -n staging --image=curlimages/curl:8.10.1 \
 #     --command -- sh -s < deploy/e2e/parcours-match.sh
@@ -310,6 +310,22 @@ while [ "$i" -lt 30 ] && [ "$libre" = non ]; do
   i=$((i + 1))
 done
 if [ "$libre" = oui ]; then reussi "créneau de nouveau libre (match.cancelled -> venue-service)"; else echoue "créneau toujours réservé après 60 s"; fi
+
+echo "== 8 bis. Espace gérant fermé aux joueurs (SCRUM-141) =="
+# Le terrain de démo appartient à un autre compte : un joueur ne publie pas de créneau, ne lit pas les réservations
+# et n'encaisse pas un match (403, droit vérifié avant l'état). Aucune donnée n'est créée ni modifiée.
+appel POST "/api/v1/venues/$TERRAIN/slots" "$orga" "{\"starts\":[\"${jour}T09:00:00Z\"]}"
+attendu 403 "un joueur ne publie pas de créneau"
+appel POST "/api/v1/venues/$TERRAIN/slots" "" "{\"starts\":[\"${jour}T09:00:00Z\"]}"
+attendu 401 "publier un créneau sans jeton"
+appel GET "/api/v1/venues/$TERRAIN/reservations?date=$jour" "$orga"
+attendu 403 "un joueur ne lit pas les réservations du terrain"
+appel GET "/api/v1/venues/$TERRAIN/reservations?date=$jour" ""
+attendu 401 "réservations sans jeton"
+appel POST "/api/v1/payments/$match/collected" "$orga"
+attendu 403 "un joueur n'encaisse pas (même son propre match)"
+appel POST "/api/v1/payments/$match/collected" ""
+attendu 401 "encaissement sans jeton"
 
 echo "== 9. Dossier de terrain (SCRUM-144) =="
 # Compte jetable dédié : le compte passe en managerStatus PENDING, les autres comptes du test n'en sont pas affectés.
