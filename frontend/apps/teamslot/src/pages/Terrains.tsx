@@ -1,13 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { formatMontant } from '../format'
-import { listerTerrains, type Montant, type Terrain } from '../terrains/donnees'
+import { formatChiffre, formatMontant } from '../format'
+import { listerTerrains, type Terrain } from '../terrains/donnees'
 import Alerte from '../ui/Alerte'
 import EnTetePage, { Chiffre } from '../ui/EnTetePage'
-
-/** Montant sans la devise, pour l'afficher en grand : 12000 -> « 120 », 12050 -> « 120,50 ». */
-const chiffreMontant = ({ amount }: Montant) =>
-  new Intl.NumberFormat('fr-MA', { minimumFractionDigits: amount % 100 === 0 ? 0 : 2 }).format(amount / 100)
 
 const numero = (i: number) => String(i + 1).padStart(2, '0')
 
@@ -52,7 +48,7 @@ export default function Terrains() {
           prixMin && (
             <>
               <Chiffre valeur={String(terrains.length)} legende={terrains.length > 1 ? 'terrains' : 'terrain'} />
-              <Chiffre valeur={`${chiffreMontant(prixMin)} ${prixMin.currency}`} legende="à partir de, par heure" />
+              <Chiffre valeur={`${formatChiffre(prixMin)} ${prixMin.currency}`} legende="à partir de, par heure" />
               <Chiffre
                 valeur={String(terrains.filter((t) => t.acceptsOnSitePayment).length)}
                 legende="avec paiement sur place"
@@ -132,7 +128,7 @@ export default function Terrains() {
                 <span className="col-span-2 flex items-end justify-between gap-6 sm:col-span-1 sm:flex-col sm:items-end sm:justify-start">
                   <span className="flex flex-col items-start sm:items-end">
                     <span aria-hidden="true" className="font-titre text-4xl leading-none font-extrabold text-papier tabular-nums sm:text-5xl">
-                      {chiffreMontant(terrain.prixHeure)}
+                      {formatChiffre(terrain.prixHeure)}
                     </span>
                     <span aria-hidden="true" className="mt-1 text-xs tracking-widest text-sauge uppercase">
                       {terrain.prixHeure.currency} / heure

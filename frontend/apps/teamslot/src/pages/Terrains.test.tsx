@@ -120,7 +120,8 @@ describe('créneaux', () => {
 
     expect(await screen.findByRole('heading', { name: 'Terrain A' })).toBeTruthy()
     expect(await screen.findAllByText(/150,00\sMAD/)).toHaveLength(2)
-    const reserver = screen.getAllByRole('link', { name: 'Réserver' })
+    // un lien par créneau libre, nommé avec ses heures pour les lecteurs d'écran
+    const reserver = screen.getAllByRole('link', { name: /^Réserver \d\d:\d\d – \d\d:\d\d$/ })
     expect(reserver).toHaveLength(1)
     expect(reserver[0].getAttribute('href')).toBe('/terrains/t1/creneaux/s1')
     expect(screen.getByText('Indisponible')).toBeTruthy()
@@ -137,6 +138,22 @@ describe('créneaux', () => {
     await waitFor(() =>
       expect(urls.some((u) => u.includes('/api/v1/venues/t1/slots') && u.includes('date=2026-12-20'))).toBe(true),
     )
+  })
+
+  it('bandeau des 7 prochains jours : le jour choisi est marqué et ses créneaux sont demandés', async () => {
+    const urls: string[] = []
+    serveur(urls)
+    const u = userEvent.setup()
+    rendre('/terrains/t1')
+    await screen.findAllByText(/150,00\sMAD/)
+
+    const jours = screen.getAllByRole('button', { pressed: false })
+    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1)
+    expect(jours.length).toBeGreaterThanOrEqual(6)
+    await u.click(jours[jours.length - 1])
+    const date = (screen.getByLabelText('Date') as HTMLInputElement).value
+    expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(1)
+    await waitFor(() => expect(urls.some((x) => x.includes('/slots') && x.includes(`date=${date}`))).toBe(true))
   })
 
   it('page rechargée : le terrain est relu dans la liste du serveur', async () => {

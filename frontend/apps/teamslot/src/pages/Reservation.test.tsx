@@ -120,6 +120,10 @@ describe('réservation', () => {
     await u.click(screen.getByLabelText('Chasubles'))
 
     expect(await screen.findByText(/170,00\sMAD/)).toBeTruthy()
+    // le billet détaille le prix du serveur : créneau + équipements = total
+    const billet = screen.getByRole('complementary', { name: 'Ton billet' })
+    expect(billet.textContent).toMatch(/Créneau d’une heure150\sMAD/)
+    expect(billet.textContent).toMatch(/Équipements\+ 20\sMAD/)
     const dernier = appels.filter((a) => a.url.pathname.endsWith('/price')).at(-1)!
     expect(dernier.url.searchParams.get('slot')).toBe('s1')
     expect(dernier.url.searchParams.getAll('equipment')).toEqual(['e1'])
