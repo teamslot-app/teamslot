@@ -131,15 +131,6 @@ function Fleche() {
   )
 }
 
-function Horloge() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 fill-none stroke-current" strokeWidth="1.8">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 function Repere() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="bandeau-repere" strokeWidth="1.8">
@@ -157,15 +148,6 @@ function SphereCss() {
       <span className="sphere-css-anneau a1" />
       <span className="sphere-css-anneau a2" />
     </div>
-  )
-}
-
-/** Mini-terrain dessiné (vignette de la carte d'exemple) : aucune photo, donc aucune licence à vérifier. */
-function MiniTerrain({ format }: { format: string }) {
-  return (
-    <span aria-hidden="true" className="mini-terrain">
-      <span className="mini-terrain-format">{format}</span>
-    </span>
   )
 }
 
@@ -429,22 +411,6 @@ export default function Accueil() {
             <SphereCss />
           </div>
         )}
-
-        <aside aria-label="Exemple de réservation" className="carte-flottante">
-          <MiniTerrain format="5×5" />
-          <div className="flex min-w-36 flex-col">
-            <small className="text-[0.6rem] tracking-widest text-citron uppercase">Exemple de réservation</small>
-            <strong className="my-1 font-titre text-sm text-papier">Terrain de quartier</strong>
-            <span className="flex items-center gap-1.5 text-xs text-sauge">
-              <Horloge />
-              20:00–21:00
-            </span>
-          </div>
-          <div className="flex flex-col border-l border-papier/15 pl-3.5">
-            <strong className="font-titre text-xl text-papier">150</strong>
-            <span className="text-[0.6rem] text-sauge">MAD</span>
-          </div>
-        </aside>
 
         {en3D && (
           <p className="indice-defilement">

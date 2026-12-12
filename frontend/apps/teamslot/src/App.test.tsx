@@ -127,7 +127,8 @@ describe('accueil', () => {
 
   it('aucune donnée inventée présentée comme réelle : exemples signalés, ni avis, ni logos, ni chiffre d’utilisateurs', () => {
     const { container } = ouvrir('/')
-    expect(screen.getByRole('complementary', { name: 'Exemple de réservation' })).toBeTruthy()
+    // le bloc « Exemple de réservation » a été retiré du héros (seule la sphère reste)
+    expect(screen.queryByRole('complementary', { name: 'Exemple de réservation' })).toBeNull()
     expect(screen.getByText(/Illustration/)).toBeTruthy()
     expect(container.textContent).not.toMatch(/★|avis|utilisateurs|joueurs inscrits|clients|ils nous font confiance/i)
   })
