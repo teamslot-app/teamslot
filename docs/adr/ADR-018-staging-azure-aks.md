@@ -1,13 +1,13 @@
 # ADR-018 — Staging sur Azure (AKS) avec les crédits Azure for Students
 
 Statut : proposé (Sprint 4, SCRUM-155)
-Remplace : ADR-005 (AWS Always Free en fin de projet)
+Remplace : ADR-005, pour l'hébergement du staging seulement (ADR-012 et DynamoDB pour la recherche ne sont pas concernés)
 
 ## Contexte
 Le staging tourne sur un cluster k3d hébergé par le PC d'une étudiante (ADR-003) : quand le PC est éteint ou redémarre, personne ne peut vérifier un ticket. Le budget du projet est nul. L'abonnement Azure for Students d'Aya offre 100 $ de crédits pendant 12 mois, sans carte bancaire ; une fois épuisé, l'abonnement est désactivé. La soutenance approche (gel du code le 11/12/2026).
 
 ## Décision
-La cible cloud du projet est **Azure**, et non plus AWS (ADR-005).
+Le staging cloud est hébergé sur **Azure** et non sur AWS (ADR-005). Cela ne concerne que l'hébergement : ADR-012 (recherche avec DynamoDB) n'est pas modifié.
 
 | Sujet | Choix |
 |---|---|
@@ -23,7 +23,7 @@ La cible cloud du projet est **Azure**, et non plus AWS (ADR-005).
 - Décision du PO du 10/12 : **k3d reste le staging officiel de la démo**. AKS est une cible documentée, qu'on ne bascule que si le smoke-test, l'E2E et ZAP y passent sans raccourci de sécurité.
 
 ### Stockage de fichiers : Garage au lieu de MinIO
-Le guide du sprint prévoyait MinIO. Les images communautaires de MinIO ne sont plus publiées et son dépôt est archivé (d'après une recherche web, non vérifiée par l'équipe). Garage parle la même API S3 : le code de venue-service ne change pas. Image : `dxflrs/garage:v2.6.0` épinglée par empreinte.
+Le guide du sprint prévoyait MinIO. Le dépôt GitHub de MinIO est archivé depuis le 25/04/2026 (https://github.com/minio/minio) et il n'y a plus d'images Docker officielles depuis octobre 2025 ; l'équipe l'a constaté le 04/12 (pull refusé). Garage parle la même API S3 : le code de venue-service ne change pas. Image : `dxflrs/garage:v2.6.0` épinglée par empreinte.
 - Seul venue-service entre sur le port S3 (NetworkPolicy) ; aucun Ingress ; accès anonyme refusé.
 - La patente n'est jamais servie publiquement : lien présigné de courte durée, réservé à son auteur et à un administrateur.
 
