@@ -31,6 +31,9 @@ TOPICS=(
   identity.email_verification_requested
   # SCRUM-144 : un propriétaire envoie son dossier de terrain (consommé par identity-service)
   venue.application_submitted
+  # SCRUM-137 : décision de l'administrateur sur un dossier (consommés par identity-service)
+  venue.application_approved
+  venue.application_rejected
 )
 
 for topic in "${TOPICS[@]}"; do

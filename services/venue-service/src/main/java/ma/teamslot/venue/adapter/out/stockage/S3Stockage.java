@@ -65,6 +65,27 @@ public class S3Stockage implements StockageFichiers {
     return new LienTemporaire(URI.create(signe.url().toString()), expiration);
   }
 
+  @Override
+  public LienTemporaire lienAffichage(Espace espace, String cle, String contentType, Duration duree) {
+    if (espace != Espace.PHOTOS) {
+      throw new IllegalArgumentException("Seules les photos peuvent être affichées.");
+    }
+    // Le type vient de notre base (vérifié sur les premiers octets au dépôt), jamais de l'objet stocké.
+    PresignedGetObjectRequest signe =
+        presigner.presignGetObject(
+            demande ->
+                demande
+                    .signatureDuration(duree)
+                    .getObjectRequest(
+                        lecture ->
+                            lecture
+                                .bucket(bucket(espace))
+                                .key(cle)
+                                .responseContentDisposition("inline")
+                                .responseContentType(contentType)));
+    return new LienTemporaire(URI.create(signe.url().toString()), signe.expiration());
+  }
+
   private String bucket(Espace espace) {
     return switch (espace) {
       case PHOTOS -> bucketPhotos;

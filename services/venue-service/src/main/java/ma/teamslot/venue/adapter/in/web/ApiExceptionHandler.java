@@ -2,6 +2,7 @@ package ma.teamslot.venue.adapter.in.web;
 
 import java.net.URI;
 import ma.teamslot.venue.application.DossierIncompletException;
+import ma.teamslot.venue.application.DossierNonEnAttenteException;
 import ma.teamslot.venue.application.DossierNonModifiableException;
 import ma.teamslot.venue.application.ForbiddenException;
 import ma.teamslot.venue.application.InvalidRequestException;
@@ -77,6 +78,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   ProblemDetail dossierNonModifiable(DossierNonModifiableException ex) {
     return problem(
         HttpStatus.CONFLICT, "application-not-editable", "Dossier non modifiable", ex.getMessage());
+  }
+
+  @ExceptionHandler(DossierNonEnAttenteException.class)
+  ProblemDetail dossierNonEnAttente(DossierNonEnAttenteException ex) {
+    return problem(
+        HttpStatus.CONFLICT, "application-not-pending", "Dossier déjà traité", ex.getMessage());
   }
 
   @ExceptionHandler(DossierIncompletException.class)

@@ -29,5 +29,12 @@ public interface StockageFichiers {
    */
   LienTemporaire lienTelechargement(Espace espace, String cle, Duration duree);
 
+  /**
+   * SCRUM-137 : lien présigné en lecture seule, valable {@code duree}, pour afficher une photo
+   * (Content-Disposition inline, Content-Type imposé par le serveur à partir du type vérifié au dépôt).
+   * Jamais pour une patente : une patente est toujours téléchargée.
+   */
+  LienTemporaire lienAffichage(Espace espace, String cle, String contentType, Duration duree);
+
   record LienTemporaire(URI url, Instant expiresAt) {}
 }

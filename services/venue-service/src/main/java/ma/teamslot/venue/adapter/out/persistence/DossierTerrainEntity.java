@@ -101,6 +101,24 @@ public class DossierTerrainEntity {
     this.updatedAt = now;
   }
 
+  public boolean estEnAttente() {
+    return EN_ATTENTE.equals(status);
+  }
+
+  /** SCRUM-137 : EN_ATTENTE -> VALIDE, avec le terrain créé (contrainte ck_venue_application_venue). */
+  public void valider(UUID venueCree, Instant now) {
+    this.status = VALIDE;
+    this.venueId = venueCree;
+    this.updatedAt = now;
+  }
+
+  /** SCRUM-137 : EN_ATTENTE -> REFUSE, avec le motif lu par le propriétaire (ck_venue_application_refusal). */
+  public void refuser(String motif, Instant now) {
+    this.status = REFUSE;
+    this.refusalReason = motif;
+    this.updatedAt = now;
+  }
+
   public void toucher(Instant now) {
     this.updatedAt = now;
   }
