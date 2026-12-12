@@ -6,7 +6,9 @@ import { useEffect, useRef } from 'react'
  *   - couleurs lues dans les jetons du thème (index.css), jamais écrites en dur (garde-fou) ;
  *   - aucun style en ligne : la taille vient des classes (la CSP de production bloque style=) ;
  *   - intensité plafonnée (u_force) pour garder le contraste du texte (sauge sur le fond ≥ 4,5:1, WCAG AA) ;
- *   - « réduire les animations » : une seule image fixe, pas de boucle ;
+ *   - « réduire les animations » : une seule image fixe, pas de boucle, pas de projecteur ;
+ *   - projecteur : une lumière douce suit le curseur (ou le doigt), comme un projecteur de stade sur la pelouse ;
+ *     elle suit avec un léger retard (lissage) et s'éteint quand le curseur quitte la fenêtre ;
  *   - sans WebGL (vieux navigateur, tests) : rien n'est dessiné, le fond uni de la page reste.
  * Bruit simplex 2D : Ian McEwan et Stefan Gustavson (Ashima Arts), licence MIT.
  */
@@ -27,6 +29,8 @@ uniform vec2 u_resolution;
 uniform float u_time;
 uniform float u_grain;
 uniform float u_force;
+uniform vec2 u_souris;     // position du curseur, de 0 à 1 (origine en bas à gauche)
+uniform float u_presence;  // 0 : pas de curseur ; 1 : projecteur allumé
 uniform vec3 u_colors[4];
 uniform vec3 u_bg;
 
@@ -76,6 +80,12 @@ void main() {
   col += u_colors[1] * smoothstep(0.8, 0.0, dist) * 0.3;
   col = mix(col * 0.2, col, vignette);
 
+  // projecteur : halo autour du curseur, teinté du vert de la tonte (jamais du blanc : le texte reste lisible)
+  vec2 s = u_souris - 0.5;
+  s.x *= u_resolution.x / u_resolution.y;
+  float halo = smoothstep(0.45, 0.0, length(p - s)) * u_presence;
+  col = mix(col, u_colors[1] * 1.3, halo * 0.4);
+
   // plafond d'intensité : on ne s'éloigne du fond (nuit) que de u_force, pour garder le texte lisible
   col = mix(u_bg, col, u_force);
 
@@ -94,6 +104,8 @@ function jeton(nom: string): [number, number, number] {
 const VITESSE = 1.2
 const GRAIN = 0.25
 const FORCE = 0.7
+/** Part du chemin parcourue à chaque image vers le curseur : petit = projecteur qui suit avec retard. */
+const LISSAGE = 0.08
 
 export default function FondVivant() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -149,7 +161,25 @@ export default function FondVivant() {
       ctx.viewport(0, 0, canvas.width, canvas.height)
       ctx.uniform2f(uResolution, canvas.width, canvas.height)
     }
+    // Projecteur : cible = curseur ; la lumière la rejoint peu à peu (lissage), et s'éteint hors de la fenêtre.
+    const uSouris = u('u_souris')
+    const uPresence = u('u_presence')
+    const cible = { x: 0.5, y: 0.5, presence: 0 }
+    const actuel = { x: 0.5, y: 0.5, presence: 0 }
+    const surMouvement = (e: PointerEvent) => {
+      cible.x = e.clientX / window.innerWidth
+      cible.y = 1 - e.clientY / window.innerHeight
+      cible.presence = 1
+    }
+    const surSortie = () => {
+      cible.presence = 0
+    }
     const dessiner = (ms: number) => {
+      actuel.x += (cible.x - actuel.x) * LISSAGE
+      actuel.y += (cible.y - actuel.y) * LISSAGE
+      actuel.presence += (cible.presence - actuel.presence) * LISSAGE
+      ctx.uniform2f(uSouris, actuel.x, actuel.y)
+      ctx.uniform1f(uPresence, actuel.presence)
       ctx.uniform1f(uTemps, ms * 0.001 * VITESSE)
       ctx.drawArrays(ctx.TRIANGLE_STRIP, 0, 4)
     }
@@ -165,7 +195,12 @@ export default function FondVivant() {
       if (sansAnimation) dessiner(8000) // une image fixe, redessinée seulement si la taille change
     })
     observateur.observe(canvas)
-    if (!sansAnimation) image = requestAnimationFrame(boucle)
+    if (!sansAnimation) {
+      image = requestAnimationFrame(boucle)
+      // passif : l'écouteur ne bloque jamais le défilement
+      window.addEventListener('pointermove', surMouvement, { passive: true })
+      document.documentElement.addEventListener('pointerleave', surSortie)
+    }
 
     const perdu = (e: Event) => {
       e.preventDefault()
@@ -176,6 +211,8 @@ export default function FondVivant() {
     return () => {
       observateur.disconnect()
       cancelAnimationFrame(image)
+      window.removeEventListener('pointermove', surMouvement)
+      document.documentElement.removeEventListener('pointerleave', surSortie)
       canvas.removeEventListener('webglcontextlost', perdu)
     }
   }, [])
