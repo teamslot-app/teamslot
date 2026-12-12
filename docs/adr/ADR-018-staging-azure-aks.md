@@ -11,7 +11,7 @@ Le staging cloud est hébergé sur **Azure** et non sur AWS (ADR-005). Cela ne c
 
 | Sujet | Choix |
 |---|---|
-| Cluster | AKS niveau Free, un seul nœud de 2 vCPU / 8 Go (`aks-teamslot-staging`, groupe `rg-teamslot-staging`, région `spaincentral`) |
+| Cluster | AKS niveau Free, un seul nœud de 2 vCPU / 8 Go (`aks-teamslot-staging`, groupe `rg-teamslot-staging` en `spaincentral`, cluster en région `denmarkeast`) |
 | Infrastructure | Terraform dans `infra/azure`, appliqué par la CI avec OIDC (aucun secret Azure dans GitHub) ; `apply` soumis à l'approbation de l'environnement `azure-staging` |
 | Secrets | Sealed Secrets conservé (la clé de scellement sauvegardée doit être restaurée avant d'installer le contrôleur) |
 | Stockage de fichiers | Garage (compatible S3) dans le cluster, à la place de MinIO |
@@ -29,6 +29,15 @@ Le guide du sprint prévoyait MinIO. Le dépôt GitHub de MinIO est archivé dep
 
 ### Chiffrement au repos
 Garage ne chiffre pas lui-même les objets (cela demanderait un composant supplémentaire, trop lourd pour ce sprint). Le chiffrement au repos repose sur le disque : sur AKS, les disques Azure sont chiffrés par la plateforme (clés gérées par Azure). **Sur k3d, le disque du PC n'est pas chiffré par le projet** : limite assumée.
+
+### Exception de sécurité AZU-0041 : API Kubernetes sans liste d'IP autorisées
+Trivy signale (CRITICAL) que l'API du cluster n'est pas limitée à des adresses IP. Exception validée par le PO (Laila), avec ces conditions :
+- **Justification** : l'API est joignable depuis Internet mais protégée par Entra ID avec MFA, Azure RBAC, et sans compte local (`local_account_disabled`). Une liste d'IP mettrait des adresses personnelles dans un dépôt public, et elles changent avec les réseaux de l'équipe.
+- **Expiration** : l'exception expire le 2027-01-31 (`#trivy:ignore:AZU-0041:exp:` dans `infra/azure/aks.tf`) ; à revoir si le cluster vit au-delà de la soutenance.
+- **Risque résiduel** (à reporter dans la matrice) : une faille d'Entra ID ou un compte compromis donnerait accès à l'API. Les rôles Kubernetes sont limités à ce cluster et retirés à la fin du projet.
+
+### Région du cluster
+Le groupe de ressources `rg-teamslot-staging` est en `spaincentral`, mais aucune taille de machine n'y est autorisée pour l'abonnement (`NotAvailableForSubscription`). Le cluster est donc créé en `denmarkeast` (`Standard_D2as_v5` autorisée) ; un cluster peut être dans une autre région que son groupe.
 
 ## Conséquences
 + Une fois AKS créé, le staging n'est plus lié à l'allumage d'un PC.
