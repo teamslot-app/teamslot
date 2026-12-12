@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Ticket** | SCRUM-158 (PO : Laila) |
-| **Version** | 1.0 — 4 décembre 2026, Sprint 4 |
+| **Version** | 1.1 — 12 décembre 2026, Sprint 4 (preuves sur le staging pendant le gel) |
 | **Règle** | Chaque user story livrée a sa preuve. Une ligne sans preuve est un critère à prouver, ou une limite à présenter honnêtement à la soutenance. |
 
 **Où trouver les preuves**
@@ -11,41 +11,42 @@
 - **CI** : chaque PR fait tourner les tests du service ou du front touché ; le `ci-gate` (SCRUM-130) refuse la fusion si l'un d'eux échoue.
 - **E2E** : `deploy/e2e/parcours-match.sh` rejoue le parcours par la passerelle après chaque déploiement (Job PostSync, SCRUM-124). Les étapes sont citées par leur numéro (`== 4 quater.`).
 - **deploy/staging** : statut écrit par Argo CD sur le commit GitHub (SCRUM-113) : vert si le déploiement, le test de fumée et l'E2E ont réussi.
-- **Staging Azure** : colonne à remplir pendant la semaine du gel (11 → 13/12), avec la date et le lien du statut ou de la capture.
+- **Staging** : preuve faite sur le staging officiel de la démo, le cluster k3d d'Amira (décision d'équipe du 10/12 : AKS, SCRUM-45/151, pas encore basculé). Date et nature de la preuve ; les captures sont jointes au ticket Jira.
+- **E2E 11/12** : run manuel du parcours complet sur le staging, script de `main`, **90 OK / 0 KO** (lancé par Amira, extrait de l'étape 9 dans SCRUM-144).
 
 ---
 
 ## 1. Parcours joueur
 
-| User story | Critère vérifié | Preuve automatique | Où | Staging Azure |
+| User story | Critère vérifié | Preuve automatique | Où | Staging |
 |---|---|---|---|---|
-| SCRUM-57 S'inscrire et se connecter | Inscription, connexion, mauvais mot de passe sans indiquer si le compte existe | `AuthApiTests`, `Auth.test.tsx` (teamslot) | CI identity, CI teamslot ; E2E « 1. » | |
+| SCRUM-57 S'inscrire et se connecter | Inscription, connexion, mauvais mot de passe sans indiquer si le compte existe | `AuthApiTests`, `Auth.test.tsx` (teamslot) | CI identity, CI teamslot ; E2E « 1. » | E2E 11/12 |
 | SCRUM-132/133/135 Inscription v2 et e-mail vérifié | Code à 6 chiffres, connexion refusée tant que l'e-mail n'est pas vérifié | `VerificationEmailApiTests`, `EmailVerificationTests` | CI identity, CI notification | |
-| SCRUM-138 Lister les terrains publiés | Liste paginée, plus de liste écrite en dur | `ListeTerrainsTests`, `Terrains.test.tsx` | CI venue, CI teamslot ; E2E « 1b. » | |
-| SCRUM-58 Voir les créneaux d'un terrain | Créneaux libres et pris d'une date, prix du serveur | `SlotsApiTests`, `Terrains.test.tsx` (créneaux) | CI venue, CI teamslot ; E2E « 2. » | |
-| SCRUM-59 Réserver et créer le match | Un créneau ne se réserve qu'une fois ; aucun montant envoyé par le client | `ReservationApiTests`, `MatchCreationTests`, `Reservation.test.tsx` | CI venue, match, teamslot ; E2E « 3. » | |
-| SCRUM-97 Créneau déjà commencé | 409 `slot-already-started` avec un message précis | `ReservationApiTests`, `Reservation.test.tsx` (409) | CI venue, CI teamslot | |
-| SCRUM-60 Ajouter mes amis | Ami par surnom, invité sans téléphone ni e-mail | `ParticipantTests` | CI match ; E2E « 4. », « 7. » | |
-| SCRUM-62 Payer en ligne ou sur place | Paiement sans montant envoyé ; sur place refusé si le terrain ne l'accepte pas | `PaymentApiTests`, `MatchCreatedConsumerTests`, `Reservation.test.tsx` (paiement) | CI payment, CI teamslot ; E2E « 5. » | |
-| SCRUM-61 Répartir les équipes | Tirage seulement pour un match CONFIRMED | `TeamSplitTests`, `PaymentEventsConsumerTests` | CI match ; E2E « 6. » | |
-| SCRUM-78 Ouvrir des places | 10 joueurs au plus | `OpenSpotsTests` | CI match ; E2E « 4 bis. » | |
-| SCRUM-118 Matchs ouverts | Seuls les matchs publics avec des places | `OpenMatchesTests` | CI match ; E2E « 4 ter. » | |
-| SCRUM-79 Rejoindre un match | Demande, acceptation, match complet → 409 | `JoinMatchTests` | CI match ; E2E « 4 quater. » | |
-| SCRUM-77 Mes matchs à venir | Je ne vois pas les matchs des autres | `MyMatchesTests`, `PlateformeJoueur2.test.tsx` « Mes matchs » (teamslot) | CI match ; E2E « 4 quinquies. » | |
-| SCRUM-76 Annuler un match | Créneau libéré, paiement en ligne remboursé, une seule fois par événement | `CancelMatchTests`, `MatchCancelledConsumerTests` (venue, payment) | CI match, venue, payment ; E2E « 8. » | |
-| SCRUM-81 Être prévenu | Notification quand on m'ajoute à un match | `NotificationConsumerTests`, `NotificationApiTests`, `PlateformeJoueur2.test.tsx` « Notifications » (teamslot) | CI notification, CI teamslot ; E2E « 7 bis. » | |
+| SCRUM-138 Lister les terrains publiés | Liste paginée, plus de liste écrite en dur | `ListeTerrainsTests`, `Terrains.test.tsx` | CI venue, CI teamslot ; E2E « 1b. » | E2E 11/12 ; parcours dans apps/teamslot 10/12 (SCRUM-153, Terminé) |
+| SCRUM-58 Voir les créneaux d'un terrain | Créneaux libres et pris d'une date, prix du serveur | `SlotsApiTests`, `Terrains.test.tsx` (créneaux) | CI venue, CI teamslot ; E2E « 2. » | E2E 11/12 ; parcours dans apps/teamslot 10/12 (SCRUM-153, Terminé) |
+| SCRUM-59 Réserver et créer le match | Un créneau ne se réserve qu'une fois ; aucun montant envoyé par le client | `ReservationApiTests`, `MatchCreationTests`, `Reservation.test.tsx` | CI venue, match, teamslot ; E2E « 3. » | E2E 11/12 ; parcours dans apps/teamslot 10/12 (SCRUM-153, Terminé) |
+| SCRUM-97 Créneau déjà commencé | 409 `slot-already-started` avec un message précis | `ReservationApiTests`, `Reservation.test.tsx` (409) | CI venue, CI teamslot | parcours 10/12 : créneaux commencés indisponibles (SCRUM-153) |
+| SCRUM-60 Ajouter mes amis | Ami par surnom, invité sans téléphone ni e-mail | `ParticipantTests` | CI match ; E2E « 4. », « 7. » | E2E 11/12 |
+| SCRUM-62 Payer en ligne ou sur place | Paiement sans montant envoyé ; sur place refusé si le terrain ne l'accepte pas | `PaymentApiTests`, `MatchCreatedConsumerTests`, `Reservation.test.tsx` (paiement) | CI payment, CI teamslot ; E2E « 5. » | E2E 11/12 ; parcours dans apps/teamslot 10/12 (SCRUM-153, Terminé) |
+| SCRUM-61 Répartir les équipes | Tirage seulement pour un match CONFIRMED | `TeamSplitTests`, `PaymentEventsConsumerTests` | CI match ; E2E « 6. » | E2E 11/12 |
+| SCRUM-78 Ouvrir des places | 10 joueurs au plus | `OpenSpotsTests` | CI match ; E2E « 4 bis. » | E2E 11/12 |
+| SCRUM-118 Matchs ouverts | Seuls les matchs publics avec des places | `OpenMatchesTests` | CI match ; E2E « 4 ter. » | E2E 11/12 |
+| SCRUM-79 Rejoindre un match | Demande, acceptation, match complet → 409 | `JoinMatchTests` | CI match ; E2E « 4 quater. » | E2E 11/12 |
+| SCRUM-77 Mes matchs à venir | Je ne vois pas les matchs des autres | `MyMatchesTests`, `PlateformeJoueur2.test.tsx` « Mes matchs » (teamslot) | CI match ; E2E « 4 quinquies. » | E2E 11/12 |
+| SCRUM-76 Annuler un match | Créneau libéré, paiement en ligne remboursé, une seule fois par événement | `CancelMatchTests`, `MatchCancelledConsumerTests` (venue, payment) | CI match, venue, payment ; E2E « 8. » | E2E 11/12 |
+| SCRUM-81 Être prévenu | Notification quand on m'ajoute à un match | `NotificationConsumerTests`, `NotificationApiTests`, `PlateformeJoueur2.test.tsx` « Notifications » (teamslot) | CI notification, CI teamslot ; E2E « 7 bis. » | E2E 11/12 |
 | SCRUM-95 Mon profil | Modifier son surnom seulement | `ProfilApiTests`, `PlateformeJoueur2.test.tsx` « Mon profil » (teamslot) | CI identity | |
 | SCRUM-82 Chercher un joueur | 30 requêtes/min, réponse minimale (surnom seulement) | `RechercheJoueursApiTests` | CI identity | |
 
 ## 2. Parcours propriétaire et gérant
 
-| User story | Critère vérifié | Preuve automatique | Où | Staging Azure |
+| User story | Critère vérifié | Preuve automatique | Où | Staging |
 |---|---|---|---|---|
 | SCRUM-136/140 Compte simple, plateforme propriétaire | Un compte non validé n'ouvre jamais l'espace gérant | `RoleDansLeJetonTests`, `App.test.tsx` (gerant) | CI identity, CI gerant | |
-| SCRUM-144 Dossier de terrain | Autre compte → 404 ; sans jeton → 401 ; exécutable renommé → 400 ; 6 Mo → 400 ; 7ᵉ photo → 400 ; envoi sans patente → 409 | `DossierTerrainTests` (12 tests, PostgreSQL et MinIO réels) | CI venue | |
-| SCRUM-144 Dossier de terrain | EXIF (position GPS) effacé de la photo stockée | `DossierTerrainTests.photo_avec_gps_stockee_sans_exif` | CI venue | |
-| SCRUM-144 Dossier de terrain | Patente jamais publique : lien présigné, 403 sans signature | `DossierTerrainTests.lien_de_patente_…` | CI venue | |
-| SCRUM-144 Dossier de terrain | Envoi → `EN_ATTENTE`, événement dans l'outbox, compte en `PENDING` (rôle toujours PLAYER) | `DossierTerrainTests`, `DemandeGerantConsumerTests` | CI venue, CI identity | |
+| SCRUM-144 Dossier de terrain | Autre compte → 404 ; sans jeton → 401 ; exécutable renommé → 400 ; 6 Mo → 400 ; 7ᵉ photo → 400 ; envoi sans patente → 409 | `DossierTerrainTests` (12 tests, PostgreSQL et MinIO réels) | CI venue | E2E « 9. » 11/12 : sans jeton 401, envoi sans patente 409 |
+| SCRUM-144 Dossier de terrain | EXIF (position GPS) effacé de la photo stockée | `DossierTerrainTests.photo_avec_gps_stockee_sans_exif` | CI venue | E2E « 9. » 11/12 : photo 201 (nettoyée), stockée dans Garage |
+| SCRUM-144 Dossier de terrain | Patente jamais publique : lien présigné, 403 sans signature | `DossierTerrainTests.lien_de_patente_…` | CI venue | E2E « 9. » 11/12 : 403 sans signature, lisible avec le lien signé |
+| SCRUM-144 Dossier de terrain | Envoi → `EN_ATTENTE`, événement dans l'outbox, compte en `PENDING` (rôle toujours PLAYER) | `DossierTerrainTests`, `DemandeGerantConsumerTests` | CI venue, CI identity | E2E « 9. » 11/12 : EN_ATTENTE, PENDING, toujours PLAYER ; dossier envoyé depuis apps/gerant le 12/12 |
 | SCRUM-74 Publier un terrain et ses créneaux | Joueur → 403 ; créneaux qui se chevauchent → 409 | `PublicationTerrainTests` | CI venue | |
 | SCRUM-139 Voir les réservations de mon terrain | Gérant d'un autre terrain → 403 ; aucune donnée personnelle de joueur | `ReservationsGerantTests` | CI venue | |
 | SCRUM-75 Confirmer l'encaissement sur place | Seul le gérant du terrain confirme | `EncaissementSurPlaceTests` | CI payment | |
@@ -55,25 +56,31 @@
 
 ## 3. Contrôles DevSecOps (critères transverses)
 
-| Contrôle | Critère vérifié | Preuve automatique | Où | Staging Azure |
+| Contrôle | Critère vérifié | Preuve automatique | Où | Staging |
 |---|---|---|---|---|
-| JWT vérifié partout (SCRUM-67, SCRUM-87) | Sans jeton → 401 dans la passerelle et dans chaque service | `SecuriteTests` (venue, match, payment, notification) | CI ; test de fumée | |
+| JWT vérifié partout (SCRUM-67, SCRUM-87) | Sans jeton → 401 dans la passerelle et dans chaque service | `SecuriteTests` (venue, match, payment, notification) | CI ; test de fumée | E2E 11/12 : 401 sans jeton à chaque étape (match, notifications, dossier) |
 | Secrets (SCRUM-17) | Aucun secret dans le dépôt | gitleaks sur chaque PR | CI | |
-| Dépendances et images (SCRUM-21, SCRUM-85) | Aucune faille HIGH ou CRITICAL corrigeable | Trivy fichiers + image ; corrigé le 4/12 : #262 (react-router), #264 (busybox, openssl) | CI | |
+| Dépendances et images (SCRUM-21, SCRUM-85) | Aucune faille HIGH ou CRITICAL corrigeable | Trivy fichiers + image ; corrigé le 4/12 : #262 (react-router), #264 (busybox, openssl) ; le 10/12 : #281 (sqlite-libs) | CI | |
 | Qualité (SCRUM-20) | Security Rating A, Reliability A sur le code nouveau | SonarCloud (corrections de #265 sans « Accepted ») | CI | |
 | Images signées (SCRUM-104, SCRUM-105) | Déploiement refusé pour une image mal signée ; SBOM attachée | cosign verify dans `frontend-app.yml` et `java-service.yml` | CI (job image, deploy-staging) | |
 | Manifestes (SCRUM-127) | Pas de conteneur root, ressources limitées | kube-linter | CI | |
-| Réseau (SCRUM-125) | Tout refusé par défaut, ouvert flux par flux | `network-policies.yaml` | staging | |
+| Réseau (SCRUM-125) | Tout refusé par défaut, ouvert flux par flux | `network-policies.yaml` | staging | E2E 11/12 : un pod non autorisé ne joint pas Garage (SCRUM-145) |
 | Pod Security (SCRUM-126) | Namespace staging en « restricted » | `namespace.yaml` | staging | |
 | En-têtes HTTP (SCRUM-120) | CSP `default-src 'self'`, HSTS, COOP/COEP | `nginx.conf.template` ; `gardeFou.test.ts` (teamslot, gerant) | CI ; ZAP | |
 | Scan dynamique (SCRUM-129) | 0 High, 0 Medium | ZAP authentifié (`zap-staging.yml`) | rapport ZAP | |
-| Relecture (SCRUM-158) | `deploy/` et `infra/` relus par Amira ou Sara | `.github/CODEOWNERS` + « Require review from Code Owners » | règles de `main` | |
+| Relecture (SCRUM-158) | `deploy/` et `infra/` relus par Amira ou Sara | `.github/CODEOWNERS` + « Require review from Code Owners » | règles de `main` | actif depuis #282 (10/12) ; seul teamslot-ci-bot en exception (commits de déploiement) |
+| Déploiement du gérant (SCRUM-142) | `apps/gerant` tourne sur le staging, non-root, lecture seule, sort seulement vers la passerelle | `deploy/k8s/overlays/staging/gerant.yaml`, `network-policies.yaml` (#308) | staging | 12/12 : dossier complet envoyé depuis le gérant (port-forward) |
 | Paquets GHCR (SCRUM-142) | Accès Actions limité à Write | réglages des paquets `teamslot` et `gerant` | GitHub | |
 
 ## 4. Limites connues (à présenter honnêtement)
 
-- **Preuves en staging Azure** : la colonne est vide tant que le staging AKS n'est pas en place (SCRUM-45). Le staging k3d d'Amira reste le secours jusqu'à la soutenance.
-- **Dossier de terrain sur le staging** : l'envoi de photos et de patentes répond 503 tant que MinIO n'est pas déployé (SCRUM-145). L'image `minio/minio` n'existe plus sur Docker Hub (septembre 2026) : les tests utilisent `cgr.dev/chainguard/minio` épinglée par empreinte.
+- **Staging Azure** : AKS (SCRUM-45/151) n'est pas encore basculé. Le staging officiel de la démo est le k3d d'Amira (décision d'équipe du 10/12) ; AKS est la cible décrite dans l'ADR-018.
+- **Accès au staging** : la plateforme joueur passe par l'Ingress (#291) ; `apps/gerant` n'a pas d'Ingress pendant le gel (il faut un sous-domaine) et se teste par port-forward, donc **pas encore de scan ZAP sur le gérant** (SCRUM-142, reporté après le gel). Les preuves de ce sprint ont été faites par une session SSH sur le PC d'Amira : en production, chaque membre aurait son propre compte Kubernetes en lecture seule.
+- **Stockage des fichiers** : Garage remplace MinIO (dépôt GitHub de MinIO archivé le 25/04/2026, plus d'images Docker officielles depuis octobre 2025). Garage n'est pas exposé au navigateur : les photos envoyées ne s'affichent pas dans le front sur le staging. Les tests de CI utilisent toujours `cgr.dev/chainguard/minio` épinglée par empreinte.
+- **E2E automatique** : le Job peut démarrer avant que les règles réseau et les nouveaux pods soient prêts ; l'étape 9 a été prouvée par un run manuel (11/12). Les logs du Job sont supprimés au bout d'1 h (`ttlSecondsAfterFinished`) : une preuve doit être copiée tout de suite. L'étape 9 reste en mode `DOSSIER=auto` (ignorée si le stockage répond 503).
+- **Photos de plus de 1 Mo** : la limite nginx du gérant est passée à 6 Mo (#281), mais l'envoi d'une photo de plus de 1 Mo n'a pas été vérifié sur le staging.
 - **Paiement** : simulé (pas de vrai prestataire de paiement).
-- **Correctif provisoire** : `apk upgrade` de busybox et openssl dans les 7 Dockerfiles Java (#264), à retirer avec une nouvelle empreinte de `eclipse-temurin:21-jre-alpine`.
-- **Test local** : `PageMatch.test.tsx` (apps/web) échoue sur un poste en UTC+1 (fuseau horaire), vert en CI ; `apps/web` a été retiré depuis (SCRUM-154).
+- **Correctif provisoire** : `apk upgrade` de busybox, openssl et sqlite-libs dans les 7 Dockerfiles Java (#264, #281), à retirer avec une nouvelle empreinte de `eclipse-temurin:21-jre-alpine`.
+- **Dependabot** : 5 PR de GitHub Actions laissées ouvertes pendant le gel, à traiter ensuite avec l'approbation de Sara ou d'Amira.
+- **Traçabilité Jira** : le connecteur Jira de l'équipe est branché sur le compte de Laila ; les commentaires des autres membres apparaissent sous son nom (préfixés par « (Aya) », etc.).
+- **Exception de relecture** : `teamslot-ci-bot` peut écrire sur `main` sans relecture (commits de déploiement) ; si sa clé fuitait, elle permettrait de contourner la relecture.
