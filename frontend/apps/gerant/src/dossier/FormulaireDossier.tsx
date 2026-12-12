@@ -268,14 +268,29 @@ export default function FormulaireDossier({ dossier, onDossier, onRelire }: Prop
 
   return (
     <div className="flex flex-col gap-8">
-      <ol aria-label="Étapes du dossier" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+      <ol aria-label="Étapes du dossier" className="grid grid-cols-5 gap-px border border-sauge/15 bg-sauge/15">
         {ETAPES.map((nom, i) => (
           <li
             key={nom}
             aria-current={i === etape ? 'step' : undefined}
-            className={i === etape ? 'font-bold text-papier underline decoration-citron-vif decoration-3 underline-offset-8' : i < etape ? 'text-sauge' : 'text-sauge/60'}
+            className={`flex flex-col gap-1 border-b-2 px-3 py-3 ${
+              i === etape
+                ? 'border-citron bg-nuit-claire text-papier'
+                : i < etape
+                  ? 'border-citron/40 bg-nuit text-sauge'
+                  : 'border-transparent bg-nuit text-sauge/60'
+            }`}
           >
-            {i + 1}. {nom}
+            {/* le numéro est dessiné par la CSS (::before) : il ne s'ajoute pas au texte lu de l'étape */}
+            <span
+              aria-hidden="true"
+              data-numero={i < etape ? '✓' : String(i + 1).padStart(2, '0')}
+              className={`etape-numero font-titre text-2xl leading-none font-extrabold tabular-nums ${i === etape ? 'text-citron' : ''}`}
+            />
+            <span className="text-xs tracking-wide max-sm:sr-only">
+              {i + 1}. {nom}
+              {i < etape && <span className="sr-only"> (faite)</span>}
+            </span>
           </li>
         ))}
       </ol>
@@ -506,12 +521,12 @@ export function Recapitulatif({ dossier }: { dossier: Dossier | null }) {
     ['Patente', dossier?.patente ? 'Déposée' : undefined, 'obligatoire'],
   ]
   return (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[12rem_1fr]">
+    <dl className="grid gap-x-6 gap-y-3 border border-sauge/20 bg-nuit-claire/80 p-6 sm:grid-cols-[12rem_1fr]">
       {lignes.map(([terme, valeur, nature]) => (
         <div key={terme} className="contents">
-          <dt className="font-semibold text-papier">{terme}</dt>
+          <dt className="text-xs font-semibold tracking-widest text-sauge uppercase sm:pt-0.5">{terme}</dt>
           {valeur ? (
-            <dd className="text-sauge">{valeur}</dd>
+            <dd className="text-papier">{valeur}</dd>
           ) : nature === 'facultatif' ? (
             <dd className="text-sauge">Non renseignée (facultatif)</dd>
           ) : (

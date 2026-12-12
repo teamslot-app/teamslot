@@ -86,6 +86,11 @@
         background-size: 100% 2px;
     }
 
+    /* Barre d'étapes du dossier : numéro (ou ✓) dessiné ici, pour ne pas s'ajouter au texte lu de l'étape. */
+    .etape-numero::before {
+        content: attr(data-numero);
+    }
+
     /*
    * SCRUM-146 : carte OpenStreetMap du dossier (CarteOsm.tsx). La grille de tuiles et le marqueur sont placés par
    * des variables CSS posées depuis une ref (jamais d'attribut style, interdit par la CSP).
