@@ -5,6 +5,7 @@ import FormulaireDossier, { Recapitulatif } from '../dossier/FormulaireDossier'
 import Alerte from '../ui/Alerte'
 import Info from '../ui/Info'
 import FondVivant from '../ui/FondVivant'
+import EnTetePage, { Chiffre } from '../ui/EnTetePage'
 import Logo from '../ui/Logo'
 
 type Chargement =
@@ -53,8 +54,27 @@ export default function InscrireMonTerrain() {
           Se déconnecter
         </button>
       </div>
-      <main className="mx-auto max-w-3xl py-12">
-        <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-papier">Inscris ton terrain</h1>
+      <main className="mx-auto max-w-4xl py-12 sm:py-16">
+        <EnTetePage
+          surtitre={
+            dossier?.status === 'EN_ATTENTE'
+              ? 'Dossier en vérification'
+              : dossier?.status === 'VALIDE'
+                ? 'Dossier validé'
+                : dossier?.status === 'REFUSE'
+                  ? 'Dossier à corriger'
+                  : 'Ton terrain sur TeamSlot'
+          }
+          titre="Inscris ton terrain"
+          accroche="Un dossier, cinq étapes : un administrateur le vérifie, puis ton terrain apparaît chez les joueurs."
+          chiffres={
+            <>
+              <Chiffre valeur="5" legende="étapes" />
+              <Chiffre valeur="6" legende="photos au plus" />
+              <Chiffre valeur="5 Mo" legende="par fichier" />
+            </>
+          }
+        />
 
         {chargement.etat === 'chargement' && <p className="mt-8 text-sauge">Chargement de ton dossier…</p>}
 
@@ -69,6 +89,10 @@ export default function InscrireMonTerrain() {
 
         {chargement.etat === 'pret' && dossier?.status === 'EN_ATTENTE' && (
           <section className="mt-8 flex flex-col gap-6">
+            <p className="flex items-center gap-3 font-titre text-2xl font-extrabold text-papier">
+              <span aria-hidden="true" className="size-3 animate-pulse bg-citron motion-reduce:animate-none" />
+              En attente de vérification
+            </p>
             <Info>{`Dossier envoyé le ${dateLisible(dossier.submittedAt)} : un administrateur TeamSlot le vérifie.`}</Info>
             <p className="text-sauge">
               Tu recevras une notification dès qu’il sera validé ou refusé. Il n’est plus modifiable pendant la
