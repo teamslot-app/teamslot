@@ -1,0 +1,13 @@
+#cloud-config
+# SCRUM-159 : premier démarrage de la VM du SIEM. AUCUN SECRET ICI : ce fichier finit dans l'état Terraform.
+package_update: true
+package_upgrade: true
+packages:
+  - unattended-upgrades
+write_files:
+  # Elasticsearch exige au moins 262144 zones mémoire par processus.
+  - path: /etc/sysctl.d/90-elasticsearch.conf
+    content: |
+      vm.max_map_count = 262144
+runcmd:
+  - sysctl --system
