@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useCompteur } from './compteur'
 
 type Props = {
   /** Petite ligne au-dessus du titre (étape du parcours, rubrique). */
@@ -28,11 +29,24 @@ export default function EnTetePage({ surtitre, titre, accroche, chiffres }: Prop
   )
 }
 
-/** Un chiffre clé : valeur en grand, légende en petit dessous. */
+/**
+ * Un chiffre clé : valeur en grand, légende en petit dessous. Les nombres défilent jusqu'à leur valeur à l'arrivée
+ * sur la page (tableau de score) ; pendant le défilement, les lecteurs d'écran lisent directement la valeur finale.
+ */
 export function Chiffre({ valeur, legende }: { valeur: string; legende: string }) {
+  const defilement = useCompteur(valeur)
   return (
     <p className="flex flex-col">
-      <span className="font-titre text-3xl font-extrabold text-papier tabular-nums">{valeur}</span>
+      <span className="font-titre text-3xl font-extrabold text-papier tabular-nums">
+        {defilement === null ? (
+          valeur
+        ) : (
+          <>
+            <span aria-hidden="true">{defilement}</span>
+            <span className="sr-only">{valeur}</span>
+          </>
+        )}
+      </span>
       <span className="text-xs tracking-widest text-sauge uppercase">{legende}</span>
     </p>
   )
