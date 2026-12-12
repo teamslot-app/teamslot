@@ -1,0 +1,129 @@
+# SCRUM-152 : arrêt du staging Azure la nuit pour économiser les crédits.
+# 1 h : arrêt du cluster AKS et désallocation des VM étiquetées arret-nuit = oui.
+# 9 h : redémarrage. Heures en UTC (Maroc en UTC+0 en décembre).
+# Identité id-github-marche-arret : rôle personnalisé « TeamSlot marche-arret staging »
+# (lire, démarrer, arrêter, désallouer ; ni écriture ni suppression), environnement
+# azure-staging-marche-arret (main seulement, sans approbation).
+# Report d'une nuit : variable AKS_GARDER_ALLUME_JUSQUA = date de la soirée (AAAA-MM-JJ).
+name: marche-arret
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "stop ou start"
+        type: choice
+        options: [stop, start]
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: marche-arret
+  cancel-in-progress: false
+
+jobs:
+  marche-arret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: azure-staging-marche-arret
+    permissions:
+      id-token: write
+    env:
+      CLUSTER_RG: rg-teamslot-staging
+      CLUSTER: aks-teamslot-staging
+      GROUPES_VM: "rg-teamslot-staging rg-teamslot-siem"
+    steps:
+      - name: Choisir l'action
+        id: choix
+        env:
+          ACTION_MANUELLE: ${{ inputs.action }}
+          HORAIRE: ${{ github.event.schedule }}
+          GARDER: ${{ vars.AKS_GARDER_ALLUME_JUSQUA }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            action="$ACTION_MANUELLE"
+          elif [ "$HORAIRE" = "0 1 * * *" ]; then
+            action=stop
+          else
+            action=start
+          fi
+          # Arrêt planifié de 1 h : il concerne la soirée de la veille.
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$action" = stop ]; then
+            veille=$(date -u -d '1 day ago' +%F)
+            if [[ "$GARDER" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              if [[ ! "$veille" > "$GARDER" ]]; then
+                echo "::notice::Arrêt reporté : AKS_GARDER_ALLUME_JUSQUA=$GARDER (soirée du $veille)."
+                action=rien
+              fi
+            else
+              echo "::warning::AKS_GARDER_ALLUME_JUSQUA invalide ($GARDER) : ignorée, l'arrêt a lieu."
+            fi
+          fi
+          echo "Action : $action"
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+
+      - name: Connexion à Azure par OIDC (identité marche-arret)
+        if: steps.choix.outputs.action != 'rien'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_MARCHE_ARRET }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Cluster AKS
+        if: steps.choix.outputs.action != 'rien'
+        env:
+          ACTION: ${{ steps.choix.outputs.action }}
+        run: |
+          set -euo pipefail
+          if ! etat=$(az aks show -g "$CLUSTER_RG" -n "$CLUSTER" --query powerState.code -o tsv 2>&1); then
+            if grep -qiE "ResourceNotFound|was not found|could not be found" <<< "$etat"; then
+              echo "::notice::Cluster $CLUSTER absent : rien à faire."
+              exit 0
+            fi
+            echo "$etat"
+            exit 1
+          fi
+          echo "État avant : $etat"
+          if [ "$ACTION" = stop ] && [ "$etat" = Running ]; then
+            az aks stop -g "$CLUSTER_RG" -n "$CLUSTER" --only-show-errors
+          elif [ "$ACTION" = start ] && [ "$etat" = Stopped ]; then
+            az aks start -g "$CLUSTER_RG" -n "$CLUSTER" --only-show-errors
+          else
+            echo "Déjà dans l'état voulu."
+          fi
+          echo "État après : $(az aks show -g "$CLUSTER_RG" -n "$CLUSTER" --query powerState.code -o tsv)"
+
+      - name: VM étiquetées arret-nuit = oui
+        if: steps.choix.outputs.action != 'rien'
+        env:
+          ACTION: ${{ steps.choix.outputs.action }}
+        run: |
+          set -euo pipefail
+          for groupe in $GROUPES_VM; do
+            if ! ids=$(az vm list -g "$groupe" --query "[?tags.\"arret-nuit\"=='oui'].id" -o tsv 2>&1); then
+              if grep -qiE "ResourceGroupNotFound|could not be found" <<< "$ids"; then
+                echo "::notice::Groupe $groupe absent : ignoré."
+                continue
+              fi
+              echo "$ids"
+              exit 1
+            fi
+            if [ -z "$ids" ]; then
+              echo "$groupe : aucune VM étiquetée arret-nuit = oui."
+              continue
+            fi
+            for id in $ids; do
+              echo "$groupe : $ACTION de ${id##*/}"
+              if [ "$ACTION" = stop ]; then
+                az vm deallocate --ids "$id" --only-show-errors
+              else
+                az vm start --ids "$id" --only-show-errors
+              fi
+            done
+          done
