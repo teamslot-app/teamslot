@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { formatChiffre, formatHeure, formatJour, formatMontant } from '../format'
 import { trouverTerrain, type Montant, type Terrain } from '../terrains/donnees'
 import Alerte from '../ui/Alerte'
+import { animationsPermises } from '../ui/compteur'
 import EnTetePage from '../ui/EnTetePage'
+import FeteBut from '../ui/FeteBut'
 
 // statut 0 : le serveur n'a pas répondu
 type Prix = { cle: string; statut: number; total: Montant | null; supplement: Montant | null }
@@ -53,6 +55,9 @@ export default function Reservation() {
   const [matchId, setMatchId] = useState<string | null>(null)
   const [paiement, setPaiement] = useState<Paiement>({ type: 'choix' })
   const [essai, setEssai] = useState(0)
+  // « BUT ! » quand le match est réglé (sauf si l'utilisateur réduit les animations)
+  const [fete, setFete] = useState(false)
+  const finirFete = useCallback(() => setFete(false), [])
   const cle = `${slotId}|${[...choix].sort().join(',')}`
 
   useEffect(() => {
@@ -131,7 +136,10 @@ export default function Reservation() {
         mode === 'online'
           ? await api.payment.POST('/api/v1/payments/{matchId}/online', { params: { path: { matchId } } })
           : await api.payment.POST('/api/v1/payments/{matchId}/on-site', { params: { path: { matchId } } })
-      if (data) setPaiement({ type: 'ok', mode })
+      if (data) {
+        setPaiement({ type: 'ok', mode })
+        if (animationsPermises()) setFete(true)
+      }
       // Le paiement est créé par payment-service à la réception de match.created : quelques secondes d'attente.
       else if (response.status === 404) setPaiement({ type: 'pas-pret' })
       else setPaiement({ type: 'erreur', message: messagePaiement(response.status) })
@@ -148,6 +156,7 @@ export default function Reservation() {
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+      {fete && <FeteBut surFin={finirFete} />}
       <p className="mb-8">
         <Link to={`/terrains/${venueId}`} className="lien-secondaire">
           ← Créneaux
