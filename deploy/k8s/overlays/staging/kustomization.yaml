@@ -57,10 +57,10 @@ images:
   name: ghcr.io/teamslot-app/teamslot
   newName: ghcr.io/teamslot-app/teamslot
   newTag: 67200f125180a913625b2cce6212cdd2e7f41aaf
-- digest: sha256:01f798ea94a0284f3685d9ce86ed02e277c730bc881154701744a176d18428d1
+- digest: sha256:61509853bf9c88c98f6001ceb11af0487645dc7ca0982becdc4ac1fc7ab9e4fc
   name: ghcr.io/teamslot-app/venue-service
   newName: ghcr.io/teamslot-app/venue-service
-  newTag: baa29c7e3cd84ba24077b4309b1f4d38e1929a06
+  newTag: e870e02eb564f7101cb61ccf2bda4297033202c4
 # SCRUM-99 : copie les tags d'image déployés dans le Job smoke-test (affichés dans ses logs)
 replacements:
 - path: smoke-test-versions.yaml
