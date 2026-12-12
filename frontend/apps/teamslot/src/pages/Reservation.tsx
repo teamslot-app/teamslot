@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { formatHeure, formatMontant } from '../format'
+import { formatChiffre, formatHeure, formatJour, formatMontant } from '../format'
 import { trouverTerrain, type Montant, type Terrain } from '../terrains/donnees'
 import Alerte from '../ui/Alerte'
+import EnTetePage from '../ui/EnTetePage'
 
 // statut 0 : le serveur n'a pas répondu
 type Prix = { cle: string; statut: number; total: Montant | null; supplement: Montant | null }
@@ -36,7 +37,11 @@ function messagePaiement(statut: number): string {
   return INDISPONIBLE
 }
 
-/** SCRUM-153 : réserver un créneau puis choisir le paiement (logique de apps/web, habillage « Terrain de nuit »). */
+/**
+ * SCRUM-153 : réserver un créneau puis choisir le paiement. À gauche les équipements en option, à droite le « billet »
+ * (jour, heure, détail du prix calculé par le serveur, total en grand) avec le bouton de réservation ; une fois le
+ * match créé, le choix du paiement en deux grandes options.
+ */
 export default function Reservation() {
   const { venueId = '', slotId = '' } = useParams()
   const horaire = useLocation().state as { start?: string; end?: string } | null
@@ -137,24 +142,32 @@ export default function Reservation() {
 
   const titre = terrain ?? null
   const enCoursPaiement = paiement.type === 'envoi'
+  const base = courant?.total
+    ? { ...courant.total, amount: courant.total.amount - (courant.supplement?.amount ?? 0) }
+    : null
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-      <p>
+    <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+      <p className="mb-8">
         <Link to={`/terrains/${venueId}`} className="lien-secondaire">
           ← Créneaux
         </Link>
       </p>
-      <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-papier">Réserver</h1>
-      <p className="mt-3 text-lg text-sauge">
-        {titre?.name ?? 'Terrain'}
-        {horaire?.start && horaire.end && (
+      <EnTetePage
+        surtitre={reserve ? 'Étape 4 · Règle ton match' : 'Étape 3 · Confirme ta réservation'}
+        titre="Réserver"
+        accroche={
           <>
-            {' '}
-            · {formatHeure(horaire.start)} – {formatHeure(horaire.end)}
+            {titre?.name ?? 'Terrain'}
+            {horaire?.start && horaire.end && (
+              <>
+                {' '}
+                · {formatHeure(horaire.start)} – {formatHeure(horaire.end)}
+              </>
+            )}
           </>
-        )}
-      </p>
+        }
+      />
 
       {terrain === null && (
         <div className="mt-8 flex flex-col items-start gap-4">
@@ -165,62 +178,111 @@ export default function Reservation() {
         </div>
       )}
 
-      {titre && titre.equipment.length > 0 && (
-        <fieldset disabled={verrouille} className="mt-8 flex flex-col gap-3">
-          <legend className="mb-3 font-semibold text-papier">Équipements en option</legend>
-          {titre.equipment.map((equipement) => (
-            <label key={equipement.id} className="flex min-h-11 items-center gap-3 text-papier">
-              <input
-                type="checkbox"
-                checked={choix.includes(equipement.id)}
-                onChange={() => basculer(equipement.id)}
-                className="size-5 accent-citron"
-              />
-              {equipement.name}
-            </label>
-          ))}
-        </fieldset>
-      )}
+      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_24rem] lg:items-start">
+        <div>
+          {titre && titre.equipment.length > 0 ? (
+            <fieldset disabled={verrouille}>
+              <legend className="mb-4 text-sm font-semibold tracking-[0.2em] text-citron uppercase">
+                Équipements en option
+              </legend>
+              <ul className="divide-y divide-sauge/15 border-y border-sauge/15">
+                {titre.equipment.map((equipement) => {
+                  const coche = choix.includes(equipement.id)
+                  return (
+                    <li key={equipement.id} className="flex min-h-16 items-center justify-between gap-4">
+                      <label className="flex flex-1 cursor-pointer items-center gap-4 py-3 text-lg font-semibold text-papier">
+                        <input
+                          type="checkbox"
+                          checked={coche}
+                          onChange={() => basculer(equipement.id)}
+                          className="size-5 accent-citron"
+                        />
+                        {equipement.name}
+                      </label>
+                      <span className={`tabular-nums ${coche ? 'text-citron' : 'text-sauge'}`}>
+                        + {formatChiffre(equipement.supplement)} {equipement.supplement.currency}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </fieldset>
+          ) : (
+            titre && <p className="text-sauge">Ce terrain ne propose pas d’équipement en option.</p>
+          )}
+          {titre && (
+            <ul className="mt-8 flex flex-col gap-2 text-sm text-sauge">
+              <li>{titre.acceptsOnSitePayment ? '✓ Paiement sur place possible' : 'Paiement en ligne seulement'}</li>
+              {titre.annulationGratuiteHeures !== undefined && (
+                <li>Annulation gratuite jusqu’à {titre.annulationGratuiteHeures} h avant le match</li>
+              )}
+            </ul>
+          )}
+        </div>
 
-      <div className="mt-8 flex flex-col items-start gap-3" aria-live="polite">
-        {titre && courant === null && <p className="text-sauge">Calcul du prix…</p>}
-        {courant?.statut === 404 && <Alerte>Ce créneau n'existe plus.</Alerte>}
-        {courant && courant.statut !== 404 && courant.total === null && (
-          <>
-            <Alerte>Impossible de calculer le prix. Vérifie ta connexion.</Alerte>
-            <button type="button" onClick={reessayer} className="lien-secondaire">
-              Réessayer
-            </button>
-          </>
-        )}
-        {courant?.total && (
-          <p className="text-papier">
-            Prix : <strong className="text-2xl">{formatMontant(courant.total)}</strong>
-            {courant.supplement && courant.supplement.amount > 0 && (
-              <span className="ml-3 text-sauge">dont équipements : {formatMontant(courant.supplement)}</span>
+        <aside aria-label="Ton billet" className="border border-sauge/20 bg-nuit-claire/80">
+          <div className="border-b border-dashed border-sauge/30 p-6">
+            <p className="text-xs tracking-[0.2em] text-sauge uppercase">Ton billet</p>
+            <p className="mt-3 font-titre text-4xl font-extrabold text-papier tabular-nums">
+              {horaire?.start ? formatHeure(horaire.start) : '—'}
+            </p>
+            {horaire?.start && <p className="mt-1 text-sm text-sauge first-letter:uppercase">{formatJour(horaire.start)}</p>}
+          </div>
+          <div className="flex flex-col gap-3 p-6" aria-live="polite">
+            {titre && courant === null && <p className="text-sauge">Calcul du prix…</p>}
+            {courant?.statut === 404 && <Alerte>Ce créneau n'existe plus.</Alerte>}
+            {courant && courant.statut !== 404 && courant.total === null && (
+              <>
+                <Alerte>Impossible de calculer le prix. Vérifie ta connexion.</Alerte>
+                <button type="button" onClick={reessayer} className="lien-secondaire self-start">
+                  Réessayer
+                </button>
+              </>
             )}
-          </p>
-        )}
-        {envoi.type === 'erreur' && <Alerte>{envoi.message}</Alerte>}
+            {courant?.total && base && (
+              <>
+                <p className="flex justify-between text-sm text-sauge">
+                  <span>Créneau d’une heure</span>
+                  <span className="tabular-nums">
+                    {formatChiffre(base)} {base.currency}
+                  </span>
+                </p>
+                {courant.supplement && courant.supplement.amount > 0 && (
+                  <p className="flex justify-between text-sm text-sauge">
+                    <span>Équipements</span>
+                    <span className="tabular-nums">
+                      + {formatChiffre(courant.supplement)} {courant.supplement.currency}
+                    </span>
+                  </p>
+                )}
+                <p className="mt-2 flex items-end justify-between border-t border-sauge/15 pt-4 text-papier">
+                  <span className="text-sm tracking-widest uppercase">Total</span>
+                  <strong className="font-titre text-3xl font-extrabold tabular-nums">{formatMontant(courant.total)}</strong>
+                </p>
+                <p className="text-xs text-sauge">Prix calculé par le serveur au moment de la réservation.</p>
+              </>
+            )}
+            {envoi.type === 'erreur' && <Alerte>{envoi.message}</Alerte>}
+            {!reserve && (
+              <button
+                type="button"
+                disabled={verrouille || !courant?.total}
+                onClick={reserver}
+                className="bouton-principal mt-4 w-full disabled:opacity-50"
+              >
+                {envoi.type === 'envoi' ? 'Réservation…' : 'Réserver ce créneau'}
+              </button>
+            )}
+          </div>
+        </aside>
       </div>
 
-      {!reserve && (
-        <button
-          type="button"
-          disabled={verrouille || !courant?.total}
-          onClick={reserver}
-          className="bouton-principal mt-8 disabled:opacity-50"
-        >
-          {envoi.type === 'envoi' ? 'Réservation…' : 'Réserver ce créneau'}
-        </button>
-      )}
-
       {reserve && titre && (
-        <section aria-labelledby="titre-paiement" className="mt-10 border-t border-sauge/15 pt-8">
-          <h2 id="titre-paiement" className="text-2xl font-bold text-papier">
+        <section aria-labelledby="titre-paiement" className="mt-14 border-t border-sauge/15 pt-10">
+          <h2 id="titre-paiement" className="text-3xl font-extrabold tracking-tight text-papier uppercase">
             Ton match
           </h2>
-          <p role="status" className="mt-2 text-sauge">
+          <p role="status" className="mt-3 text-lg text-sauge">
             {paiement.type === 'ok'
               ? paiement.mode === 'online'
                 ? 'Paiement effectué : ton match est confirmé.'
@@ -229,24 +291,30 @@ export default function Reservation() {
           </p>
 
           {paiement.type !== 'ok' && (
-            <div className="mt-6 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                disabled={enCoursPaiement}
-                onClick={() => payer('online')}
-                className="bouton-principal disabled:opacity-50"
-              >
-                Payer en ligne
-              </button>
-              {titre.acceptsOnSitePayment && (
+            <div className="mt-8 grid gap-px border border-sauge/15 bg-sauge/15 sm:grid-cols-2">
+              <div className="flex flex-col gap-4 bg-nuit p-6">
+                <p className="text-sm text-sauge">Le match est confirmé tout de suite.</p>
                 <button
                   type="button"
                   disabled={enCoursPaiement}
-                  onClick={() => payer('on-site')}
-                  className="lien-secondaire disabled:opacity-50"
+                  onClick={() => payer('online')}
+                  className="bouton-principal self-start disabled:opacity-50"
                 >
-                  Payer sur place
+                  Payer en ligne
                 </button>
+              </div>
+              {titre.acceptsOnSitePayment && (
+                <div className="flex flex-col gap-4 bg-nuit p-6">
+                  <p className="text-sm text-sauge">Tu règles au terrain ; le gérant confirme l’encaissement.</p>
+                  <button
+                    type="button"
+                    disabled={enCoursPaiement}
+                    onClick={() => payer('on-site')}
+                    className="bouton-contour self-start disabled:opacity-50"
+                  >
+                    Payer sur place
+                  </button>
+                </div>
               )}
             </div>
           )}
@@ -256,10 +324,10 @@ export default function Reservation() {
             )}
             {paiement.type === 'erreur' && <Alerte>{paiement.message}</Alerte>}
           </div>
-          <p className="mt-6 flex flex-wrap gap-6">
+          <p className="mt-8 flex flex-wrap gap-8">
             {/* SCRUM-154 : la page du match (amis, places ouvertes, demandes, annulation) */}
             <Link to={`/matchs/${matchId}`} className="lien-secondaire">
-              Voir mon match
+              Voir mon match →
             </Link>
             {paiement.type === 'ok' && (
               <Link to="/terrains" className="lien-secondaire">

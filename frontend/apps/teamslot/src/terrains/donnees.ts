@@ -4,7 +4,7 @@ import { api } from '../api'
 type Venue = VenueComponents['schemas']['Venue']
 export type Montant = VenueComponents['schemas']['Money']
 export type Creneau = VenueComponents['schemas']['Slot']
-export type Equipement = { id: string; name: string }
+export type Equipement = { id: string; name: string; supplement: Montant }
 export type Terrain = {
   id: string
   name: string
@@ -24,7 +24,7 @@ const versTerrain = (v: Venue): Terrain => ({
   name: v.name,
   prixHeure: v.pricePerHour,
   acceptsOnSitePayment: v.acceptsOnSitePayment,
-  equipment: (v.equipment ?? []).map((e) => ({ id: e.id, name: e.name })),
+  equipment: (v.equipment ?? []).map((e) => ({ id: e.id, name: e.name, supplement: e.extraPrice })),
   annulationGratuiteHeures: v.cancellationPolicy?.freeCancellationHours,
 })
 

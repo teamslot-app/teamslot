@@ -35,3 +35,21 @@ export function formatJour(iso: string): string {
 export function dateDuJour(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: FUSEAU })
 }
+
+/** Montant sans la devise, pour l'afficher en grand : 12000 -> « 120 », 12050 -> « 120,50 ». */
+export function formatChiffre({ amount }: Montant): string {
+  return new Intl.NumberFormat('fr-MA', { minimumFractionDigits: amount % 100 === 0 ? 0 : 2 }).format(amount / 100)
+}
+
+/** Les n jours à partir d'une date AAAA-MM-JJ (calcul en UTC : pas d'effet du fuseau ni de l'heure d'été). */
+export function joursSuivants(depuis: string, n: number): { date: string; jour: string; numero: string }[] {
+  const [a, m, j] = depuis.split('-').map(Number)
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(a, m - 1, j + i))
+    return {
+      date: d.toISOString().slice(0, 10),
+      jour: new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: 'UTC' }).format(d),
+      numero: String(d.getUTCDate()),
+    }
+  })
+}

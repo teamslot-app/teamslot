@@ -79,6 +79,11 @@
     @apply size-[18px] fill-none stroke-current;
   }
 
+  /* Action secondaire à côté d'une action principale (même taille, contour citron, se remplit au survol). */
+  .bouton-contour {
+    @apply inline-flex min-h-14 items-center justify-center rounded-[13px] border-2 border-citron px-6 font-semibold text-citron transition-colors select-none hover:bg-citron hover:text-encre;
+  }
+
   /* Lien secondaire : un trait citron se trace sous le texte au survol. */
   .lien-secondaire {
     @apply inline-flex min-h-11 items-center font-semibold text-papier;
@@ -91,6 +96,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .bouton-principal,
+    .bouton-contour,
     .lien-secondaire {
       transition: none;
       --aimant-x: 0px;
