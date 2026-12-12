@@ -25,4 +25,9 @@ public class StockageIndisponible implements StockageFichiers {
   public LienTemporaire lienTelechargement(Espace espace, String cle, Duration duree) {
     throw new StockageIndisponibleException();
   }
+
+  @Override
+  public LienTemporaire lienAffichage(Espace espace, String cle, String contentType, Duration duree) {
+    throw new StockageIndisponibleException();
+  }
 }

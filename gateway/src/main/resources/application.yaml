@@ -37,6 +37,13 @@ spring:
               predicates:
                 - Path=/api/v1/venue-applications/me,/api/v1/venue-applications/me/**
 
+            # venue-service : l'administrateur juge les dossiers (SCRUM-137). Le rôle ADMIN est vérifié
+            # par venue-service à partir du JWT ; la passerelle ne fait que vérifier le jeton.
+            - id: admin-venue-applications
+              uri: ${VENUE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/admin/venue-applications,/api/v1/admin/venue-applications/**
+
             # match-service : matchs, participants, répartition
             - id: match
               uri: ${MATCH_URL:http://localhost:8082}

@@ -303,7 +303,8 @@ public class DossierTerrainService {
     }
   }
 
-  private DossierTerrainView vue(DossierTerrainEntity d) {
+  /** Aussi utilisée par AdministrationDossiersService (SCRUM-137) : une seule façon de présenter un dossier. */
+  DossierTerrainView vue(DossierTerrainEntity d) {
     List<DossierTerrainView.Photo> listePhotos =
         photos.findByApplicationIdOrderByPosition(d.getId()).stream()
             .map(DossierTerrainService::vuePhoto)
