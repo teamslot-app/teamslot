@@ -475,34 +475,48 @@ export default function FormulaireDossier({ dossier, onDossier, onRelire }: Prop
 
 const libellePatente = (type: string) => (type === 'application/pdf' ? 'PDF' : type === 'image/png' ? 'PNG' : 'JPEG')
 
+/**
+ * Récapitulatif avant l'envoi. Un champ obligatoire vide est signalé « Manquant » (en rouge, avec le mot : jamais la
+ * couleur seule) ; un champ facultatif vide (la description) est simplement « Non renseignée ».
+ * Obligatoires (comme le serveur) : nom, prix, adresse, position, au moins une photo, patente.
+ */
 export function Recapitulatif({ dossier }: { dossier: Dossier | null }) {
-  const lignes: [string, ReactNode][] = [
-    ['Nom', dossier?.name],
-    ['Description', dossier?.description],
-    ['Prix d’une heure', dossier?.pricePerHour ? `${enDirhams(dossier.pricePerHour.amount)} MAD` : undefined],
-    ['Paiement sur place', dossier?.acceptsOnSitePayment ? 'Accepté' : 'Non'],
+  const photos = dossier?.photos.length ?? 0
+  const lignes: [string, ReactNode, 'obligatoire' | 'facultatif'][] = [
+    ['Nom', dossier?.name, 'obligatoire'],
+    ['Description', dossier?.description, 'facultatif'],
+    ['Prix d’une heure', dossier?.pricePerHour ? `${enDirhams(dossier.pricePerHour.amount)} MAD` : undefined, 'obligatoire'],
+    ['Paiement sur place', dossier?.acceptsOnSitePayment ? 'Accepté' : 'Non', 'obligatoire'],
     [
       'Équipements',
       dossier?.equipment?.length
         ? dossier.equipment.map((e) => `${e.name} (+${enDirhams(e.extraPrice.amount)} MAD)`).join(', ')
         : 'Aucun',
+      'facultatif',
     ],
-    ['Adresse', dossier?.address],
+    ['Adresse', dossier?.address, 'obligatoire'],
     [
       'Position',
       dossier?.latitude !== undefined && dossier?.longitude !== undefined
         ? `${dossier.latitude}, ${dossier.longitude}`
         : undefined,
+      'obligatoire',
     ],
-    ['Photos', `${dossier?.photos.length ?? 0} / ${PHOTOS_MAX}`],
-    ['Patente', dossier?.patente ? 'Déposée' : undefined],
+    ['Photos', photos > 0 ? `${photos} / ${PHOTOS_MAX}` : undefined, 'obligatoire'],
+    ['Patente', dossier?.patente ? 'Déposée' : undefined, 'obligatoire'],
   ]
   return (
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[12rem_1fr]">
-      {lignes.map(([terme, valeur]) => (
+      {lignes.map(([terme, valeur, nature]) => (
         <div key={terme} className="contents">
           <dt className="font-semibold text-creme">{terme}</dt>
-          <dd className={valeur ? 'text-sauge' : 'text-alerte'}>{valeur || 'Manquant'}</dd>
+          {valeur ? (
+            <dd className="text-sauge">{valeur}</dd>
+          ) : nature === 'facultatif' ? (
+            <dd className="text-sauge">Non renseignée (facultatif)</dd>
+          ) : (
+            <dd className="text-alerte">Manquant</dd>
+          )}
         </div>
       ))}
     </dl>
