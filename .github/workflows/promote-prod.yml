@@ -74,9 +74,9 @@ jobs:
         run: |
           set -euo pipefail
           while IFS=$'\t' read -r nom _ digest; do
-            # Le front a son propre workflow ; les services Java passent par java-service.yml.
+            # Les fronts passent par frontend-app.yml ; les services Java par java-service.yml.
+            # SCRUM-154 : l'ancien front web (web.yml) est retiré.
             case "$nom" in
-              */web) FLUX=web.yml ;;
               # SCRUM-148 : plateforme joueur, signée par le workflow réutilisable des fronts
               */teamslot) FLUX=frontend-app.yml ;;
               # SCRUM-142 : plateforme propriétaire, même workflow réutilisable

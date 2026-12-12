@@ -2,12 +2,11 @@
 
 Front repris de zéro, thème **« Terrain de nuit »** (maquette Figma) : fond vert nuit, action en citron vert,
 titres couleur papier. L'accueil suit la maquette ; le seul élément 3D est une sphère de particules
-(écrite pour TeamSlot), qui suit le défilement de la page. Il est construit **à côté** de `apps/web`, qui reste
-le front déployé en staging tant que celui-ci n'a pas toutes les pages. Ensuite, on bascule l'image `web`
-sur ce dossier et on supprime `apps/web`.
+(écrite pour TeamSlot), qui suit le défilement de la page. Il a été construit à côté de l'ancien front `apps/web`,
+puis l'a remplacé (SCRUM-154) : il sert l'adresse du staging (Ingress `/`) et `apps/web` est supprimé.
 
 Stack inchangée : React + TypeScript + Vite, React Router, client d'API généré `@teamslot/shared`
-(alias, comme dans `apps/web`). En plus : **Tailwind CSS 4** (jetons du thème dans `src/index.css`), les
+(alias). En plus : **Tailwind CSS 4** (jetons du thème dans `src/index.css`), les
 polices **Manrope** (titres) et **DM Sans** (texte), auto-hébergées (`@fontsource-variable/…`, licence OFL ;
 les mots en italique passent en Georgia, police système), et
 **three.js + React Three Fiber** pour la sphère (chargés seulement sur l'accueil) : rien n'est chargé depuis un autre site, ce
@@ -18,7 +17,7 @@ qu'exige la CSP de production (`default-src 'self'`).
 ```bash
 cd frontend/apps/teamslot
 npm ci
-npm run dev        # http://localhost:5174 (apps/web garde le 5173)
+npm run dev        # http://localhost:5174
 npm test
 npm run lint
 npm run build
