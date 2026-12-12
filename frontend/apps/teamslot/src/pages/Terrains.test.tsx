@@ -70,6 +70,27 @@ describe('terrains', () => {
     expect(urls.some((u) => u.includes('/api/v1/venues?size=50'))).toBe(true)
   })
 
+  it('tableau des terrains : numéro, chiffres clés, équipements, paiement sur place et annulation visibles', async () => {
+    const page = {
+      ...PAGE,
+      content: [{ ...terrain('t1', 'Terrain A'), cancellationPolicy: { freeCancellationHours: 24 } }, terrain('t2', 'Terrain B', false)],
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(page))
+    rendre('/terrains')
+
+    const premier = await screen.findByRole('link', { name: /Terrain A/ })
+    expect(premier.textContent).toMatch(/^01/)
+    expect(premier.textContent).toMatch(/Paiement sur place/)
+    expect(premier.textContent).toMatch(/Annulation gratuite jusqu’à 24 h avant/)
+    expect(premier.textContent).toMatch(/Chasubles/)
+    const second = screen.getByRole('link', { name: /Terrain B/ })
+    expect(second.textContent).not.toMatch(/Paiement sur place/)
+    expect(second.textContent).not.toMatch(/Annulation gratuite/)
+    // chiffres clés : 2 terrains, prix le plus bas, 1 avec paiement sur place
+    expect(screen.getByText('à partir de, par heure').previousElementSibling?.textContent).toBe('150 MAD')
+    expect(screen.getByText('avec paiement sur place').previousElementSibling?.textContent).toBe('1')
+  })
+
   it('erreur réseau : message clair et bouton « Réessayer » qui relance la demande', async () => {
     let appels = 0
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
