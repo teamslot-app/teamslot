@@ -76,4 +76,4 @@
 - **Dossier de terrain sur le staging** : l'envoi de photos et de patentes répond 503 tant que MinIO n'est pas déployé (SCRUM-145). L'image `minio/minio` n'existe plus sur Docker Hub (septembre 2026) : les tests utilisent `cgr.dev/chainguard/minio` épinglée par empreinte.
 - **Paiement** : simulé (pas de vrai prestataire de paiement).
 - **Correctif provisoire** : `apk upgrade` de busybox et openssl dans les 7 Dockerfiles Java (#264), à retirer avec une nouvelle empreinte de `eclipse-temurin:21-jre-alpine`.
-- **Test local** : `PageMatch.test.tsx` (apps/web) échoue sur un poste en UTC+1 (fuseau horaire), vert en CI ; `apps/web` sera retiré (SCRUM-154).
+- **Test local** : `PageMatch.test.tsx` (apps/web) échoue sur un poste en UTC+1 (fuseau horaire), vert en CI ; `apps/web` a été retiré depuis (SCRUM-154).
