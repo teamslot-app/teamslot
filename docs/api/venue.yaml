@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: venue-service
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Terrains, créneaux d'1 h, prix, équipement et réservation de créneaux.
     Contrat issu de la conception (sections 4, 6.3 et 7.2).
@@ -22,6 +22,11 @@ tags:
       Le propriétaire est toujours lu dans le JWT (sub), jamais dans l'URL : toutes les routes sont en /me.
       États : BROUILLON -> EN_ATTENTE -> VALIDE ou REFUSE (un dossier REFUSE peut être corrigé puis renvoyé).
       Le terrain (ligne venue) n'est créé qu'à la validation par un administrateur (SCRUM-137).
+  - name: admin-venue-applications
+    description: |
+      Validation des dossiers de terrain par un administrateur (SCRUM-137).
+      Réservé au rôle ADMIN, lu dans le JWT vérifié, jamais dans la requête : tout autre rôle reçoit 403, sans jeton 401.
+      Le droit est vérifié avant toute lecture des données.
   - name: internal
     description: Appels entre services, non exposés par la passerelle
 security:
@@ -150,7 +155,7 @@ paths:
         Le jour demandé est une journée locale Africa/Casablanca, convertie en intervalle UTC.
       operationId: listVenueReservations
       parameters:
-        - { name: date, in: query, required: true, description: Jour demandé (ISO 8601, AAAA-MM-JJ), schema: { type: string, format: date } }
+        - { name: date, in: query, required: true, description: 'Jour demandé (ISO 8601, AAAA-MM-JJ)', schema: { type: string, format: date } }
       responses:
         '200':
           description: Réservations actives du jour, triées par heure de début
@@ -302,6 +307,106 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/VenueApplication' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/admin/venue-applications:
+    get:
+      tags: [admin-venue-applications]
+      summary: Dossiers de terrain à juger (administrateur)
+      description: |
+        Les dossiers envoyés, du plus ancien au plus récent (premier envoyé, premier jugé).
+        Les brouillons ne sont jamais visibles : un dossier n'appartient qu'à son propriétaire tant qu'il ne l'a pas envoyé.
+        La réponse ne contient aucune donnée personnelle du propriétaire (ni nom, ni e-mail, ni téléphone) : seulement son identifiant.
+      operationId: listVenueApplicationsForAdmin
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: État des dossiers à lister (EN_ATTENTE par défaut). BROUILLON est refusé (400).
+          schema: { type: string, enum: [EN_ATTENTE, VALIDE, REFUSE], default: EN_ATTENTE }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: Page de dossiers
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminVenueApplicationPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/admin/venue-applications/{id}:
+    parameters:
+      - { name: id, in: path, required: true, description: Identifiant du dossier, schema: { type: string, format: uuid } }
+    get:
+      tags: [admin-venue-applications]
+      summary: Ouvrir un dossier envoyé (administrateur)
+      description: |
+        Le dossier complet, avec des liens présignés de quelques minutes pour voir les photos et
+        télécharger la patente (Content-Disposition attachment). Les liens ne sont jamais écrits dans les logs.
+        Chaque consultation est journalisée (administrateur, dossier, date), sans les liens.
+        404 si le dossier n'existe pas ou n'a jamais été envoyé (un brouillon reste privé, même réponse qu'un dossier inexistant).
+      operationId: getVenueApplicationForAdmin
+      responses:
+        '200':
+          description: Le dossier et ses liens temporaires
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminVenueApplication' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/admin/venue-applications/{id}/approve:
+    parameters:
+      - { name: id, in: path, required: true, description: Identifiant du dossier, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin-venue-applications]
+      summary: Valider un dossier (administrateur)
+      description: |
+        EN_ATTENTE -> VALIDE. Dans la même transaction : crée le terrain (venueId), écrit venue.created et
+        venue.application_approved (outbox). identity-service donne alors au propriétaire le rôle VENUE_MANAGER.
+        409 (type application-not-pending) si le dossier n'est pas EN_ATTENTE, par exemple déjà validé :
+        un second clic ne crée jamais un second terrain.
+        403 si l'administrateur est le propriétaire du dossier : personne ne valide son propre dossier.
+        Chaque décision est journalisée (administrateur, dossier, décision, date).
+      operationId: approveVenueApplication
+      responses:
+        '200':
+          description: Dossier validé, terrain publié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueApplication' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/admin/venue-applications/{id}/reject:
+    parameters:
+      - { name: id, in: path, required: true, description: Identifiant du dossier, schema: { type: string, format: uuid } }
+    post:
+      tags: [admin-venue-applications]
+      summary: Refuser un dossier avec un motif (administrateur)
+      description: |
+        EN_ATTENTE -> REFUSE, avec un motif que le propriétaire lit dans son dossier (refusalReason) pour le corriger
+        et le renvoyer. Écrit venue.application_rejected (outbox), sans le motif.
+        Le motif est du texte brut : affiché échappé, jamais interprété comme du HTML.
+        400 si le motif manque ou ne respecte pas les longueurs. 409 (type application-not-pending) si le dossier
+        n'est pas EN_ATTENTE. 403 si l'administrateur est le propriétaire du dossier.
+      operationId: rejectVenueApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VenueApplicationRejection' }
+      responses:
+        '200':
+          description: Dossier refusé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VenueApplication' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
   /api/v1/slot-reservations:
@@ -582,8 +687,59 @@ components:
           maxItems: 6
           items: { $ref: '#/components/schemas/VenueApplicationPhoto' }
         patente: { $ref: '#/components/schemas/PatenteInfo' }
-        refusalReason: { type: string, description: Motif du refus, présent seulement si status vaut REFUSE }
-        venueId: { type: string, format: uuid, description: Terrain créé, présent seulement si status vaut VALIDE }
+        refusalReason: { type: string, description: 'Motif du refus, présent seulement si status vaut REFUSE' }
+        venueId: { type: string, format: uuid, description: 'Terrain créé, présent seulement si status vaut VALIDE' }
         submittedAt: { type: string, format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    AdminVenueApplicationSummary:
+      type: object
+      description: Un dossier dans la liste de l'administrateur. Aucune donnée personnelle du propriétaire, seulement son identifiant.
+      required: [id, ownerId, status, name, address, submittedAt]
+      properties:
+        id: { type: string, format: uuid }
+        ownerId: { type: string, format: uuid, description: Compte du propriétaire (sub de son JWT). Le seul lien vers la personne. }
+        status: { $ref: '#/components/schemas/VenueApplicationStatus' }
+        name: { type: string, example: Terrain Hay Hassani }
+        address: { type: string }
+        submittedAt: { type: string, format: date-time, description: 'Date du dernier envoi (UTC). Sert au tri, du plus ancien au plus récent.' }
+    AdminVenueApplicationPage:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/AdminVenueApplicationSummary' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+    AdminVenueApplication:
+      type: object
+      description: Le dossier vu par l'administrateur. Aucune donnée personnelle du propriétaire, seulement son identifiant.
+      required: [ownerId, application, photoLinks]
+      properties:
+        ownerId: { type: string, format: uuid, description: Compte du propriétaire (sub de son JWT) }
+        application: { $ref: '#/components/schemas/VenueApplication' }
+        photoLinks:
+          type: array
+          maxItems: 6
+          description: Un lien présigné par photo, dans l'ordre d'affichage
+          items: { $ref: '#/components/schemas/AdminPhotoLink' }
+        patenteLink: { $ref: '#/components/schemas/PresignedLink' }
+    AdminPhotoLink:
+      type: object
+      required: [photoId, url, expiresAt]
+      properties:
+        photoId: { type: string, format: uuid }
+        url: { type: string, format: uri, description: Lien présigné en lecture seule }
+        expiresAt: { type: string, format: date-time }
+    VenueApplicationRejection:
+      type: object
+      required: [motif]
+      properties:
+        motif:
+          type: string
+          minLength: 10
+          maxLength: 500
+          description: 'Ce qu''il faut corriger, lu par le propriétaire. Texte brut, sans donnée personnelle.'
+          example: La patente est illisible, merci de déposer un scan net.
