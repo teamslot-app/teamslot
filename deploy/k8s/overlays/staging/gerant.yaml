@@ -1,0 +1,93 @@
+# SCRUM-142 : plateforme propriétaire (frontend/apps/gerant), sur le même modèle que teamslot (SCRUM-148).
+# Pas d'Ingress pendant le gel (décision d'équipe du 10/12) : test par port-forward :
+#   kubectl port-forward -n staging svc/gerant 5181:80   puis http://localhost:5181
+# Seulement dans l'overlay de staging : la prod ne change pas.
+# L'image (tag@empreinte signée, CI gerant.yml) est écrite par le robot dans kustomization.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gerant
+  labels:
+    app: gerant
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gerant
+  template:
+    metadata:
+      labels:
+        app: gerant
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        # Sans fsGroup, nginx ne peut pas écrire sa configuration dans les volumes emptyDir (voir web, SCRUM-114)
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gerant
+          image: ghcr.io/teamslot-app/gerant
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # /api/ est renvoyé par nginx vers la passerelle (Service sur le port 80)
+            - name: API_UPSTREAM
+              value: "http://gateway"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /var/cache/nginx
+            - name: conf
+              mountPath: /etc/nginx/conf.d
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 3
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}
+        - name: conf
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gerant
+  labels:
+    app: gerant
+spec:
+  selector:
+    app: gerant
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

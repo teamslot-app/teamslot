@@ -10,6 +10,7 @@ resources:
 - ingress-api.yaml
 - ingress-web.yaml
 - teamslot.yaml
+- gerant.yaml
 - sealed-secrets/postgres-admin.yaml
 - sealed-secrets/service-template-db.yaml
 - sealed-secrets/identity-jwt.yaml
