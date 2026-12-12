@@ -1,0 +1,47 @@
+# ADR-018 — Staging sur Azure (AKS) avec les crédits Azure for Students
+
+Statut : proposé (Sprint 4, SCRUM-155)
+Remplace : ADR-005 (AWS Always Free en fin de projet)
+
+## Contexte
+Le staging tourne sur un cluster k3d hébergé par le PC d'une étudiante (ADR-003) : quand le PC est éteint ou redémarre, personne ne peut vérifier un ticket. Le budget du projet est nul. L'abonnement Azure for Students d'Aya offre 100 $ de crédits pendant 12 mois, sans carte bancaire ; une fois épuisé, l'abonnement est désactivé. La soutenance approche (gel du code le 11/12/2026).
+
+## Décision
+La cible cloud du projet est **Azure**, et non plus AWS (ADR-005).
+
+| Sujet | Choix |
+|---|---|
+| Cluster | AKS niveau Free, un seul nœud de 2 vCPU / 8 Go (`aks-teamslot-staging`, groupe `rg-teamslot-staging`, région `spaincentral`) |
+| Infrastructure | Terraform dans `infra/azure`, appliqué par la CI avec OIDC (aucun secret Azure dans GitHub) ; `apply` soumis à l'approbation de l'environnement `azure-staging` |
+| Secrets | Sealed Secrets conservé (la clé de scellement sauvegardée doit être restaurée avant d'installer le contrôleur) |
+| Stockage de fichiers | Garage (compatible S3) dans le cluster, à la place de MinIO |
+| Images | GHCR, signées avec cosign |
+| Coût | arrêt du cluster la nuit |
+
+### Périmètre réellement atteint au gel du code
+- Le pipeline Terraform (SCRUM-43) est en place : plan sur PR, apply sur `main` après approbation. Au 11/12, il ne lit que le groupe de ressources et enregistre sa sortie dans l'état : **aucune ressource AKS n'est encore créée** (SCRUM-151 et SCRUM-45 non réalisés).
+- Décision du PO du 10/12 : **k3d reste le staging officiel de la démo**. AKS est une cible documentée, qu'on ne bascule que si le smoke-test, l'E2E et ZAP y passent sans raccourci de sécurité.
+
+### Stockage de fichiers : Garage au lieu de MinIO
+Le guide du sprint prévoyait MinIO. Les images communautaires de MinIO ne sont plus publiées et son dépôt est archivé (d'après une recherche web, non vérifiée par l'équipe). Garage parle la même API S3 : le code de venue-service ne change pas. Image : `dxflrs/garage:v2.6.0` épinglée par empreinte.
+- Seul venue-service entre sur le port S3 (NetworkPolicy) ; aucun Ingress ; accès anonyme refusé.
+- La patente n'est jamais servie publiquement : lien présigné de courte durée, réservé à son auteur et à un administrateur.
+
+### Chiffrement au repos
+Garage ne chiffre pas lui-même les objets (cela demanderait un composant supplémentaire, trop lourd pour ce sprint). Le chiffrement au repos repose sur le disque : sur AKS, les disques Azure sont chiffrés par la plateforme (clés gérées par Azure). **Sur k3d, le disque du PC n'est pas chiffré par le projet** : limite assumée.
+
+## Conséquences
++ Une fois AKS créé, le staging n'est plus lié à l'allumage d'un PC.
++ L'infrastructure est décrite en code, relue en PR, et la CI n'a aucun secret Azure (OIDC).
++ Les manifestes `deploy/k8s`, Argo CD, les NetworkPolicies et Pod Security ne changent pas.
+- Les crédits sont personnels (ceux d'Aya) : s'ils sont épuisés, l'abonnement est désactivé.
+- Un seul nœud : pas de haute disponibilité.
+- AKS n'a pas été testé de bout en bout : le cluster k3d reste en service.
+- L'accès à l'API Kubernetes d'AKS sans liste d'adresses autorisées reste protégé seulement par Entra ID et MFA ; le choix est à confirmer à la création du cluster.
+
+## Alternatives écartées
+- **AWS EC2 + k3s (ADR-005)** : crédits de 6 mois seulement, pas de Kubernetes géré gratuit.
+- **EKS** : plan de contrôle payant.
+- **Azure Blob** : pas d'API S3, un second adaptateur à écrire.
+- **Azure Key Vault** : migration de tous les secrets en 8 jours, trop risquée.
+- **Rester sur k3d seul** : garde la dépendance au PC d'une étudiante.
