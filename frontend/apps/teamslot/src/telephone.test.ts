@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { versInternational } from './telephone'
+import { masquerTelephone, versInternational } from './telephone'
 
 describe('numéro de téléphone', () => {
   it.each([
@@ -11,5 +11,14 @@ describe('numéro de téléphone', () => {
     ['+33612345678', '+33612345678'],
   ])('%s → %s', (saisie, attendu) => {
     expect(versInternational(saisie)).toBe(attendu)
+  })
+})
+
+describe('numéro masqué', () => {
+  it('garde l’indicatif et les 2 derniers chiffres', () => {
+    expect(masquerTelephone('+212645488442')).toBe('+212 ••••••• 42')
+  })
+  it('un numéro trop court est entièrement masqué', () => {
+    expect(masquerTelephone('+2126')).toBe('•••••')
   })
 })

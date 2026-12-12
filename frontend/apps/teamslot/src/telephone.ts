@@ -9,3 +9,12 @@ export function versInternational(saisie: string): string {
   if (/^00\d+$/.test(brut)) return `+${brut.slice(2)}`
   return brut
 }
+
+/**
+ * Numéro masqué pour l'affichage (partage d'écran, démo) : les 4 premiers caractères (indicatif) et les 2 derniers
+ * chiffres restent, le reste devient « • ».  +212645488442 → +212 ••••••• 42
+ */
+export function masquerTelephone(numero: string): string {
+  if (numero.length <= 6) return '•'.repeat(numero.length)
+  return `${numero.slice(0, 4)} ${'•'.repeat(numero.length - 6)} ${numero.slice(-2)}`
+}

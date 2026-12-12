@@ -148,6 +148,10 @@ describe('Mon profil', () => {
     rendre('/profil')
 
     const champ = await screen.findByLabelText('Surnom')
+    // numéro masqué par défaut (partage d'écran), affiché à la demande
+    expect(screen.queryByText('+212600000123')).toBeNull()
+    expect(screen.getByText('+212 ••••••• 23')).toBeTruthy()
+    await u.click(screen.getByRole('button', { name: 'Afficher le numéro' }))
     expect(screen.getByText('+212600000123')).toBeTruthy()
     await u.clear(champ)
     await u.type(champ, 'Yassir10')
@@ -304,5 +308,24 @@ describe('Page d’un match', () => {
     await u.type(screen.getByLabelText('Places à ouvrir'), '1')
     await u.click(screen.getByRole('button', { name: 'Ouvrir des places' }))
     expect(await screen.findByText('Seul l’organisateur peut ouvrir des places.')).toBeTruthy()
+  })
+})
+
+describe('menu sur téléphone', () => {
+  it('le bouton « Menu » ouvre et ferme la navigation, et annonce son état', async () => {
+    serveur({ 'GET /api/v1/matches': () => json([]) })
+    const u = userEvent.setup()
+    rendre('/mes-matchs')
+    const menu = await screen.findByRole('button', { name: 'Menu' })
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
+    expect(menu.getAttribute('aria-expanded')).toBe('false')
+    expect(menu.getAttribute('aria-controls')).toBe(nav.id)
+    expect(nav.className).toMatch(/(^|\s)hidden(\s|$)/)
+    await u.click(menu)
+    expect(menu.getAttribute('aria-expanded')).toBe('true')
+    expect(nav.className).not.toMatch(/(^|\s)hidden(\s|$)/)
+    // choisir une page referme le menu
+    await u.click(within(nav).getByRole('link', { name: 'Profil' }))
+    expect(menu.getAttribute('aria-expanded')).toBe('false')
   })
 })

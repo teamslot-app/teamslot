@@ -87,7 +87,7 @@ export default function Terrains() {
             <li key={terrain.id}>
               <Link
                 to={`/terrains/${terrain.id}`}
-                className="group relative grid grid-cols-[auto_1fr] items-start gap-x-5 gap-y-4 py-8 transition-colors duration-200 hover:bg-nuit-claire sm:grid-cols-[5rem_1fr_auto] sm:gap-x-8 sm:px-4"
+                className="group relative grid grid-cols-[auto_1fr] items-start gap-x-5 gap-y-4 py-8 transition-colors duration-200 hover:bg-nuit-claire px-3 sm:grid-cols-[5rem_1fr_auto] sm:gap-x-8 sm:px-4"
               >
                 <span
                   aria-hidden="true"

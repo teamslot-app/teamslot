@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { lireNotifications } from '../matchs/notifications'
@@ -16,6 +16,9 @@ export default function Layout() {
   const { seDeconnecter } = useAuth()
   const { pathname } = useLocation()
   const [nonLues, setNonLues] = useState(0)
+  // Sur téléphone, la navigation se replie derrière un bouton « Menu » (sur ordinateur, elle est toujours affichée).
+  const [menuOuvert, setMenuOuvert] = useState(false)
+  const idMenu = useId()
 
   useEffect(() => {
     let annule = false
@@ -31,21 +34,9 @@ export default function Layout() {
     <div className="relative isolate min-h-svh">
       <FondVivant />
       <header className="border-b border-sauge/15 bg-nuit/70">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-5 py-3 sm:px-8">
           <Logo />
-          <nav aria-label="Navigation principale" className="flex flex-wrap items-center gap-x-6 gap-y-1">
-            <NavLink to="/terrains" className={lien}>
-              Terrains
-            </NavLink>
-            <NavLink to="/matchs-ouverts" className={lien}>
-              Matchs ouverts
-            </NavLink>
-            <NavLink to="/mes-matchs" className={lien}>
-              Mes matchs
-            </NavLink>
-            <NavLink to="/profil" className={lien}>
-              Profil
-            </NavLink>
+          <div className="order-2 ml-auto flex items-center gap-4 lg:order-3 lg:ml-0">
             <NavLink
               to="/notifications"
               className={lien}
@@ -60,6 +51,43 @@ export default function Layout() {
                   {nonLues > 9 ? '9+' : nonLues}
                 </span>
               )}
+            </NavLink>
+            <button
+              type="button"
+              aria-expanded={menuOuvert}
+              aria-controls={idMenu}
+              onClick={() => setMenuOuvert((o) => !o)}
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-papier lg:hidden"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 fill-none stroke-current" strokeWidth="2">
+                {menuOuvert ? (
+                  <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
+                ) : (
+                  <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+                )}
+              </svg>
+              Menu
+            </button>
+          </div>
+          <nav
+            id={idMenu}
+            aria-label="Navigation principale"
+            onClick={() => setMenuOuvert(false)}
+            className={`order-3 w-full flex-col border-t border-sauge/15 py-2 lg:order-2 lg:ml-auto lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-x-6 lg:border-0 lg:py-0 ${
+              menuOuvert ? 'flex' : 'hidden'
+            }`}
+          >
+            <NavLink to="/terrains" className={lien}>
+              Terrains
+            </NavLink>
+            <NavLink to="/matchs-ouverts" className={lien}>
+              Matchs ouverts
+            </NavLink>
+            <NavLink to="/mes-matchs" className={lien}>
+              Mes matchs
+            </NavLink>
+            <NavLink to="/profil" className={lien}>
+              Profil
             </NavLink>
             <button
               type="button"

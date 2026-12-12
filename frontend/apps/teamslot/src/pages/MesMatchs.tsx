@@ -102,7 +102,7 @@ export default function MesMatchs() {
               <li key={m.id}>
                 <Link
                   to={`/matchs/${m.id}`}
-                  className={`group relative grid grid-cols-[4.5rem_1fr] items-center gap-x-5 gap-y-2 py-6 transition-colors duration-200 hover:bg-nuit-claire sm:grid-cols-[5rem_1fr_auto] sm:gap-x-8 sm:px-4 ${annule ? 'opacity-60' : ''}`}
+                  className={`group relative grid grid-cols-[4.5rem_1fr] items-center gap-x-5 gap-y-2 py-6 transition-colors duration-200 hover:bg-nuit-claire px-3 sm:grid-cols-[5rem_1fr_auto] sm:gap-x-8 sm:px-4 ${annule ? 'opacity-60' : ''}`}
                 >
                   <span
                     aria-hidden="true"
