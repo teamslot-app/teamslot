@@ -53,10 +53,10 @@ images:
   name: ghcr.io/teamslot-app/service-template
   newName: ghcr.io/teamslot-app/service-template
   newTag: aed9c4fbe00f578f810a404bc961b13f82e4bdc6
-- digest: sha256:2cb59a2c0d2191a171b8b45c0bf6f161184d0784035dad233324eabc027f873f
+- digest: sha256:3411067a50c7915f2e7f5b970d53d5b63cf79432166589e11f9b1382fa461477
   name: ghcr.io/teamslot-app/teamslot
   newName: ghcr.io/teamslot-app/teamslot
-  newTag: 486f91c0619b9cd8a6d026db1dcc22883761e84b
+  newTag: cd9ed1888f280f0b69a7e42e76010c636f733238
 - digest: sha256:01f798ea94a0284f3685d9ce86ed02e277c730bc881154701744a176d18428d1
   name: ghcr.io/teamslot-app/venue-service
   newName: ghcr.io/teamslot-app/venue-service
