@@ -4,6 +4,7 @@ import { dossierApi, messageProbleme, type Dossier } from '../dossier/api'
 import FormulaireDossier, { Recapitulatif } from '../dossier/FormulaireDossier'
 import Alerte from '../ui/Alerte'
 import Info from '../ui/Info'
+import FondVivant from '../ui/FondVivant'
 import Logo from '../ui/Logo'
 
 type Chargement =
@@ -44,7 +45,8 @@ export default function InscrireMonTerrain() {
   const dossier = chargement.etat === 'pret' ? chargement.dossier : null
 
   return (
-    <div className="min-h-svh px-6 py-6 sm:px-12">
+    <div className="relative isolate min-h-svh px-6 py-6 sm:px-12">
+      <FondVivant />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Logo />
         <button type="button" onClick={seDeconnecter} className="lien-brassard">
@@ -52,7 +54,7 @@ export default function InscrireMonTerrain() {
         </button>
       </div>
       <main className="mx-auto max-w-3xl py-12">
-        <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-creme">Inscris ton terrain</h1>
+        <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-papier">Inscris ton terrain</h1>
 
         {chargement.etat === 'chargement' && <p className="mt-8 text-sauge">Chargement de ton dossier…</p>}
 
@@ -100,7 +102,7 @@ export default function InscrireMonTerrain() {
                 <Alerte>Ton dossier a été refusé.</Alerte>
                 {dossier.refusalReason && (
                   <p className="text-sauge">
-                    <span className="font-semibold text-creme">Motif : </span>
+                    <span className="font-semibold text-papier">Motif : </span>
                     {dossier.refusalReason}
                   </p>
                 )}

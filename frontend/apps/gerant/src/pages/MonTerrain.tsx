@@ -45,7 +45,7 @@ export default function MonTerrain() {
 function Ligne({ terme, children }: { terme: string; children?: string }) {
   return (
     <div className="contents">
-      <dt className="font-semibold text-creme">{terme}</dt>
+      <dt className="font-semibold text-papier">{terme}</dt>
       <dd className="text-sauge">{children || '—'}</dd>
     </div>
   )

@@ -15,7 +15,7 @@ export function Cadre({
   const terrain = useMonTerrain()
   return (
     <main className="mx-auto max-w-4xl px-5 py-12 sm:px-8">
-      <h1 className="text-4xl font-extrabold tracking-tight text-creme">{titre}</h1>
+      <h1 className="text-4xl font-extrabold tracking-tight text-papier">{titre}</h1>
       <div className="mt-8">
         {terrain.etat === 'chargement' && <p className="text-sauge">Chargement…</p>}
         {terrain.etat === 'erreur' && <Alerte>{terrain.message}</Alerte>}
@@ -36,7 +36,7 @@ export function ChoixJour({ jour, onChange }: { jour: string; onChange: (jour: s
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-creme">
+      <label htmlFor={id} className="text-sm font-semibold text-papier">
         Jour
       </label>
       <input

@@ -34,7 +34,18 @@ npm run lint
 npm run build
 ```
 
-`public/affiche.webp` : même photo que la plateforme joueur (voir `apps/teamslot/README.md` pour son origine).
+## Thème et ressources
+
+Depuis la refonte du 12/12, le gérant a **le même thème que la plateforme joueur** (« Terrain de nuit » : nuit et
+citron, Manrope et DM Sans) et le même ballon dans le logo ; le badge « Gérant » distingue les deux sites. Le fond
+animé (`src/ui/FondVivant.tsx`, projecteur qui suit le curseur) est une copie de celui du joueur.
+
+| Fichier | Origine | Licence |
+|---|---|---|
+| `public/connexion/terrains-nuit.webp` | même fichier que `apps/teamslot/public/connexion/terrains-nuit.webp` : photo d'Aya El Ouarzazi (membre de l'équipe), publiée sous CC0 ; WebP sans métadonnées | CC0 |
+
+L'ancienne `public/affiche.webp` est retirée : ce README la disait identique à la photo du joueur, ce qui était faux
+(fichier différent, origine non documentée), et le dépôt est public.
 
 ## Le dossier du terrain (SCRUM-146)
 

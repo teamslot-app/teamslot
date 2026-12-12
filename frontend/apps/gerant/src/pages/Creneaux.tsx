@@ -82,7 +82,7 @@ function PublierCreneaux({ venueId }: { venueId: string }) {
     <div className="flex flex-col gap-8">
       <ChoixJour jour={jour} onChange={changerJour} />
       <section aria-labelledby="titre-publies" className="flex flex-col gap-3">
-        <h2 id="titre-publies" className="text-xl font-bold text-creme">
+        <h2 id="titre-publies" className="text-xl font-bold text-papier">
           Déjà publiés le {jourLisible(jour)}
         </h2>
         {liste.etat === 'chargement' && <p className="text-sauge">Chargement…</p>}
@@ -102,7 +102,7 @@ function PublierCreneaux({ venueId }: { venueId: string }) {
       </section>
 
       <fieldset className="flex flex-col gap-3" disabled={liste.etat !== 'pret' || enCours}>
-        <legend className="text-xl font-bold text-creme">Ajouter des créneaux d’1 h</legend>
+        <legend className="text-xl font-bold text-papier">Ajouter des créneaux d’1 h</legend>
         <p className="text-sm text-sauge">Heures du Maroc. Les heures passées et déjà publiées ne sont pas proposées.</p>
         <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
           {HEURES.map((h) => {
@@ -114,8 +114,8 @@ function PublierCreneaux({ venueId }: { venueId: string }) {
                   indisponible
                     ? 'border-sauge/15 text-sauge/40'
                     : choisies.includes(h)
-                      ? 'border-creme bg-gazon-tonte font-semibold text-creme'
-                      : 'border-sauge/35 text-sauge hover:border-creme'
+                      ? 'border-papier bg-gazon-tonte font-semibold text-papier'
+                      : 'border-sauge/35 text-sauge hover:border-papier'
                 }`}
               >
                 <input
@@ -123,7 +123,7 @@ function PublierCreneaux({ venueId }: { venueId: string }) {
                   checked={choisies.includes(h)}
                   disabled={indisponible}
                   onChange={() => basculer(h)}
-                  className="size-4 accent-rouge"
+                  className="size-4 accent-citron"
                 />
                 {deuxChiffres(h)}:00
               </label>

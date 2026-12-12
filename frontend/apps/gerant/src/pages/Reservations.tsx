@@ -38,7 +38,7 @@ function ListeReservations({ venueId }: { venueId: string }) {
     <div className="flex flex-col gap-8">
       <ChoixJour jour={jour} onChange={changerJour} />
       <section aria-labelledby="titre-jour" className="flex flex-col gap-4">
-        <h2 id="titre-jour" className="text-xl font-bold text-creme">
+        <h2 id="titre-jour" className="text-xl font-bold text-papier">
           Le {jourLisible(jour)}
         </h2>
         {liste.etat === 'chargement' && <p className="text-sauge">Chargement…</p>}
@@ -87,7 +87,7 @@ function LigneReservation({ reservation }: { reservation: Reservation }) {
 
   return (
     <li className="flex flex-col gap-3 rounded-[3px] border border-sauge/25 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-lg font-semibold text-creme">{horaire}</span>
+      <span className="text-lg font-semibold text-papier">{horaire}</span>
       <div className="flex flex-col items-start gap-2 sm:items-end">
         {encaissement.etat === 'repos' && (
           <button
