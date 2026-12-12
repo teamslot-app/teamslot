@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
@@ -240,6 +240,29 @@ describe('paiement juste après la réservation', () => {
     const { u } = await reserver()
     await u.click(screen.getByRole('button', { name: 'Payer en ligne' }))
     expect((await screen.findByRole('status')).textContent).toMatch(/ton match est confirmé/)
+  })
+
+  it('« BUT ! » quand le match est réglé : décoratif, caché aux lecteurs d’écran, retiré à la fin de l’animation', async () => {
+    vi.stubGlobal('matchMedia', (requete: string) => ({ matches: false, media: requete }))
+    const { u } = await reserver()
+    expect(document.querySelector('[data-fete="but"]')).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Payer en ligne' }))
+    await screen.findByRole('status')
+    const fete = document.querySelector('[data-fete="but"]') as HTMLElement
+    expect(fete.getAttribute('aria-hidden')).toBe('true')
+    // ne bloque aucun clic ; se retire seule (fin d'animation, ou au plus tard après 2 s)
+    expect(fete.className).toMatch(/\bfete\b/)
+    await waitFor(() => expect(document.querySelector('[data-fete="but"]')).toBeNull(), { timeout: 3000 })
+    vi.unstubAllGlobals()
+  })
+
+  it('« réduire les animations » : pas de « BUT ! », seulement le message de confirmation', async () => {
+    vi.stubGlobal('matchMedia', (requete: string) => ({ matches: requete.includes('reduce'), media: requete }))
+    const { u } = await reserver()
+    await u.click(screen.getByRole('button', { name: 'Payer en ligne' }))
+    expect((await screen.findByRole('status')).textContent).toMatch(/ton match est confirmé/)
+    expect(document.querySelector('[data-fete="but"]')).toBeNull()
+    vi.unstubAllGlobals()
   })
 
   it('terrain qui refuse le paiement sur place : seule l’option en ligne existe', async () => {

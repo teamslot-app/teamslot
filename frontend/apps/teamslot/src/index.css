@@ -104,3 +104,82 @@
     }
   }
 }
+
+/*
+ * « BUT ! » (ui/FeteBut.tsx) : 1,6 s quand le match est réglé. Le cadre (.fete) porte l'animation la plus longue :
+ * sa fin retire la fête. Jamais affichée avec « réduire les animations » (décidé en JavaScript, et coupé ici aussi).
+ */
+.fete {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: fete-eclair 1.6s ease-out forwards;
+}
+.fete-ballon {
+  animation: fete-tir 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.fete-filet {
+  transform-origin: 50% 0;
+  animation: fete-filet 0.5s 0.6s ease-out both;
+}
+.fete-texte {
+  opacity: 0;
+  animation: fete-but 1.6s ease-out forwards;
+}
+@keyframes fete-eclair {
+  0% {
+    background: transparent;
+  }
+  45% {
+    background: color-mix(in oklab, var(--color-citron) 16%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+@keyframes fete-tir {
+  from {
+    transform: translate(-42vw, 45vh) rotate(0deg) scale(0.6);
+  }
+  to {
+    transform: translate(0, 0) rotate(720deg) scale(1);
+  }
+}
+@keyframes fete-filet {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.08, 1.12);
+  }
+}
+@keyframes fete-but {
+  0%,
+  38% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  70%,
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fete {
+    display: none;
+  }
+}
+

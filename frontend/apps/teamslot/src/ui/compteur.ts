@@ -14,7 +14,7 @@ export function decouper(valeur: string): { nombre: number; suffixe: string } | 
 }
 
 /** Animations permises : le navigateur sait le dire, et la personne n'a pas demandé à les réduire. */
-function animationsPermises(): boolean {
+export function animationsPermises(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     : false
