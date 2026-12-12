@@ -8,7 +8,8 @@ Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sa
 > sur `main` (SCRUM-43, section 1.1). **Le staging officiel de la démo est le cluster k3d d'Amira** (décision de Laila, PO, 10/12) :
 > c'est lui qu'Argo CD synchronise, à l'adresse de la section 5. Les sections 3 et 4 s'appliqueront quand AKS existera.
 >
-> Les passages marqués **À COMPLÉTER** dépendent de ces travaux en cours (AKS : Amira ; alertes de crédits : Sara).
+> Les passages marqués **À COMPLÉTER** dépendent de travaux en cours (AKS : Amira ; arrêt de nuit : Sara).
+> Le budget et les alertes de crédits sont en place depuis le 12/12 (section 4).
 
 ## 1. Ce qui existe
 
@@ -17,6 +18,7 @@ Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sa
 | Abonnement | Azure for Students : 100 $ de crédits valables 12 mois, sans carte bancaire. **Crédits épuisés = abonnement désactivé.** | Aya (Propriétaire) |
 | Annuaire (Entra ID) | Annuaire personnel de l'abonnement (« Répertoire par défaut »). Son domaine n'est **pas** écrit dans le dépôt, qui est public : il est donné dans le groupe privé de l'équipe. | Aya |
 | Groupe de ressources | `rg-teamslot-staging`, région `spaincentral`, étiquettes `projet=teamslot`, `env=staging` | Aya (création), Amira et Sara (contenu) |
+| Groupe du SIEM | `rg-teamslot-siem`, région `denmarkeast` (la taille `Standard_B2s` y est disponible), étiquettes `projet=teamslot`, `env=siem`. Créé le 12/12 pour la VM du SIEM (SCRUM-159) | Aya (création), Laila (contenu, par Terraform) |
 | Régions autorisées | Imposées par la politique d'Azure for Students : `germanywestcentral`, `denmarkeast`, `spaincentral`, `polandcentral`, `italynorth`. **`francecentral` est refusée** (`RequestDisallowedByPolicy`). | (Azure) |
 | Fournisseurs de ressources enregistrés | `Microsoft.Network`, `Microsoft.ContainerService`, `Microsoft.Compute`, `Microsoft.Storage`, `Microsoft.ManagedIdentity` (9/12) | Aya |
 | Cluster AKS | **À COMPLÉTER (Amira, SCRUM-151)** : nom, version, taille et nombre de nœuds, niveau Free | Amira |
@@ -30,6 +32,7 @@ Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sa
 | Amira | Contributeur | `rg-teamslot-staging` seulement |
 | Sara | Contributeur | `rg-teamslot-staging` seulement |
 | Laila | Lecteur | `rg-teamslot-staging` seulement |
+| Sara | Cost Management Contributor | Abonnement : voir les coûts et gérer les budgets, **aucune action sur les ressources** (12/12, SCRUM-40) |
 
 - Aucun rôle d'**annuaire** (comme « Administrateur général ») n'est donné aux invitées.
 - Un **Contributeur** crée et supprime des ressources dans le groupe, mais ne peut **ni** donner de droits **ni** agir
@@ -47,6 +50,18 @@ durée, et Azure ne l'accepte que s'il correspond exactement au **sujet** enregi
 |---|---|---|---|
 | `id-github-plan` | Chaque PR qui touche `infra/azure` | `repo:teamslot-app@333815736/teamslot@1387646603:pull_request` | Lecteur sur le groupe ; Storage Blob Data **Reader** sur le conteneur `tfstate` |
 | `id-github-apply` | Push sur `main`, dans l'environnement `azure-staging` | `repo:teamslot-app@333815736/teamslot@1387646603:environment:azure-staging` | Contributeur sur le groupe ; Storage Blob Data **Contributor** sur le conteneur `tfstate` |
+| `id-github-marche-arret` | Arrêt de nuit (SCRUM-152), dans l'environnement `azure-staging-marche-arret` | `repo:teamslot-app@333815736/teamslot@1387646603:environment:azure-staging-marche-arret` | Rôle personnalisé « TeamSlot marche-arret staging » sur `rg-teamslot-staging` et `rg-teamslot-siem` (voir plus bas) |
+
+Sur `rg-teamslot-siem`, `id-github-plan` est aussi **Lecteur** et `id-github-apply` **Contributeur** (12/12) : la VM du
+SIEM passe par le même pipeline Terraform.
+
+**Rôle « TeamSlot marche-arret staging »** (personnalisé, 12/12) : il ne permet **que** de lire le groupe, démarrer et
+arrêter un cluster AKS, démarrer et **désallouer** une VM, et suivre ces opérations. Ni création, ni modification, ni
+suppression, ni accès à Kubernetes. Son environnement GitHub n'accepte que `main`, **sans approbation** : c'est
+acceptable parce que le rôle ne peut rien casser.
+Limite connue (risque accepté, modèle de menaces) : le rôle ne peut pas vérifier l'étiquette `arret-nuit = oui`, c'est
+le workflow qui filtre. Il pourrait donc désallouer **n'importe quelle VM** des deux groupes ; au pire, on la rallume,
+sans perte de données.
 
 - **Les sujets utilisent les identifiants numériques** de l'organisation et du dépôt (ce que GitHub envoie) : si le
   dépôt était supprimé puis recréé sous le même nom par quelqu'un d'autre (repo-jacking), ses jetons seraient refusés.
@@ -126,8 +141,13 @@ az aks show  -g rg-teamslot-staging -n <NOM-DU-CLUSTER> --query powerState.code 
 az aks stop  -g rg-teamslot-staging -n <NOM-DU-CLUSTER>
 ```
 
-- **À COMPLÉTER (Amira, SCRUM-151)** : `<NOM-DU-CLUSTER>`, et les **horaires automatiques** de démarrage et d'arrêt
-  (comment ils sont réglés, à quelle heure, comment les suspendre le jour de la démo).
+- **Arrêt automatique (SCRUM-152, Sara)** : le cluster et les VM qui portent l'étiquette `arret-nuit = oui` sont
+  arrêtés **de 1 h à 9 h**, chaque jour, par un workflow GitHub qui utilise `id-github-marche-arret` (section 1.1).
+  La VM du SIEM doit porter cette étiquette, sinon le workflow ne la voit pas.
+- **Une VM s'arrête avec `az vm deallocate`**, jamais avec `az vm stop` seul : une VM simplement « arrêtée » garde sa
+  machine réservée et **reste facturée**.
+- **À COMPLÉTER (Amira, SCRUM-151)** : `<NOM-DU-CLUSTER>`. **(Sara, SCRUM-152)** : le nom du workflow et comment le
+  suspendre le jour de la démo.
 - Après un démarrage : attendre qu'Argo CD ait synchronisé **avant** de tester (statut `deploy/staging` vert sur le
   dernier commit du robot, voir `docs/cd.md`).
 - Un pod qui redémarre juste après le démarrage peut être normal (sondes `startupProbe` des services Java). Vérifier à
@@ -135,9 +155,18 @@ az aks stop  -g rg-teamslot-staging -n <NOM-DU-CLUSTER>
 
 ## 4. Crédits et alertes
 
-- **Où voir le solde** : portail Azure → **Abonnements** → Azure for Students → **Gestion des coûts**. La page de
-  l'offre Azure for Students affiche aussi le crédit restant.
-- **À COMPLÉTER (Sara)** : le budget et les alertes en place (seuils, destinataires).
+- **Où voir le solde** : portail Azure → chercher **Education** → **Vue d'ensemble** : crédits disponibles, date
+  d'expiration, coûts du mois. Le chiffre peut avoir jusqu'à 24 h de retard.
+- **Solde au 12/12** : 100 $ sur 100 $ (rien de consommé), crédits valables jusqu'au 30/11/2027.
+- **Budget (Sara, SCRUM-40)** : `budget-credits-etudiant`, **sur l'abonnement entier**, annuel, **70 $** (30 $ de marge
+  sur les 100 $). Il est sur l'abonnement, pas sur le groupe : AKS range sa VM, son disque et son IP dans un groupe
+  séparé (`MC_…`), qu'un budget limité à `rg-teamslot-staging` ne verrait pas.
+- **Alertes par e-mail** (Aya et Sara) : dépenses réelles à 25 %, 50 % et 80 % ; dépenses **prévues** à 100 % (Azure
+  prévient dès qu'il calcule qu'on dépassera 70 $ à ce rythme). Les pourcentages portent sur 70 $ : à 80 %, il reste
+  encore 44 $ de crédit.
+- **Les alertes arrivent avec 8 à 24 h de retard** : elles ne remplacent pas l'arrêt des machines (section 3).
+- **Un budget ne compte que les dépenses faites depuis sa création** : en cas de nouveau budget, repartir du solde réel
+  (page Education), pas des 100 $.
 - **Quand une alerte tombe** :
   1. prévenir l'équipe dans le groupe ;
   2. **arrêter le cluster** (`az aks stop`, section 3) si personne n'en a besoin dans l'heure ;
@@ -171,6 +200,10 @@ Azure n'est pas disponible (crédits épuisés, panne).
 | `AuthorizationFailed` | Le rôle ne permet pas l'action (normal pour un Lecteur) | Vérifier son rôle (section 1) ; ne jamais demander « Propriétaire » pour se débloquer |
 | `--scope /subscriptions/...` transformé en `C:/Program Files/Git/subscriptions/...` | Git Bash convertit les arguments qui commencent par `/` en chemins Windows | Lancer ces commandes dans **PowerShell** |
 | `the following arguments are required: --scope` sur `az role assignment create` | `--resource-group` n'existe plus sur cette commande (Azure CLI 2.9x) | Utiliser `--scope $RG` (section 2.1) |
+| `L'opérateur « < » est réservé à une utilisation future` (PowerShell) | Un emplacement de la documentation (`<Prénom>`, `<NOM-DU-CLUSTER>`) a été collé tel quel | Remplacer tout le texte entre `< >`, chevrons compris, par la vraie valeur |
+| `az role definition list --name "<rôle personnalisé>"` ne renvoie rien | Un rôle personnalisé n'apparaît que dans les portées où il est attribuable (ici des groupes, pas l'abonnement) | Ajouter `--scope` avec l'identifiant du groupe |
+| Fichier JSON écrit par PowerShell 5 pour `az role definition create` | `Set-Content -Encoding utf8` ajoute une marque invisible (BOM) en tête du fichier, que certains outils refusent | Par précaution, écrire le fichier avec `-Encoding ascii` (sans accents dans le JSON) |
+| La VM est « arrêtée » mais les coûts continuent | `az vm stop` éteint le système sans libérer la machine | `az vm deallocate` (section 3) |
 
 ## 7. Ce qu'on ne fait jamais
 
@@ -190,5 +223,6 @@ Azure n'est pas disponible (crédits épuisés, panne).
 |---|---|
 | Accès, rôles, fournisseurs, abonnement | Aya (propriétaire de l'abonnement) |
 | Cluster AKS, Argo CD, cluster k3d de secours | Amira |
-| Terraform, budget et alertes de crédits, sécurité | Sara |
+| Terraform, budget et alertes de crédits, arrêt de nuit, sécurité | Sara |
+| VM du SIEM | Laila |
 | Matrice de vérification, preuves des user stories | Laila |
