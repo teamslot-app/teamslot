@@ -96,6 +96,8 @@ describe('espace gérant (SCRUM-141)', () => {
     expect(await screen.findByText('Five Guéliz')).toBeTruthy()
     expect(screen.getByText('300 MAD')).toBeTruthy()
     expect(screen.getByText('Chasubles (+20 MAD)')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Mon terrain' })).toBeTruthy()
+    expect(screen.getByText('MAD l’heure').previousElementSibling?.textContent).toBe('300')
     expect(screen.getByRole('link', { name: 'Créneaux' })).toBeTruthy()
   })
 
@@ -183,6 +185,51 @@ describe('espace gérant (SCRUM-141)', () => {
 
     expect(await screen.findByText('Encaissement confirmé.')).toBeTruthy()
     expect(appels.filter((a) => a.cle === 'POST /api/v1/payments/m1/collected')).toHaveLength(1)
+  })
+
+  it('Réservations : « BUT ! » quand l’encaissement est confirmé, pas si on réduit les animations', async () => {
+    const routes = {
+      [`GET ${DOSSIER}`]: () => json(valide),
+      [`GET /api/v1/venues/${VENUE}/reservations`]: () =>
+        json([{ slotId: 's1', matchId: 'm1', startsAt: utc(20), endsAt: utc(21), status: 'RESERVED' }]),
+      'POST /api/v1/payments/m1/collected': () =>
+        json({ id: 'pay1', matchId: 'm1', payerId: 'j1', mode: 'ON_SITE', totalAmount: { amount: 30000, currency: 'MAD' }, status: 'COLLECTED' }),
+    }
+    const u = userEvent.setup()
+    for (const reduire of [false, true]) {
+      vi.stubGlobal('matchMedia', (requete: string) => ({ matches: reduire && requete.includes('reduce') }))
+      serveur(routes)
+      const { container } = rendre('/reservations')
+      fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: JOUR } })
+      await u.click(await screen.findByRole('button', { name: 'Le groupe a payé sur place' }))
+      await u.click(screen.getByRole('button', { name: 'Oui, confirmer l’encaissement' }))
+      expect(await screen.findByText('Encaissement confirmé.')).toBeTruthy()
+      expect(screen.getByText('Encaissé sur place')).toBeTruthy()
+      expect(container.querySelector('[data-fete="but"]') !== null).toBe(!reduire)
+      cleanup()
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('choix du jour : les 7 prochains jours en un clic, le jour choisi est signalé', async () => {
+    const appels = serveur({
+      [`GET ${DOSSIER}`]: () => json(valide),
+      [`GET /api/v1/venues/${VENUE}/reservations`]: () => json([]),
+    })
+    const u = userEvent.setup()
+    rendre('/reservations')
+    const bandeau = await screen.findByRole('region', { name: 'Jour des réservations' })
+    const jours = within(bandeau).getAllByRole('button')
+    expect(jours).toHaveLength(7)
+    expect(jours[0].getAttribute('aria-pressed')).toBe('true')
+
+    await u.click(jours[2])
+    expect(jours[2].getAttribute('aria-pressed')).toBe('true')
+    const attendu = (screen.getByLabelText('Jour') as HTMLInputElement).value
+    expect(attendu).not.toBe(aujourdhuiAuMaroc())
+    await screen.findByText('Aucune réservation ce jour-là.')
+    expect(appels.filter((a) => a.cle.endsWith('/reservations')).at(-1)?.recherche).toBe(`?date=${attendu}`)
   })
 
   it('Réservations : rien à encaisser (409) et pas mon terrain (403)', async () => {
