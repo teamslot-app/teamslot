@@ -358,6 +358,27 @@ spec:
   - from: [{podSelector: {matchLabels: {app: teamslot}}}]
     ports: [{port: 8080}]
 ---
+# SCRUM-142 : plateforme propriétaire (sans Ingress, testée par port-forward) -> passerelle pour /api/
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: gerant-egress}
+spec:
+  podSelector: {matchLabels: {app: gerant}}
+  policyTypes: [Egress]
+  egress:
+  - to: [{podSelector: {matchLabels: {app: gateway}}}]
+    ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-gerant-to-gateway}
+spec:
+  podSelector: {matchLabels: {app: gateway}}
+  policyTypes: [Ingress]
+  ingress:
+  - from: [{podSelector: {matchLabels: {app: gerant}}}]
+    ports: [{port: 8080}]
+---
 # SCRUM-145 : Garage, interne au cluster (aucun Ingress). S3 : venue-service et l'E2E (test du lien signé).
 # Administration (3903) : Job d'initialisation seulement.
 apiVersion: networking.k8s.io/v1
