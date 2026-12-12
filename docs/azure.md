@@ -4,8 +4,8 @@ Ce document est la **procédure à suivre** pour utiliser le staging TeamSlot : 
 arrêter le cluster, surveiller les crédits, utiliser le cluster k3d, et savoir qui contacter.
 Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sans aide et y arrive.**
 
-> **État au 10/12** : le cluster AKS n'est pas encore créé (SCRUM-45/151, Amira ; la structure Terraform n'est pas
-> encore sur `main`). **Le staging officiel de la démo est le cluster k3d d'Amira** (décision de Laila, PO, 10/12) :
+> **État au 12/12** : le cluster AKS n'est pas encore créé (SCRUM-45/151, Amira). Terraform et son pipeline OIDC sont
+> sur `main` (SCRUM-43, section 1.1). **Le staging officiel de la démo est le cluster k3d d'Amira** (décision de Laila, PO, 10/12) :
 > c'est lui qu'Argo CD synchronise, à l'adresse de la section 5. Les sections 3 et 4 s'appliqueront quand AKS existera.
 >
 > Les passages marqués **À COMPLÉTER** dépendent de ces travaux en cours (AKS : Amira ; alertes de crédits : Sara).
@@ -20,7 +20,7 @@ Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sa
 | Régions autorisées | Imposées par la politique d'Azure for Students : `germanywestcentral`, `denmarkeast`, `spaincentral`, `polandcentral`, `italynorth`. **`francecentral` est refusée** (`RequestDisallowedByPolicy`). | (Azure) |
 | Fournisseurs de ressources enregistrés | `Microsoft.Network`, `Microsoft.ContainerService`, `Microsoft.Compute`, `Microsoft.Storage`, `Microsoft.ManagedIdentity` (9/12) | Aya |
 | Cluster AKS | **À COMPLÉTER (Amira, SCRUM-151)** : nom, version, taille et nombre de nœuds, niveau Free | Amira |
-| Infrastructure as code | **À COMPLÉTER (Sara)** : dossier `infra/azure` (Terraform). Le groupe de ressources est créé hors Terraform : Terraform le **lit** (`data "azurerm_resource_group"`), il ne le crée pas. | Sara |
+| Infrastructure as code | Dossier `infra/azure` (Terraform), pipeline `.github/workflows/infra.yml` : détails en section 1.1. Le groupe de ressources est créé hors Terraform : Terraform le **lit** (`data "azurerm_resource_group"`), il ne le crée pas. | Sara |
 
 ### Rôles (moindre privilège)
 
@@ -37,6 +37,41 @@ Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sa
 - Annuaire durci : paramètres de sécurité par défaut actifs (**MFA obligatoire pour tous**), accès invité au niveau
   le plus restrictif (un invité ne voit que son propre compte), invitations réservées aux administrateurs.
 - Preuves : SCRUM-41 (capture IAM, création puis suppression d'un NSG par Amira, refus `AuthorizationFailed` pour Laila).
+
+### 1.1 Terraform et le pipeline OIDC (SCRUM-43)
+
+GitHub Actions se connecte à Azure **sans aucun secret** : à chaque exécution, GitHub fournit un jeton OIDC de courte
+durée, et Azure ne l'accepte que s'il correspond exactement au **sujet** enregistré sur l'identité.
+
+| Identité (dans `rg-teamslot-staging`) | Quand | Sujet fédéré accepté | Rôles |
+|---|---|---|---|
+| `id-github-plan` | Chaque PR qui touche `infra/azure` | `repo:teamslot-app@333815736/teamslot@1387646603:pull_request` | Lecteur sur le groupe ; Storage Blob Data **Reader** sur le conteneur `tfstate` |
+| `id-github-apply` | Push sur `main`, dans l'environnement `azure-staging` | `repo:teamslot-app@333815736/teamslot@1387646603:environment:azure-staging` | Contributeur sur le groupe ; Storage Blob Data **Contributor** sur le conteneur `tfstate` |
+
+- **Les sujets utilisent les identifiants numériques** de l'organisation et du dépôt (ce que GitHub envoie) : si le
+  dépôt était supprimé puis recréé sous le même nom par quelqu'un d'autre (repo-jacking), ses jetons seraient refusés.
+- **Le plan des PR est en lecture seule** (`terraform plan -lock=false`) : une PR, donc du code pas encore relu, ne peut
+  ni modifier ni supprimer l'état. Seul l'apply sur `main` prend le verrou.
+- **Environnement GitHub `azure-staging`** : branche `main` seulement, approbation obligatoire par Amira ou Sara,
+  « Prevent self-review » (la personne qui a fusionné ne peut pas approuver), contournement par les administrateurs
+  désactivé. Un apply lancé depuis une autre branche est refusé **avant** toute demande de jeton.
+- **Aucun secret Azure dans GitHub** : seules des **variables** (identifiants d'annuaire, d'abonnement et des deux
+  identités, qui ne permettent rien sans jeton OIDC valide). Leurs valeurs ne sont pas recopiées ici.
+- **État Terraform** : compte `stteamslottfstate4821`, conteneur `tfstate`, fichier `staging.tfstate`
+  (`infra/azure/backend.tf`). TLS 1.2, HTTPS seul, accès anonyme désactivé, **clés d'accès désactivées** (connexion
+  par Entra ID seulement), versionnage, corbeille 7 jours.
+- **Limite connue** : l'approbation de l'environnement a lieu **avant** le plan du job apply. La relectrice s'appuie
+  donc sur le plan posté en commentaire de la PR : le lire avant d'approuver.
+
+**Deux exceptions à « tout en Terraform »** (décision de SCRUM-43) :
+
+1. **Le compte de stockage de l'état** est créé à la main (Sara, 10/12) : Terraform a besoin de l'état pour démarrer,
+   il ne peut donc pas créer le compte qui le contient.
+2. **L'état vide initial** (`staging.tfstate`) a été déposé **une seule fois** par Sara, avec un rôle Storage Blob Data
+   Contributor **temporaire** donné par Aya, puis retiré (retrait vérifié : Sara n'a plus accès au conteneur).
+   L'identité plan, en lecture seule, ne peut pas créer ce fichier.
+
+Toute autre ressource du groupe passe par une PR dans `infra/azure`.
 
 ## 2. Obtenir l'accès
 
@@ -109,7 +144,8 @@ az aks stop  -g rg-teamslot-staging -n <NOM-DU-CLUSTER>
   3. regarder quelle ressource coûte (Gestion des coûts → par ressource) ;
   4. si les crédits restants ne couvrent pas la démo : basculer sur le cluster k3d (section 5).
 - Ne **jamais** créer une ressource à la main dans le groupe : tout passe par Terraform (Sara), pour savoir exactement
-  ce qui consomme les crédits. Seule exception : un test de droits, supprimé aussitôt (preuve de SCRUM-41).
+  ce qui consomme les crédits. Exceptions : un test de droits, supprimé aussitôt (preuve de SCRUM-41), et le compte de
+  stockage de l'état Terraform (section 1.1).
 
 ## 5. Le cluster k3d d'Amira (staging de la démo aujourd'hui, secours ensuite)
 
@@ -144,6 +180,9 @@ Azure n'est pas disponible (crédits épuisés, panne).
 - Donner le rôle Propriétaire, un rôle sur l'abonnement ou un rôle d'annuaire à une membre.
 - Désactiver la MFA ou les paramètres de sécurité par défaut, même pour gagner du temps.
 - Joindre à Jira une capture d'Azure non floutée (identifiants d'abonnement et d'annuaire, e-mails).
+- Ajouter un secret Azure (`AZURE_CLIENT_SECRET`, `ARM_*`…) dans GitHub : la connexion se fait par OIDC uniquement.
+- Donner à `id-github-apply` le rôle Propriétaire ou Administrateur de l'accès utilisateur : une PR fusionnée pourrait
+  alors se donner des droits. Élargir un sujet fédéré (`*`, une autre branche) sans relecture d'Aya.
 
 ## 8. Qui contacter
 
