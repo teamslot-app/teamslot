@@ -41,11 +41,14 @@ public class AuthService {
     private final String dummyHash;
     private final Outbox outbox;
     private final VerificationEmailService verificationEmail;
+    private final Administrateurs administrateurs;
 
     public AuthService(UserRepository users, RefreshTokenStore refreshTokens,
                        PasswordEncoder passwordEncoder, TokenService tokens,
                        @Value("${teamslot.jwt.refresh-token-ttl-days:30}") long refreshTokenTtlDays,
-                       Outbox outbox, VerificationEmailService verificationEmail) {
+                       Outbox outbox, VerificationEmailService verificationEmail,
+                       Administrateurs administrateurs) {
+        this.administrateurs = administrateurs;
         this.outbox = outbox;
         this.verificationEmail = verificationEmail;
         this.users = users;
@@ -123,7 +126,8 @@ public class AuthService {
         if (user.get().getEmail() != null && !user.get().isEmailVerified()) {
             throw new AuthErrors.EmailNotVerified();
         }
-        return issueTokens(user.get().getId(), user.get().getPlatformRole());
+        // SCRUM-137 : rôle calculé à chaque jeton (ADMIN par TEAMSLOT_ADMIN_EMAILS, sinon le rôle en base)
+        return issueTokens(user.get().getId(), administrateurs.roleEffectif(user.get()));
     }
 
     /**
@@ -136,7 +140,8 @@ public class AuthService {
         Optional<UUID> userId = refreshTokens.consume(hash, refreshTokenTtl);
         if (userId.isPresent()) {
             UserEntity owner = users.findById(userId.get()).orElseThrow(AuthErrors.InvalidRefreshToken::new);
-            return issueTokens(owner.getId(), owner.getPlatformRole());
+            // Relu en base à chaque renouvellement : un compte validé gérant (SCRUM-137) reçoit son nouveau rôle
+            return issueTokens(owner.getId(), administrateurs.roleEffectif(owner));
         }
         refreshTokens.findUsed(hash).ifPresent(refreshTokens::revokeAllForUser);
         throw new AuthErrors.InvalidRefreshToken();
