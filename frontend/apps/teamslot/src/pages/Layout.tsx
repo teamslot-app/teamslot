@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { lireNotifications } from '../matchs/notifications'
+import FondVivant from '../ui/FondVivant'
 import Logo from '../ui/Logo'
 
 const lien = ({ isActive }: { isActive: boolean }) =>
@@ -27,8 +28,9 @@ export default function Layout() {
   }, [pathname])
 
   return (
-    <div className="min-h-svh">
-      <header className="border-b border-sauge/15">
+    <div className="relative isolate min-h-svh">
+      <FondVivant />
+      <header className="border-b border-sauge/15 bg-nuit/70">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-3 sm:px-8">
           <Logo />
           <nav aria-label="Navigation principale" className="flex flex-wrap items-center gap-x-6 gap-y-1">

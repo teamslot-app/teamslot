@@ -11,6 +11,8 @@ export type Terrain = {
   prixHeure: Montant
   acceptsOnSitePayment: boolean
   equipment: Equipement[]
+  /** Annulation gratuite jusqu'à N heures avant le match (absent : pas de règle annoncée). */
+  annulationGratuiteHeures?: number
 }
 
 /**
@@ -23,6 +25,7 @@ const versTerrain = (v: Venue): Terrain => ({
   prixHeure: v.pricePerHour,
   acceptsOnSitePayment: v.acceptsOnSitePayment,
   equipment: (v.equipment ?? []).map((e) => ({ id: e.id, name: e.name })),
+  annulationGratuiteHeures: v.cancellationPolicy?.freeCancellationHours,
 })
 
 // Terrains déjà reçus : une page de créneaux ouverte depuis la liste n'a pas à les redemander.
