@@ -11,6 +11,7 @@ import {
   PREMIERE_HEURE,
 } from '../espace/heure'
 import Alerte from '../ui/Alerte'
+import { Chiffre } from '../ui/EnTetePage'
 import Info from '../ui/Info'
 
 const HEURES = Array.from({ length: DERNIERE_HEURE - PREMIERE_HEURE + 1 }, (_, i) => PREMIERE_HEURE + i)
@@ -18,7 +19,21 @@ const deuxChiffres = (h: number) => String(h).padStart(2, '0')
 
 /** SCRUM-141 — « Mes créneaux » : publier les créneaux d'1 h d'une journée (POST /venues/{id}/slots). */
 export default function Creneaux() {
-  return <Cadre titre="Mes créneaux">{(venueId) => <PublierCreneaux venueId={venueId} />}</Cadre>
+  return (
+    <Cadre
+      surtitre="Ton planning"
+      titre="Mes créneaux"
+      accroche="Choisis un jour, puis les heures où ton terrain est libre. Les joueurs les réservent par heure."
+      chiffres={() => (
+        <>
+          <Chiffre valeur={String(HEURES.length)} legende="heures proposées" />
+          <Chiffre valeur="1" legende="heure par créneau" />
+        </>
+      )}
+    >
+      {(venueId) => <PublierCreneaux venueId={venueId} />}
+    </Cadre>
+  )
 }
 
 type Liste = { etat: 'chargement' } | { etat: 'erreur'; message: string } | { etat: 'pret'; creneaux: Creneau[] }
@@ -79,8 +94,8 @@ function PublierCreneaux({ venueId }: { venueId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <ChoixJour jour={jour} onChange={changerJour} />
+    <div className="flex flex-col gap-10">
+      <ChoixJour jour={jour} onChange={changerJour} libelle="Jour des créneaux" />
       <section aria-labelledby="titre-publies" className="flex flex-col gap-3">
         <h2 id="titre-publies" className="text-xl font-bold text-papier">
           Déjà publiés le {jourLisible(jour)}
@@ -91,10 +106,18 @@ function PublierCreneaux({ venueId }: { venueId: string }) {
           (liste.creneaux.length === 0 ? (
             <p className="text-sauge">Aucun créneau publié ce jour-là.</p>
           ) : (
-            <ul className="flex flex-wrap gap-2">
+            <ul className="grid grid-cols-1 gap-1 sm:grid-cols-3 lg:grid-cols-5">
               {liste.creneaux.map((c) => (
-                <li key={c.id} className="rounded-[3px] border border-sauge/30 px-3 py-1.5 text-sm text-sauge">
-                  {heureLocale(c.start)} – {heureLocale(c.end)} · {c.available ? 'libre' : 'réservé'}
+                <li
+                  key={c.id}
+                  className={`flex items-center gap-2 border-b-2 bg-nuit-claire px-3 py-3 ${
+                    c.available ? 'border-sauge/30' : 'border-citron'
+                  }`}
+                >
+                  <span aria-hidden="true" className={`size-2 shrink-0 ${c.available ? 'bg-sauge/50' : 'bg-citron'}`} />
+                  <span className={`text-sm whitespace-nowrap tabular-nums ${c.available ? 'text-sauge' : 'text-papier'}`}>
+                    {`${heureLocale(c.start)} – ${heureLocale(c.end)} · ${c.available ? 'libre' : 'réservé'}`}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -103,19 +126,21 @@ function PublierCreneaux({ venueId }: { venueId: string }) {
 
       <fieldset className="flex flex-col gap-3" disabled={liste.etat !== 'pret' || enCours}>
         <legend className="text-xl font-bold text-papier">Ajouter des créneaux d’1 h</legend>
-        <p className="text-sm text-sauge">Heures du Maroc. Les heures passées et déjà publiées ne sont pas proposées.</p>
-        <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <p className="text-sm text-sauge">
+          Heures du Maroc. Les heures passées et déjà publiées sont barrées et ne peuvent pas être choisies.
+        </p>
+        <div className="mt-2 grid grid-cols-4 gap-1 sm:grid-cols-8">
           {HEURES.map((h) => {
             const indisponible = existantes.has(h) || passee(h)
             return (
               <label
                 key={h}
-                className={`flex min-h-11 items-center justify-center gap-2 rounded-[3px] border px-2 text-sm ${
+                className={`flex min-h-16 cursor-pointer items-center justify-center border-b-2 px-2 font-titre text-xl font-extrabold tabular-nums transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-citron ${
                   indisponible
-                    ? 'border-sauge/15 text-sauge/40'
+                    ? 'cursor-not-allowed border-transparent text-sauge/40 line-through'
                     : choisies.includes(h)
-                      ? 'border-papier bg-gazon-tonte font-semibold text-papier'
-                      : 'border-sauge/35 text-sauge hover:border-papier'
+                      ? 'border-citron bg-nuit-claire text-citron'
+                      : 'border-sauge/20 text-sauge hover:border-sauge/50 hover:text-papier'
                 }`}
               >
                 <input
@@ -123,7 +148,7 @@ function PublierCreneaux({ venueId }: { venueId: string }) {
                   checked={choisies.includes(h)}
                   disabled={indisponible}
                   onChange={() => basculer(h)}
-                  className="size-4 accent-citron"
+                  className="sr-only"
                 />
                 {deuxChiffres(h)}:00
               </label>

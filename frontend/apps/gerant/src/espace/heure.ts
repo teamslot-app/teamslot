@@ -59,3 +59,16 @@ export function jourLisible(jour: string): string {
     new Date(Date.UTC(a, m - 1, j, 12)),
   )
 }
+
+/** Les n jours à partir d'une date AAAA-MM-JJ (calcul en UTC : pas d'effet du fuseau ni de l'heure d'été). */
+export function joursSuivants(depuis: string, n: number): { date: string; jour: string; numero: string }[] {
+  const [a, m, j] = depuis.split('-').map(Number)
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(a, m - 1, j + i))
+    return {
+      date: d.toISOString().slice(0, 10),
+      jour: new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: 'UTC' }).format(d),
+      numero: String(d.getUTCDate()),
+    }
+  })
+}
