@@ -6,7 +6,7 @@ data "azurerm_client_config" "current" {}
 # AZU-0041 : exception justifiée. L'API reste protégée par Entra ID (MFA), compte local désactivé et
 # Azure RBAC. Une liste d'IP exposerait des adresses personnelles dans un dépôt public et changerait
 # avec les réseaux de l'équipe. Choix à valider par le PO et décrit dans ADR-018.
-#trivy:ignore:AZU-0041
+#trivy:ignore:AZU-0041:exp:2027-01-31
 resource "azurerm_kubernetes_cluster" "staging" {
   name                = "aks-teamslot-staging"
   location            = "denmarkeast"
@@ -19,7 +19,7 @@ resource "azurerm_kubernetes_cluster" "staging" {
 
   default_node_pool {
     name            = "system"
-    vm_size         = "Standard_D2as_v5"
+    vm_size         = "Standard_B2s_v2"
     node_count      = 1
     os_disk_size_gb = 30
   }
