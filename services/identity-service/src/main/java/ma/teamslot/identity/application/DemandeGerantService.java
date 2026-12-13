@@ -36,4 +36,30 @@ public class DemandeGerantService {
                 // Compte inconnu : on l'écrit et on continue, sans bloquer les messages suivants.
                 () -> LOG.warn("Dossier de terrain envoyé pour un compte inconnu : {}", ownerId));
     }
+
+    /** SCRUM-137 : dossier validé par un administrateur : le compte devient VENUE_MANAGER (APPROVED). */
+    @Transactional
+    public void surDossierValide(UUID ownerId) {
+        users.findById(ownerId).ifPresentOrElse(
+                user -> {
+                    if (user.devenirGerant()) {
+                        LOG.info("Dossier de terrain validé : compte {} devient gérant", ownerId);
+                    } else {
+                        LOG.info("Dossier de terrain validé : compte {} déjà gérant, inchangé", ownerId);
+                    }
+                },
+                () -> LOG.warn("Dossier de terrain validé pour un compte inconnu : {}", ownerId));
+    }
+
+    /** SCRUM-137 : dossier refusé : la demande passe en REJECTED, le compte reste joueur. */
+    @Transactional
+    public void surDossierRefuse(UUID ownerId) {
+        users.findById(ownerId).ifPresentOrElse(
+                user -> {
+                    if (!user.refuserGerance()) {
+                        LOG.info("Dossier de terrain refusé : compte {} en {}, inchangé", ownerId, user.getManagerStatus());
+                    }
+                },
+                () -> LOG.warn("Dossier de terrain refusé pour un compte inconnu : {}", ownerId));
+    }
 }

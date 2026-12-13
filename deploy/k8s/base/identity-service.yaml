@@ -47,6 +47,14 @@ spec:
                 secretKeyRef:
                   name: identity-jwt
                   key: JWT_PRIVATE_KEY
+            # SCRUM-137 : adresses des administrateurs (données personnelles, donc dans un Secret et pas
+            # dans le dépôt public). Facultatif : sans ce Secret, aucun administrateur, le service démarre.
+            - name: TEAMSLOT_ADMIN_EMAILS
+              valueFrom:
+                secretKeyRef:
+                  name: identity-admins
+                  key: TEAMSLOT_ADMIN_EMAILS
+                  optional: true
             - name: KAFKA_BOOTSTRAP_SERVERS
               value: "kafka:9092"
           securityContext:

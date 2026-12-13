@@ -123,4 +123,33 @@ public class UserEntity {
         return true;
     }
 
+    /**
+     * SCRUM-137 : un administrateur a validé le dossier (venue.application_approved). Le compte devient
+     * gérant ; un rôle plus élevé enregistré en base n'est jamais abaissé.
+     * @return true si l'état a changé
+     */
+    public boolean devenirGerant() {
+        if (managerStatus == ManagerStatus.APPROVED && platformRole != PlatformRole.PLAYER) {
+            return false;
+        }
+        this.managerStatus = ManagerStatus.APPROVED;
+        if (platformRole == PlatformRole.PLAYER) {
+            this.platformRole = PlatformRole.VENUE_MANAGER;
+        }
+        return true;
+    }
+
+    /**
+     * SCRUM-137 : un administrateur a refusé le dossier (venue.application_rejected). Seule une demande en
+     * attente passe en REJECTED ; un compte déjà gérant n'est jamais rétrogradé par un vieux refus.
+     * @return true si l'état a changé
+     */
+    public boolean refuserGerance() {
+        if (managerStatus != ManagerStatus.PENDING) {
+            return false;
+        }
+        this.managerStatus = ManagerStatus.REJECTED;
+        return true;
+    }
+
 }
