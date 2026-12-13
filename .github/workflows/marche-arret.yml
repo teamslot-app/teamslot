@@ -1,6 +1,8 @@
 # SCRUM-152 : arrêt du staging Azure la nuit pour économiser les crédits.
-# Nuit : arrêt du cluster AKS et désallocation des VM étiquetées arret-nuit = oui.
-# Matin : redémarrage. Heures en UTC (Maroc en UTC+0 en décembre).
+# 22 h 13 : désallocation des VM étiquetées arret-nuit = oui (le cluster reste allumé).
+# Nuit : arrêt du cluster AKS, et de nouveau les VM (au cas où le run de 22 h 13 aurait sauté).
+# Matin : redémarrage du cluster, et des seules VM étiquetées demarrage-matin = oui (le SIEM ne
+# l'a pas : il est démarré à la main). Heures en UTC (Maroc en UTC+0 en décembre).
 # GitHub ne garantit pas l'heure des workflows planifiés (retards de plusieurs heures, runs sautés,
 # surtout à l'heure pile) : plusieurs horaires, jamais à :00, et un garde-fou horaire qui ignore
 # un run parti trop tard (un arrêt retardé ne doit jamais couper le cluster en pleine journée).
@@ -12,7 +14,10 @@ name: marche-arret
 
 on:
   schedule:
-    # Arrêt : il suffit qu'un seul de ces runs passe (arrêter un cluster arrêté ne fait rien).
+    # VM seulement (le cluster reste allumé pour l'équipe)
+    - cron: "13 22 * * *"
+    # Arrêt du cluster et des VM : il suffit qu'un seul de ces runs passe (arrêter un cluster
+    # arrêté ne fait rien).
     - cron: "17 23 * * *"
     - cron: "43 0 * * *"
     - cron: "11 2 * * *"
@@ -59,11 +64,12 @@ jobs:
           else
             case "$HORAIRE" in
               "13 8 * * *" | "41 8 * * *") action=start ;;
+              "13 22 * * *") action=stop-vm ;;
               *) action=stop ;;
             esac
             # Garde-fou : un run planifié parti trop tard ne fait rien.
             heure=$((10#$(date -u +%H)))
-            if [ "$action" = stop ] && [ "$heure" -ge 7 ] && [ "$heure" -lt 22 ]; then
+            if [ "$action" != start ] && [ "$heure" -ge 7 ] && [ "$heure" -lt 22 ]; then
               echo "::warning::Arrêt planifié parti en retard ($HORAIRE, il est ${heure} h UTC) : ignoré."
               action=rien
             elif [ "$action" = start ] && { [ "$heure" -lt 7 ] || [ "$heure" -ge 11 ]; }; then
@@ -73,7 +79,7 @@ jobs:
           fi
           # Report d'une nuit : la soirée concernée est celle d'il y a 12 h (23 h 17 -> le jour même,
           # 2 h 11 -> la veille).
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$action" = stop ]; then
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$action" != start ] && [ "$action" != rien ]; then
             soiree=$(date -u -d '12 hours ago' +%F)
             if [[ "$GARDER" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
               if [[ ! "$soiree" > "$GARDER" ]]; then
@@ -96,7 +102,7 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Cluster AKS
-        if: steps.choix.outputs.action != 'rien'
+        if: steps.choix.outputs.action == 'stop' || steps.choix.outputs.action == 'start'
         env:
           ACTION: ${{ steps.choix.outputs.action }}
         run: |
@@ -119,14 +125,15 @@ jobs:
           fi
           echo "État après : $(az aks show -g "$CLUSTER_RG" -n "$CLUSTER" --query powerState.code -o tsv)"
 
-      - name: VM étiquetées arret-nuit = oui
+      - name: VM étiquetées (arret-nuit pour l'arrêt, demarrage-matin pour le démarrage)
         if: steps.choix.outputs.action != 'rien'
         env:
           ACTION: ${{ steps.choix.outputs.action }}
         run: |
           set -euo pipefail
+          if [ "$ACTION" = start ]; then etiquette=demarrage-matin; else etiquette=arret-nuit; fi
           for groupe in $GROUPES_VM; do
-            if ! ids=$(az vm list -g "$groupe" --query "[?tags.\"arret-nuit\"=='oui'].id" -o tsv 2>&1); then
+            if ! ids=$(az vm list -g "$groupe" --query "[?tags.\"$etiquette\"=='oui'].id" -o tsv 2>&1); then
               if grep -qiE "ResourceGroupNotFound|could not be found" <<< "$ids"; then
                 echo "::notice::Groupe $groupe absent : ignoré."
                 continue
@@ -135,12 +142,12 @@ jobs:
               exit 1
             fi
             if [ -z "$ids" ]; then
-              echo "$groupe : aucune VM étiquetée arret-nuit = oui."
+              echo "$groupe : aucune VM étiquetée $etiquette = oui."
               continue
             fi
             for id in $ids; do
               echo "$groupe : $ACTION de ${id##*/}"
-              if [ "$ACTION" = stop ]; then
+              if [ "$ACTION" != start ]; then
                 az vm deallocate --ids "$id" --only-show-errors
               else
                 az vm start --ids "$id" --only-show-errors
