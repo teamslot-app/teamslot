@@ -1,6 +1,9 @@
 # SCRUM-152 : arrêt du staging Azure la nuit pour économiser les crédits.
-# 1 h : arrêt du cluster AKS et désallocation des VM étiquetées arret-nuit = oui.
-# 9 h : redémarrage. Heures en UTC (Maroc en UTC+0 en décembre).
+# Nuit : arrêt du cluster AKS et désallocation des VM étiquetées arret-nuit = oui.
+# Matin : redémarrage. Heures en UTC (Maroc en UTC+0 en décembre).
+# GitHub ne garantit pas l'heure des workflows planifiés (retards de plusieurs heures, runs sautés,
+# surtout à l'heure pile) : plusieurs horaires, jamais à :00, et un garde-fou horaire qui ignore
+# un run parti trop tard (un arrêt retardé ne doit jamais couper le cluster en pleine journée).
 # Identité id-github-marche-arret : rôle personnalisé « TeamSlot marche-arret staging »
 # (lire, démarrer, arrêter, désallouer ; ni écriture ni suppression), environnement
 # azure-staging-marche-arret (main seulement, sans approbation).
@@ -9,8 +12,14 @@ name: marche-arret
 
 on:
   schedule:
-    - cron: "0 1 * * *"
-    - cron: "0 9 * * *"
+    # Arrêt : il suffit qu'un seul de ces runs passe (arrêter un cluster arrêté ne fait rien).
+    - cron: "17 23 * * *"
+    - cron: "43 0 * * *"
+    - cron: "11 2 * * *"
+    - cron: "37 4 * * *"
+    # Démarrage
+    - cron: "13 8 * * *"
+    - cron: "41 8 * * *"
   workflow_dispatch:
     inputs:
       action:
@@ -47,17 +56,28 @@ jobs:
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             action="$ACTION_MANUELLE"
-          elif [ "$HORAIRE" = "0 1 * * *" ]; then
-            action=stop
           else
-            action=start
+            case "$HORAIRE" in
+              "13 8 * * *" | "41 8 * * *") action=start ;;
+              *) action=stop ;;
+            esac
+            # Garde-fou : un run planifié parti trop tard ne fait rien.
+            heure=$((10#$(date -u +%H)))
+            if [ "$action" = stop ] && [ "$heure" -ge 7 ] && [ "$heure" -lt 22 ]; then
+              echo "::warning::Arrêt planifié parti en retard ($HORAIRE, il est ${heure} h UTC) : ignoré."
+              action=rien
+            elif [ "$action" = start ] && { [ "$heure" -lt 7 ] || [ "$heure" -ge 11 ]; }; then
+              echo "::warning::Démarrage planifié parti en retard ($HORAIRE, il est ${heure} h UTC) : ignoré, démarrage manuel."
+              action=rien
+            fi
           fi
-          # Arrêt planifié de 1 h : il concerne la soirée de la veille.
+          # Report d'une nuit : la soirée concernée est celle d'il y a 12 h (23 h 17 -> le jour même,
+          # 2 h 11 -> la veille).
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$action" = stop ]; then
-            veille=$(date -u -d '1 day ago' +%F)
+            soiree=$(date -u -d '12 hours ago' +%F)
             if [[ "$GARDER" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-              if [[ ! "$veille" > "$GARDER" ]]; then
-                echo "::notice::Arrêt reporté : AKS_GARDER_ALLUME_JUSQUA=$GARDER (soirée du $veille)."
+              if [[ ! "$soiree" > "$GARDER" ]]; then
+                echo "::notice::Arrêt reporté : AKS_GARDER_ALLUME_JUSQUA=$GARDER (soirée du $soiree)."
                 action=rien
               fi
             else
