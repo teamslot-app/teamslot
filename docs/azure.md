@@ -88,6 +88,40 @@ sans perte de données.
 
 Toute autre ressource du groupe passe par une PR dans `infra/azure`.
 
+### 1.2 VM du SIEM (SCRUM-159, Laila)
+
+Le SIEM (ELK) tourne sur une **VM à part**, pas dans le cluster : sur le k3d d'Amira, il ne reste qu'environ 3 Go
+(mesure du 12/12), et ELK en demande autant. Un OOMKill du staging pendant la démo est le risque à éviter.
+
+| Élément | Valeur |
+|---|---|
+| Groupe de ressources | `rg-teamslot-siem`, région `denmarkeast`, créé à la main par Aya (comme `rg-teamslot-staging`) |
+| Rôles sur ce groupe | `id-github-plan` : Lecteur ; `id-github-apply` : Contributeur. **Aucun humain n'a de rôle.** |
+| Ressources (Terraform, `infra/azure/siem.tf`) | `vnet-teamslot-siem`, `snet-siem`, `nsg-teamslot-siem`, `nic-teamslot-siem`, `vm-teamslot-siem` (Standard_B2s, Ubuntu 24.04, Trusted Launch) |
+| Réseau | **Aucune adresse IP publique.** NSG : toute entrée refusée, y compris depuis le réseau virtuel. Sortie vers Internet (paquets, images, coordination Tailscale) seulement. |
+| Accès | Par **Tailscale** uniquement (`teamslot-siem`), SSH par Tailscale. Pas de mot de passe. |
+| **Arrêt automatique** | **Chaque soir à 22:00 UTC** (`azurerm_dev_test_global_vm_shutdown_schedule`). La démarrer seulement quand on s'en sert : `az vm start -g rg-teamslot-siem -n vm-teamslot-siem` (par Aya, seule à avoir le droit). |
+| **Date de suppression** | **15 janvier 2027** (`siem_date_suppression` dans `infra/azure/variables.tf`) (étiquette `supprimer-le` sur chaque ressource). À cette date : PR qui retire `siem.tf`, puis Aya supprime `rg-teamslot-siem`. |
+
+**Clé Tailscale (jamais dans le dépôt ni dans l'état)**
+
+`custom_data` finit dans l'état Terraform : la clé n'y passe pas. Elle est donnée **une seule fois** par Aya,
+après la création de la VM :
+
+1. Laila crée dans Tailscale une clé **à usage unique, éphémère, pré-autorisée, étiquetée `tag:siem`**, valable 1 h.
+2. Aya la colle sans l'afficher, puis lance le script relu du dépôt :
+   ```bash
+   read -rs TS_KEY
+   az vm run-command invoke -g rg-teamslot-siem -n vm-teamslot-siem --command-id RunShellScript \
+     --scripts @deploy/siem/rejoindre-tailscale.sh --parameters "$TS_KEY" --query "value[0].message" -o tsv
+   unset TS_KEY
+   ```
+3. Laila **révoque la clé** dans Tailscale juste après (elle ne sert plus à rien, mais on ne garde aucune clé active).
+
+**ACL Tailscale** (dans la console Tailscale) : `tag:siem` n'accepte que deux flux : le collecteur de logs du staging
+vers Elasticsearch (9200), et l'équipe vers Kibana (5601) pour la démo. Elasticsearch et Kibana gardent leur propre
+authentification. Rien d'autre n'entre.
+
 ## 2. Obtenir l'accès
 
 ### 2.1 Une nouvelle membre (fait par la propriétaire)
