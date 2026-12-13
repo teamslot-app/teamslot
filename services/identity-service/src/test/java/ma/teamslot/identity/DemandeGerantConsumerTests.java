@@ -23,14 +23,18 @@ import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.kafka.KafkaContainer;
 
 /**
- * SCRUM-144 : venue.application_submitted passe le compte en managerStatus = PENDING, une seule fois
- * par événement, avec un vrai Kafka. Le compte reste PLAYER ; un compte déjà gérant n'est pas touché.
+ * Les événements du dossier de terrain, avec un vrai Kafka, chacun traité une seule fois :
+ * SCRUM-144 : venue.application_submitted passe le compte en managerStatus = PENDING ; il reste PLAYER.
+ * SCRUM-137 : venue.application_approved le rend VENUE_MANAGER ; venue.application_rejected passe la
+ * demande en REJECTED ; un compte déjà gérant n'est jamais rétrogradé.
  */
 @SpringBootTest(properties = "teamslot.identity.consumers.enabled=true")
 @ActiveProfiles("test")
 class DemandeGerantConsumerTests {
 
     private static final String TOPIC = "venue.application_submitted";
+    private static final String VALIDE = "venue.application_approved";
+    private static final String REFUSE = "venue.application_rejected";
     private static final Instant ENVOI = Instant.parse("2026-12-04T10:00:00Z");
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -83,6 +87,58 @@ class DemandeGerantConsumerTests {
         assertThat(statut(compte)).isEqualTo(ManagerStatus.NONE);
     }
 
+    @Test
+    void valide_le_compte_devient_gerant_une_seule_fois() throws Exception {
+        UUID compte = creerCompteEnAttente();
+        UUID eventId = UUID.randomUUID();
+
+        envoyer(VALIDE, decision(VALIDE, eventId, compte));
+        attendre(() -> role(compte) == PlatformRole.VENUE_MANAGER);
+        assertThat(role(compte)).isEqualTo(PlatformRole.VENUE_MANAGER);
+        assertThat(statut(compte)).isEqualTo(ManagerStatus.APPROVED);
+
+        // Le même événement relivré, puis un refus en retard, ne changent plus rien.
+        envoyer(VALIDE, decision(VALIDE, eventId, compte));
+        envoyer(REFUSE, decision(REFUSE, UUID.randomUUID(), compte));
+        UUID temoin = creerCompteEnAttente();
+        envoyer(REFUSE, decision(REFUSE, UUID.randomUUID(), temoin));
+        attendre(() -> statut(temoin) == ManagerStatus.REJECTED);
+        assertThat(role(compte)).isEqualTo(PlatformRole.VENUE_MANAGER);
+        assertThat(statut(compte)).isEqualTo(ManagerStatus.APPROVED);
+    }
+
+    @Test
+    void refuse_la_demande_passe_en_rejected_et_le_compte_reste_joueur() throws Exception {
+        UUID compte = creerCompteEnAttente();
+
+        envoyer(REFUSE, decision(REFUSE, UUID.randomUUID(), compte));
+
+        attendre(() -> statut(compte) == ManagerStatus.REJECTED);
+        assertThat(statut(compte)).isEqualTo(ManagerStatus.REJECTED);
+        assertThat(role(compte)).isEqualTo(PlatformRole.PLAYER);
+    }
+
+    private UUID creerCompteEnAttente() {
+        UUID id = creerCompte();
+        UserEntity user = users.findById(id).orElseThrow();
+        user.demanderGerance(ENVOI);
+        users.saveAndFlush(user);
+        return id;
+    }
+
+    private PlatformRole role(UUID compte) {
+        return users.findById(compte).map(UserEntity::getPlatformRole).orElse(null);
+    }
+
+    /** venue.application_approved ou _rejected (docs/events.md 1.7 ; jamais de motif). */
+    private static String decision(String type, UUID eventId, UUID ownerId) {
+        return """
+                {"eventId":"%s","type":"%s","version":1,"occurredAt":"2026-12-12T11:00:00Z",
+                 "producer":"venue-service","data":{"applicationId":"%s","ownerId":"%s","venueId":"%s",
+                 "decidedAt":"2026-12-12T11:00:00Z"}}
+                """.formatted(eventId, type, UUID.randomUUID(), ownerId, UUID.randomUUID());
+    }
+
     private UUID creerCompte() {
         UUID id = UUID.randomUUID();
         String telephone = "+2126" + String.format("%08d", ThreadLocalRandom.current().nextInt(100_000_000));
@@ -104,7 +160,11 @@ class DemandeGerantConsumerTests {
     }
 
     private void envoyer(String message) throws Exception {
-        kafkaTemplate.send(TOPIC, "cle", message).get(10, TimeUnit.SECONDS);
+        envoyer(TOPIC, message);
+    }
+
+    private void envoyer(String topic, String message) throws Exception {
+        kafkaTemplate.send(topic, "cle", message).get(10, TimeUnit.SECONDS);
     }
 
     /** Attend qu'une condition soit vraie, 30 secondes au maximum. */
