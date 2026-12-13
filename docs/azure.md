@@ -103,24 +103,37 @@ Le SIEM (ELK) tourne sur une **VM à part**, pas dans le cluster : sur le k3d d'
 | **Arrêt automatique** | Le workflow `marche-arret` désalloue la VM la nuit via le tag `arret-nuit = oui`. Pour démarrer la VM à la demande ou la désallouer après usage, contacter Aya (`az vm start -g rg-teamslot-siem -n vm-teamslot-siem` ou `az vm deallocate -g rg-teamslot-siem -n vm-teamslot-siem`). |
 | **Date de suppression** | **15 janvier 2027** (`siem_date_suppression` dans `infra/azure/variables.tf`) (étiquette `supprimer-le` sur chaque ressource). À cette date : PR qui retire `siem.tf`, puis Aya supprime `rg-teamslot-siem`. |
 
-**Clé Tailscale (jamais dans le dépôt ni dans l'état)**
+**Enrôlement Tailscale après le déploiement**
 
-`custom_data` finit dans l'état Terraform : la clé n'y passe pas. Elle est donnée **une seule fois** par Aya,
-après la création de la VM :
+1. Laila crée une clé à usage unique, pré-autorisée, avec `tag:siem` et une durée de validité d’une heure. Choisir un
+   appareil persistant pour qu’il conserve son identité pendant les arrêts de nuit.
+2. Aya utilise le script du dépôt avec Azure Managed Run Command. Exécuter depuis la racine du dépôt, dans Git Bash.
+   Lancer le bloc puis saisir la clé à l’invite. Utiliser une session sans traçage shell ni mode debug Azure CLI.
 
-1. Laila crée dans Tailscale une clé **à usage unique, éphémère, pré-autorisée, étiquetée `tag:siem`**, valable 1 h.
-2. Aya la colle sans l'afficher, puis lance le script relu du dépôt :
    ```bash
-   read -rs TS_KEY
-   az vm run-command invoke -g rg-teamslot-siem -n vm-teamslot-siem --command-id RunShellScript \
-     --scripts @deploy/siem/rejoindre-tailscale.sh --parameters "$TS_KEY" --query "value[0].message" -o tsv
-   unset TS_KEY
+   (
+     read -rsp 'Clé Tailscale : ' TS_KEY || exit 1
+     printf '\n'
+     az vm run-command create -g rg-teamslot-siem --run-command-name joindre-tailscale \
+       --vm-name vm-teamslot-siem --location denmarkeast \
+       --script "$(<deploy/siem/rejoindre-tailscale.sh)" --timeout-in-seconds 1800 \
+       --protected-parameters "TS_AUTHKEY=$TS_KEY" --output none
+   )
    ```
-3. Laila **révoque la clé** dans Tailscale juste après (elle ne sert plus à rien, mais on ne garde aucune clé active).
 
-**ACL Tailscale** (dans la console Tailscale) : `tag:siem` n'accepte que deux flux : le collecteur de logs du staging
-vers Elasticsearch (9200), et l'équipe vers Kibana (5601) pour la démo. Elasticsearch et Kibana gardent leur propre
-authentification. Rien d'autre n'entre.
+3. Aya vérifie la réussite avec `az vm run-command show -g rg-teamslot-siem --vm-name vm-teamslot-siem --run-command-name joindre-tailscale --instance-view --query instanceView.executionState -o tsv` renvoie `Succeeded`
+   puis supprime la ressource Run Command avec `az vm run-command delete -g rg-teamslot-siem --vm-name vm-teamslot-siem --run-command-name joindre-tailscale`.
+   Laila révoque la clé après la tentative. La clé est transmise hors de Terraform. L’appel CLI la fait transiter brièvement
+   dans les arguments du processus local d’Aya.
+
+**Politique Tailscale**
+
+- Autoriser uniquement les administratrices désignées à joindre `tag:siem` sur TCP 22. Ajouter une règle Tailscale SSH
+  pour ces mêmes personnes et le compte Linux `siemadmin`.
+- Autoriser le collecteur à joindre `tag:siem` sur TCP 9200 et l’équipe sur TCP 5601 pour la démo. Elasticsearch et
+  Kibana utilisent leur propre authentification.
+- Après l’enrôlement, vérifier l’accès d’administration et la sortie Internet de la VM. La sortie repose sur
+  `default_outbound_access_enabled = true` et reste à confirmer dans Azure.
 
 ## 2. Obtenir l'accès
 
