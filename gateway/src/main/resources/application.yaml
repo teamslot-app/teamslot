@@ -74,6 +74,9 @@ teamslot:
     login:
       max-attempts: ${LOGIN_MAX_ATTEMPTS:5}
       window-seconds: ${LOGIN_WINDOW_SECONDS:60}
+      # SCRUM-149 : nombre de proxys de confiance devant la passerelle (0 en local : pas de proxy).
+      # Ne jamais le mettre au-dessus du nombre réel de proxys : le client pourrait choisir sa clé.
+      trusted-proxies: ${LOGIN_TRUSTED_PROXIES:0}
 
 management:
   endpoints:

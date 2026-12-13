@@ -38,6 +38,10 @@ spec:
               value: "http://payment-service"
             - name: NOTIFICATION_URL
               value: "http://notification-service"
+            # SCRUM-149 : un proxy de confiance, Traefik (seul autorisé à joindre la passerelle :
+            # NetworkPolicy allow-traefik). Le client est l'adresse que Traefik ajoute à X-Forwarded-For.
+            - name: LOGIN_TRUSTED_PROXIES
+              value: "1"
             - name: JWT_JWK_SET_URI
               value: "http://identity-service/.well-known/jwks.json"
           securityContext:
