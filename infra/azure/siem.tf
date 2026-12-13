@@ -97,6 +97,7 @@ resource "azurerm_linux_virtual_machine" "siem" {
 
   admin_username                  = "siemadmin"
   disable_password_authentication = true
+  allow_extension_operations      = false
   admin_ssh_key {
     username   = "siemadmin"
     public_key = var.siem_admin_ssh_public_key
