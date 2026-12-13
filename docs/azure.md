@@ -170,18 +170,45 @@ Un nœud AKS coûte tant qu'il tourne : **on arrête le cluster quand personne n
 contrôle est gratuit ; on paie seulement le nœud.
 
 ```bash
-az aks start -g rg-teamslot-staging -n <NOM-DU-CLUSTER>    # quelques minutes
-az aks show  -g rg-teamslot-staging -n <NOM-DU-CLUSTER> --query powerState.code -o tsv   # Running / Stopped
-az aks stop  -g rg-teamslot-staging -n <NOM-DU-CLUSTER>
+az aks start -g rg-teamslot-staging -n aks-teamslot-staging    # quelques minutes
+az aks show  -g rg-teamslot-staging -n aks-teamslot-staging --query powerState.code -o tsv   # Running / Stopped
+az aks stop  -g rg-teamslot-staging -n aks-teamslot-staging
 ```
 
-- **Arrêt automatique (SCRUM-152, Sara)** : le cluster et les VM qui portent l'étiquette `arret-nuit = oui` sont
-  arrêtés **de 1 h à 9 h**, chaque jour, par un workflow GitHub qui utilise `id-github-marche-arret` (section 1.1).
-  La VM du SIEM doit porter cette étiquette, sinon le workflow ne la voit pas.
+### 3.1 Arrêt automatique : workflow `marche-arret` (SCRUM-152, Sara)
+
+Le workflow `.github/workflows/marche-arret.yml` utilise l'identité `id-github-marche-arret` (section 1.1). Heures en
+**UTC** (= heure du Maroc en décembre).
+
+| Heure (UTC) | Ce qui se passe |
+|---|---|
+| **22 h 13** | Désallocation des VM étiquetées `arret-nuit = oui` (VM du SIEM). **Le cluster reste allumé.** |
+| **23 h 17**, puis 0 h 43, 2 h 11, 4 h 37 | Arrêt du cluster AKS, et de nouveau les VM `arret-nuit = oui`. Il suffit qu'un seul de ces runs passe. |
+| **8 h 13**, puis 8 h 41 | Démarrage du cluster, et des seules VM étiquetées `demarrage-matin = oui` (**aucune** aujourd'hui : le SIEM se démarre à la main). |
+
+- **Pourquoi plusieurs horaires, jamais à l'heure pile** : GitHub retarde de plusieurs heures, ou saute, les workflows
+  planifiés quand il est chargé (surtout à :00). La nuit du 12 au 13/12, aucun run planifié n'est parti.
+- **Garde-fou** : un arrêt planifié qui part entre 7 h et 22 h, ou un démarrage qui part avant 7 h ou après 11 h, **ne
+  fait rien** (message « parti en retard : ignoré »). Un retard de GitHub ne coupe donc jamais le cluster en journée.
+  Conséquence : si les deux démarrages du matin sautent, il faut démarrer le cluster à la main (ci-dessous).
+- **Arrêter ou démarrer à la main, sans aucun droit Azure** : GitHub → **Actions → marche-arret → Run workflow** →
+  branche `main` → `stop` ou `start`. Toute membre qui a l'accès en écriture au dépôt peut le faire. `stop` arrête le
+  cluster **et** les VM `arret-nuit = oui`.
+- **Garder le cluster allumé une nuit (soirée de travail, veille de démo)** : GitHub → Settings → Secrets and
+  variables → Actions → **Variables** → `AKS_GARDER_ALLUME_JUSQUA` = date de la **soirée** concernée (`AAAA-MM-JJ`).
+  Les arrêts planifiés de cette soirée-là et de la nuit qui suit sont sautés (message « Arrêt reporté »). Le soir
+  suivant, l'arrêt reprend tout seul : rien à remettre à zéro. **La personne qui demande le report arrête le cluster
+  elle-même en finissant** (Run workflow → `stop`).
+- **Le jour de la démo** : mettre `AKS_GARDER_ALLUME_JUSQUA` à la date de la veille si l'équipe répète le soir ; le
+  matin, vérifier dans Actions que le run de 8 h 13 ou 8 h 41 a démarré le cluster, sinon **Run workflow → `start`**
+  au moins 15 min avant (démarrage du cluster, puis synchronisation d'Argo CD).
+- **Vérifier qu'un arrêt a eu lieu** : Actions → marche-arret → dernier run → étape « Cluster AKS » (« État après :
+  Stopped ») ; ou `az aks show … --query powerState.code`.
 - **Une VM s'arrête avec `az vm deallocate`**, jamais avec `az vm stop` seul : une VM simplement « arrêtée » garde sa
   machine réservée et **reste facturée**.
-- **À COMPLÉTER (Amira, SCRUM-151)** : `<NOM-DU-CLUSTER>`. **(Sara, SCRUM-152)** : le nom du workflow et comment le
-  suspendre le jour de la démo.
+- Limite connue : le rôle de `id-github-marche-arret` ne vérifie pas les étiquettes (Azure ne le permet pas) ; le
+  filtre est dans le workflow (risque accepté, `docs/security/threat-model.md`, section 6).
+
 - Après un démarrage : attendre qu'Argo CD ait synchronisé **avant** de tester (statut `deploy/staging` vert sur le
   dernier commit du robot, voir `docs/cd.md`).
 - Un pod qui redémarre juste après le démarrage peut être normal (sondes `startupProbe` des services Java). Vérifier à
