@@ -43,8 +43,7 @@ resource "azurerm_kubernetes_cluster" "staging" {
     mode = "Manual"
   }
 
-  automatic_upgrade_channel = "patch"
-  node_os_upgrade_channel   = "NodeImage"
+  node_os_upgrade_channel = "Unmanaged"
 
   tags = {
     projet = "teamslot"
