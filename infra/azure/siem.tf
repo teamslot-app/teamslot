@@ -7,7 +7,7 @@
 # - NSG : tout est refusé en entrée, y compris depuis le réseau virtuel ;
 # - pas de mot de passe : connexion par clé SSH, et seulement à travers Tailscale ;
 # - Trusted Launch (démarrage sécurisé et vTPM) ;
-# - arrêt automatique chaque soir et date de suppression en étiquette.
+# - désallocation nocturne via le workflow marche-arret et date de suppression en étiquette.
 #
 # Le groupe rg-teamslot-siem est créé hors Terraform par Aya (propriétaire), comme rg-teamslot-staging :
 # Terraform le lit sans le posséder.
@@ -22,8 +22,7 @@ locals {
     env          = "siem"
     ticket       = "SCRUM-159"
     responsable  = "laila"
-    arret-auto   = "22:00 UTC"
-    arret-nuit   = "oui" # SCRUM-152 : la marche-arrêt de Sara (1 h → 9 h) ne désalloue que les VM qui ont cette étiquette
+    arret-nuit   = "oui" # SCRUM-152 : marche-arret sélectionne les VM à désallouer avec ce tag.
     supprimer-le = var.siem_date_suppression
   }
 }
@@ -123,20 +122,6 @@ resource "azurerm_linux_virtual_machine" "siem" {
     offer     = "ubuntu-24_04-lts"
     sku       = "server"
     version   = "latest"
-  }
-}
-
-# Arrêt automatique chaque soir à 22:00 UTC (la VM ne coûte presque rien arrêtée et désallouée).
-resource "azurerm_dev_test_global_vm_shutdown_schedule" "siem" {
-  virtual_machine_id    = azurerm_linux_virtual_machine.siem.id
-  location              = data.azurerm_resource_group.siem.location
-  enabled               = true
-  daily_recurrence_time = "2200"
-  timezone              = "UTC"
-  tags                  = local.siem_tags
-
-  notification_settings {
-    enabled = false
   }
 }
 

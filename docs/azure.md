@@ -100,7 +100,7 @@ Le SIEM (ELK) tourne sur une **VM à part**, pas dans le cluster : sur le k3d d'
 | Ressources (Terraform, `infra/azure/siem.tf`) | `vnet-teamslot-siem`, `snet-siem`, `nsg-teamslot-siem`, `nic-teamslot-siem`, `vm-teamslot-siem` (Standard_B2s, Ubuntu 24.04, Trusted Launch) |
 | Réseau | **Aucune adresse IP publique.** NSG : toute entrée refusée, y compris depuis le réseau virtuel. Sortie vers Internet (paquets, images, coordination Tailscale) seulement. |
 | Accès | Par **Tailscale** uniquement (`teamslot-siem`), SSH par Tailscale. Pas de mot de passe. |
-| **Arrêt automatique** | **Chaque soir à 22:00 UTC** (`azurerm_dev_test_global_vm_shutdown_schedule`). La démarrer seulement quand on s'en sert : `az vm start -g rg-teamslot-siem -n vm-teamslot-siem` (par Aya, seule à avoir le droit). |
+| **Arrêt automatique** | Le workflow `marche-arret` désalloue la VM la nuit via le tag `arret-nuit = oui`. Pour démarrer la VM à la demande ou la désallouer après usage, contacter Aya (`az vm start -g rg-teamslot-siem -n vm-teamslot-siem` ou `az vm deallocate -g rg-teamslot-siem -n vm-teamslot-siem`). |
 | **Date de suppression** | **15 janvier 2027** (`siem_date_suppression` dans `infra/azure/variables.tf`) (étiquette `supprimer-le` sur chaque ressource). À cette date : PR qui retire `siem.tf`, puis Aya supprime `rg-teamslot-siem`. |
 
 **Clé Tailscale (jamais dans le dépôt ni dans l'état)**
