@@ -1,4 +1,4 @@
-# SCRUM-151 : cluster AKS du staging (niveau Free, un seul nœud). Voir ADR-018.
+# SCRUM-151 : cluster AKS du staging (niveau Free, deux nœuds). Voir ADR-018.
 # Région denmarkeast : spaincentral n'a aucune taille de machine autorisée pour l'abonnement.
 # Aucun output n'expose de kubeconfig.
 data "azurerm_client_config" "current" {}
@@ -20,8 +20,13 @@ resource "azurerm_kubernetes_cluster" "staging" {
   default_node_pool {
     name            = "system"
     vm_size         = "Standard_B2s_v2"
-    node_count      = 1
+    node_count      = 2
     os_disk_size_gb = 30
+
+    upgrade_settings {
+      max_surge       = "0"
+      max_unavailable = "1"
+    }
   }
 
   identity {
