@@ -1,12 +1,21 @@
 package ma.teamslot.apigateway.security;
 
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +42,14 @@ import reactor.core.publisher.Mono;
  *
  * Compteur en mémoire : suffisant avec une seule passerelle. Avec plusieurs réplicas,
  * il faudra un compteur partagé (Redis, prévu par la conception).
+ *
+ * SCRUM-149 :
+ * - Derrière l'Ingress, l'adresse vue est celle du proxy, la même pour tous : le client est alors lu
+ *   dans X-Forwarded-For, mais seulement l'entrée ajoutée par le proxy de confiance (on compte depuis
+ *   la droite : chaque proxy ajoute l'adresse qu'il voit à la fin). Ce qu'un client écrit lui-même
+ *   dans l'en-tête reste à gauche et n'est jamais pris en compte.
+ * - Aucune adresse IP dans les logs (donnée personnelle) : seulement une empreinte HMAC tronquée,
+ *   avec une clé aléatoire tirée au démarrage (non réversible, change à chaque redémarrage).
  */
 @Component
 @Order(-200) // avant la chaîne Spring Security (ordre -100)
@@ -46,19 +63,32 @@ public class LoginRateLimitFilter implements WebFilter {
     private final int maxAttempts;
     private final Duration window;
     private final Clock clock;
+    /** Nombre de proxys de confiance devant la passerelle (0 : on ne lit pas X-Forwarded-For). */
+    private final int trustedProxies;
+    private final byte[] logKey = new byte[32];
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
     @Autowired
     public LoginRateLimitFilter(@Value("${teamslot.rate-limit.login.max-attempts:5}") int maxAttempts,
-                                @Value("${teamslot.rate-limit.login.window-seconds:60}") long windowSeconds) {
-        this(maxAttempts, Duration.ofSeconds(windowSeconds), Clock.systemUTC());
+                                @Value("${teamslot.rate-limit.login.window-seconds:60}") long windowSeconds,
+                                @Value("${teamslot.rate-limit.login.trusted-proxies:0}") int trustedProxies) {
+        this(maxAttempts, Duration.ofSeconds(windowSeconds), Clock.systemUTC(), trustedProxies);
     }
 
     /** Constructeur utilisé par les tests, avec une horloge contrôlée. */
     LoginRateLimitFilter(int maxAttempts, Duration window, Clock clock) {
+        this(maxAttempts, window, clock, 0);
+    }
+
+    LoginRateLimitFilter(int maxAttempts, Duration window, Clock clock, int trustedProxies) {
+        if (trustedProxies < 0) {
+            throw new IllegalArgumentException("teamslot.rate-limit.login.trusted-proxies doit être >= 0");
+        }
         this.maxAttempts = maxAttempts;
         this.window = window;
         this.clock = clock;
+        this.trustedProxies = trustedProxies;
+        new SecureRandom().nextBytes(logKey);
     }
 
     @Override
@@ -69,11 +99,12 @@ public class LoginRateLimitFilter implements WebFilter {
         if (!isLogin) {
             return chain.filter(exchange);
         }
-        String client = clientKey(request);
+        String client = clientKey(request.getRemoteAddress(),
+                request.getHeaders().getValuesAsList("X-Forwarded-For"));
         if (tryAcquire(client)) {
             return chain.filter(exchange);
         }
-        log.warn("Limite de tentatives de connexion atteinte pour le client {}", client);
+        log.warn("Limite de tentatives de connexion atteinte (client {})", empreinte(client));
         return tooManyRequests(exchange);
     }
 
@@ -89,14 +120,44 @@ public class LoginRateLimitFilter implements WebFilter {
     }
 
     /**
-     * Identifie le client par son adresse IP.
-     * Derrière l'Ingress (SCRUM-34), l'adresse vue sera celle de l'Ingress : il faudra alors
-     * lire X-Forwarded-For, mais seulement s'il est posé par l'Ingress (sinon falsifiable).
+     * Identifie le client (SCRUM-149).
+     * Sans proxy de confiance : l'adresse de la connexion. Avec N proxys de confiance : la N-ième
+     * entrée de X-Forwarded-For en partant de la droite, c'est-à-dire celle qu'a écrite le proxy le
+     * plus éloigné en qui on a confiance. Si l'en-tête est absent ou trop court (requête qui n'est pas
+     * passée par tous les proxys), on garde l'adresse de la connexion.
      */
-    private static String clientKey(ServerHttpRequest request) {
-        return request.getRemoteAddress() != null && request.getRemoteAddress().getAddress() != null
-                ? request.getRemoteAddress().getAddress().getHostAddress()
+    String clientKey(InetSocketAddress remoteAddress, List<String> forwardedFor) {
+        String direct = remoteAddress != null && remoteAddress.getAddress() != null
+                ? remoteAddress.getAddress().getHostAddress()
                 : "inconnu";
+        if (trustedProxies == 0 || forwardedFor == null || forwardedFor.isEmpty()) {
+            return direct;
+        }
+        List<String> entries = new ArrayList<>();
+        for (String header : forwardedFor) {
+            for (String part : header.split(",")) {
+                String value = part.trim();
+                if (!value.isEmpty()) {
+                    entries.add(value);
+                }
+            }
+        }
+        if (entries.size() < trustedProxies) {
+            return direct;
+        }
+        return entries.get(entries.size() - trustedProxies);
+    }
+
+    /** Empreinte non réversible du client pour les logs : 8 caractères d'un HMAC-SHA256. */
+    String empreinte(String client) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(logKey, "HmacSHA256"));
+            byte[] hash = mac.doFinal(client.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash, 0, 4);
+        } catch (GeneralSecurityException e) {
+            return "indisponible";
+        }
     }
 
     private Mono<Void> tooManyRequests(ServerWebExchange exchange) {
