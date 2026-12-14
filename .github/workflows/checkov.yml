@@ -1,0 +1,50 @@
+# SCRUM-152 : analyse de sécurité de l'infrastructure Terraform (infra/azure) par checkov.
+# Bloquant : une règle en échec rend ce check rouge, et ci-gate bloque la fusion.
+# Exceptions : jamais globales. Chacune s'écrit sur la ressource concernée, avec sa justification
+# (#checkov:skip=ID:raison), comme #trivy:ignore dans aks.tf.
+# Le rapport SARIF part dans l'onglet Security du dépôt (Code scanning), même en cas d'échec.
+name: checkov
+
+on:
+  pull_request:
+    paths:
+      - "infra/azure/**"
+      - ".github/workflows/checkov.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/azure/**"
+      - ".github/workflows/checkov.yml"
+
+permissions: {}
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # Image épinglée par empreinte (bridgecrew/checkov:3.4.15). --network none : l'outil n'a aucun
+      # accès réseau (rien ne sort du runner) ; --skip-download : il n'essaie pas de joindre Prisma Cloud.
+      - name: checkov sur infra/azure
+        run: |
+          mkdir -p checkov-resultat
+          docker run --rm --network none \
+            -v "$GITHUB_WORKSPACE/infra/azure:/src:ro" \
+            -v "$GITHUB_WORKSPACE/checkov-resultat:/out" \
+            bridgecrew/checkov@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc \
+            -d /src --framework terraform --skip-download --compact \
+            --output cli --output sarif --output-file-path console,/out/checkov.sarif
+
+      - name: Rapport dans l'onglet Security
+        if: always() && hashFiles('checkov-resultat/checkov.sarif') != ''
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: checkov-resultat/checkov.sarif
+          category: checkov
