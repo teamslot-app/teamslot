@@ -21,3 +21,61 @@ patches:
       kind: Ingress
       metadata:
         name: web
+
+  - target: {kind: Deployment, name: gateway}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+
+  - target: {kind: Deployment, name: identity-service}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+
+  - target: {kind: Deployment, name: venue-service}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+
+  - target: {kind: Deployment, name: match-service}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+
+  - target: {kind: Deployment, name: payment-service}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+
+  - target: {kind: Deployment, name: service-template}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+
+  - target: {kind: Deployment, name: notification-service}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+
+images:
+  - name: curlimages/curl
+    digest: sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b
+  - name: apache/kafka
+    digest: sha256:bff074a5d0051dbc0bbbcd25b045bb1fe84833ec0d3c7c965d1797dd289ec88f
+  - name: busybox
+    digest: sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+  - name: mongo
+    digest: sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02
+  - name: mysql
+    digest: sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+  - name: postgres
+    digest: sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+  - name: redis
+    digest: sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe

@@ -155,3 +155,12 @@ Avant toute recréation : sauvegarder les clés de scellement (Sealed Secrets), 
 ### Accès Grafana et Argo CD
 
 Les `port-forward` de Grafana (3001) et d'Argo CD (8444) utilisent `--address 0.0.0.0` : ils sont exposés au réseau local tant qu'ils tournent. Les arrêter après usage, ou utiliser `--address "$(tailscale ip -4)"`.
+
+## Staging AKS : accès et maintenance (SCRUM-45)
+
+- Overlay : `deploy/k8s/overlays/staging-aks`. Application Argo CD : `deploy/argocd/staging-aks.yaml`.
+- HTTPS privé via l'opérateur Tailscale : https://teamslot-staging.tail764250.ts.net
+- Opérateur installé par Helm, hors Git : chart `tailscale/tailscale-operator` 1.104.7, namespace `tailscale`.
+- Secret `operator-oauth` créé à la main, hors Git (clés `client_id`, `client_secret`).
+- Proxy hors ligne (clé refusée) : supprimer la machine dans la console Tailscale, puis le Secret d'état et le pod `ts-*`, et redémarrer l'opérateur.
+- Correctifs Kubernetes et image des nœuds : manuels jusqu'à la fin du projet.
