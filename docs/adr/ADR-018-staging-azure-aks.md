@@ -54,3 +54,7 @@ Le groupe de ressources `rg-teamslot-staging` est en `spaincentral`, mais aucune
 - **Azure Blob** : pas d'API S3, un second adaptateur à écrire.
 - **Azure Key Vault** : migration de tous les secrets en 8 jours, trop risquée.
 - **Rester sur k3d seul** : garde la dépendance au PC d'une étudiante.
+
+## Mise à jour du 14/12
+
+Cette section remplace l'état décrit dans le périmètre au gel du code : le cluster AKS existe (2 nœuds `Standard_B2s_v2`, série burstable, 4 disques au plus par nœud) et le staging y est déployé, accessible via l'opérateur Tailscale au lieu de Traefik. Les mises à jour automatiques sont retirées. k3d reste le staging officiel jusqu'à la validation de la bascule.
