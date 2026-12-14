@@ -1,0 +1,18 @@
+# SCRUM-45 : les pods de l'opérateur Tailscale (namespace tailscale) peuvent joindre la passerelle et le front.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-tailscale
+  namespace: staging
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [gateway, teamslot]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+      ports:
+        - port: 8080

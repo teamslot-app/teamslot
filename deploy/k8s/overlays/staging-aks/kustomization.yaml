@@ -1,0 +1,23 @@
+# SCRUM-45 : staging sur AKS. Reprend l'overlay staging (k3d) sans le modifier,
+# retire les Ingress Traefik (classe absente sur AKS) et ajoute l'accès HTTPS privé via Tailscale.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../staging
+  - ingress-tailscale.yaml
+  - network-policy-tailscale.yaml
+patches:
+  - target: {kind: Ingress, name: api}
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: api
+  - target: {kind: Ingress, name: web}
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: web

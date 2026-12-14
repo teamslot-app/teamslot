@@ -1,0 +1,20 @@
+# SCRUM-45 : Application Argo CD du cluster AKS (appliquée à la main sur AKS, comme staging.yaml sur k3d).
+# Pointe vers l'overlay staging-aks. Pas d'annotations notifications : le statut deploy/staging reste celui de k3d.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: teamslot-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/teamslot-app/teamslot.git
+    targetRevision: main
+    path: deploy/k8s/overlays/staging-aks
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
