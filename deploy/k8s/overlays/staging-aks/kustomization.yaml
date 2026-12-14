@@ -58,11 +58,6 @@ patches:
         path: /spec/template/spec/containers/0/resources/requests/cpu
         value: 250m
 
-  - target: {kind: Deployment, name: notification-service}
-    patch: |-
-      - op: replace
-        path: /spec/template/spec/containers/0/resources/requests/cpu
-        value: 250m
 
 images:
   - name: curlimages/curl
