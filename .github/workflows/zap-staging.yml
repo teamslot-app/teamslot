@@ -16,7 +16,7 @@ concurrency:
 env:
   # Cible fixe : le staging uniquement (PC d'Amira, HTTPS par Tailscale, SCRUM-34). Jamais la production.
   # Le front (Ingress /) et la passerelle (Ingress /api) sont derrière la même adresse.
-  STAGING: https://amira.tail764250.ts.net:8443
+  STAGING: https://teamslot-staging.tail764250.ts.net
 jobs:
   scan:
     runs-on: ubuntu-latest
