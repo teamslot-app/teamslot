@@ -5,7 +5,7 @@ metadata:
   namespace: siem-aks-test
   annotations:
     tailscale.com/tailnet-fqdn: teamslot-siem.tail4bd74d.ts.net
-    tailscale.com/tags: tag:k8s-egress-siem
+    tailscale.com/proxy-group: siem-egress
 spec:
   type: ExternalName
   # L'opérateur remplace cette valeur par le nom du Service du proxy.
