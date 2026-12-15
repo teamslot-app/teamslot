@@ -50,7 +50,10 @@
 | SCRUM-74 Publier un terrain et ses créneaux | Joueur → 403 ; créneaux qui se chevauchent → 409 | `PublicationTerrainTests` | CI venue | |
 | SCRUM-139 Voir les réservations de mon terrain | Gérant d'un autre terrain → 403 ; aucune donnée personnelle de joueur | `ReservationsGerantTests` | CI venue | |
 | SCRUM-75 Confirmer l'encaissement sur place | Seul le gérant du terrain confirme | `EncaissementSurPlaceTests` | CI payment | |
-| SCRUM-137 Valider ou refuser un dossier (Sara) | | | | |
+| SCRUM-137 Valider ou refuser un dossier | Seul `ADMIN` accède aux routes : sans jeton → 401 ; joueur ou gérant → 403 ; personne ne juge son propre dossier → 403 ; brouillon introuvable comme un dossier inconnu → 404 | `AdministrationDossiersTests` | CI venue | |
+| SCRUM-137 Valider ou refuser un dossier | Valider publie le terrain, une seule fois : 2ᵉ validation → 409, un seul terrain et un seul événement ; refus avec un motif que le propriétaire lit puis corrige | `AdministrationDossiersTests` | CI venue | |
+| SCRUM-137 Valider ou refuser un dossier | Dossier validé → rôle `VENUE_MANAGER` une seule fois ; refusé → `REJECTED`, le compte reste joueur | `DemandeGerantConsumerTests` | CI identity | |
+| SCRUM-137 Valider ou refuser un dossier | Rôle `ADMIN` seulement pour une adresse vérifiée de `TEAMSLOT_ADMIN_EMAILS`, recalculé à chaque émission de jeton (connexion et renouvellement) | `AdministrateursTests` | CI identity | |
 | SCRUM-141 Espace gérant : mon terrain, créneaux, réservations | Un compte gérant sans dossier validé n'a aucun terrain et ne déclenche aucun autre appel ; heures publiées en UTC à partir de l'heure du Maroc ; chevauchement (409) et terrain d'un autre gérant (403) expliqués ; encaissement seulement après confirmation | `EspaceGerant.test.tsx` (gerant), `ReservationsGerantTests` (venue) | CI gerant, CI venue | |
 | SCRUM-146 Formulaire du dossier de terrain | Fichier de plus de 5 Mo ou d'un autre type refusé sans appel au serveur ; 6 photos au plus ; envoi incomplet (409) → retour à l'étape qui manque ; dossier envoyé non modifiable ; carte OpenStreetMap avec attribution et Referer limité à l'origine | `InscrireMonTerrain.test.tsx`, `regles.test.ts`, `gardeFou.test.ts` (gerant) | CI gerant | |
 
