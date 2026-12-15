@@ -1,0 +1,6 @@
+misconfigurations:
+  - id: AVD-KSV-0108
+    paths:
+      - deploy/siem/aks-network-test/service-siem-es.yaml
+    expired_at: 2026-12-29
+    statement: "SCRUM-159 : Service ExternalName requis pour le proxy de sortie Tailscale du test AKS, limité à Elasticsearch sur TCP 9200 et vérifié par TLS."

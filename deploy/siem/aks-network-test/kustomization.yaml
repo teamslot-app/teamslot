@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: siem-aks-test
 resources:
   - egress.yaml
+  - service-siem-es.yaml
   - job.yaml
 configMapGenerator:
   - name: siem-ca

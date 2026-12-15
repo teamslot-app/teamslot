@@ -2,6 +2,8 @@
 
 Ce test complète la preuve obtenue depuis k3d. Le Job envoie une requête HTTPS anonyme à Elasticsearch via un proxy de sortie Tailscale dédié. `curl --connect-to` garde le nom Tailscale pour la vérification TLS et dirige la connexion vers le Service Kubernetes. Le Job réussit uniquement sur HTTP 401, qui confirme que le pod atteint Elasticsearch et que le service demande une authentification.
 
+Trivy signale le Service `ExternalName` requis par l'opérateur (AVD-KSV-0108). L'exception proposée dans `.trivyignore.yaml` couvre uniquement `service-siem-es.yaml` et expire le 29 décembre 2026. Ce Service porte le nom du proxy interne une fois réconcilié par l'opérateur. La sortie du Job est limitée à ce proxy sur TCP 9200, avec validation TLS au nom du SIEM. Supprimer l'exception lorsque ce test temporaire est retiré du dépôt.
+
 ## Avant la séance
 
 - Vérifier que l'opérateur AKS peut joindre la VM dans son tailnet. Un simple partage de machine à une personne sur un autre tailnet ne donne pas accès au proxy étiqueté d'AKS.
