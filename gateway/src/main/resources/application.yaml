@@ -83,3 +83,12 @@ management:
     web:
       exposure:
         include: health,prometheus
+
+# SCRUM-159 : journaux JSON (même format que les services), lus par le SIEM.
+logging:
+  structured:
+    format:
+      console: logstash
+    json:
+      add:
+        service: ${spring.application.name}
