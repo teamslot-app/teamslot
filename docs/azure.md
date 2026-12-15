@@ -4,11 +4,11 @@ Ce document est la **procédure à suivre** pour utiliser le staging TeamSlot : 
 arrêter le cluster, surveiller les crédits, utiliser le cluster k3d, et savoir qui contacter.
 Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sans aide et y arrive.**
 
-> **État au 12/12** : le cluster AKS n'est pas encore créé (SCRUM-45/151, Amira). Terraform et son pipeline OIDC sont
-> sur `main` (SCRUM-43, section 1.1). **Le staging officiel de la démo est le cluster k3d d'Amira** (décision de Laila, PO, 10/12) :
-> c'est lui qu'Argo CD synchronise, à l'adresse de la section 5. Les sections 3 et 4 s'appliqueront quand AKS existera.
+> **État au 15/12** : **le staging officiel de la démo est AKS** (`aks-teamslot-staging`), validé par Amira
+> (SCRUM-45 : Argo CD, smoke-test, E2E et ZAP), décision de Laila (PO) du 15/12. Le cluster **k3d d'Amira reste le
+> secours** : section 5 pour l'adresse, la bascule et le retour.
 >
-> Les passages marqués **À COMPLÉTER** dépendent de travaux en cours (AKS : Amira ; arrêt de nuit : Sara).
+> L'arrêt de nuit automatique n'agit pas (section 3.1) : **arrêter AKS à la main** après usage.
 > Le budget et les alertes de crédits sont en place depuis le 12/12 (section 4).
 
 ## 1. Ce qui existe
@@ -21,7 +21,7 @@ Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sa
 | Groupe du SIEM | `rg-teamslot-siem`, région `denmarkeast` (la taille `Standard_B2s` y est disponible), étiquettes `projet=teamslot`, `env=siem`. Créé le 12/12 pour la VM du SIEM (SCRUM-159) | Aya (création), Laila (contenu, par Terraform) |
 | Régions autorisées | Imposées par la politique d'Azure for Students : `germanywestcentral`, `denmarkeast`, `spaincentral`, `polandcentral`, `italynorth`. **`francecentral` est refusée** (`RequestDisallowedByPolicy`). | (Azure) |
 | Fournisseurs de ressources enregistrés | `Microsoft.Network`, `Microsoft.ContainerService`, `Microsoft.Compute`, `Microsoft.Storage`, `Microsoft.ManagedIdentity` (9/12) | Aya |
-| Cluster AKS | `aks-teamslot-staging` dans `rg-teamslot-staging`, région `denmarkeast` (Terraform, `infra/azure/aks.tf`). Niveau **Free**, **2 nœuds** `Standard_B2s_v2` (2 vCPU, 8 Go, disque de 30 Go) depuis #336 : 4 disques au plus par nœud, 7 demandés par le staging. Compte local désactivé, **Azure RBAC** pour Kubernetes, réseau Azure CNI overlay + **Calico** (NetworkPolicies appliquées), mises à jour automatiques retirées (#340). Accès privé par Tailscale (#346). Le k3d reste le staging officiel tant que la bascule n'est pas validée (ADR-018) | Amira |
+| Cluster AKS | `aks-teamslot-staging` dans `rg-teamslot-staging`, région `denmarkeast` (Terraform, `infra/azure/aks.tf`). Niveau **Free**, **2 nœuds** `Standard_B2s_v2` (2 vCPU, 8 Go, disque de 30 Go) depuis #336 : 4 disques au plus par nœud, 7 demandés par le staging. Compte local désactivé, **Azure RBAC** pour Kubernetes, réseau Azure CNI overlay + **Calico** (NetworkPolicies appliquées), mises à jour automatiques retirées (#340). Accès privé par Tailscale (#346). **Staging officiel de la démo depuis le 15/12** (décision de Laila), k3d en secours (section 5) | Amira |
 | Infrastructure as code | Dossier `infra/azure` (Terraform), pipeline `.github/workflows/infra.yml` : détails en section 1.1. Le groupe de ressources est créé hors Terraform : Terraform le **lit** (`data "azurerm_resource_group"`), il ne le crée pas. | Sara |
 
 ### Rôles (moindre privilège)
@@ -269,19 +269,44 @@ Le workflow `.github/workflows/marche-arret.yml` utilise l'identité `id-github-
   ce qui consomme les crédits. Exceptions : un test de droits, supprimé aussitôt (preuve de SCRUM-41), et le compte de
   stockage de l'état Terraform (section 1.1).
 
-## 5. Le cluster k3d d'Amira (staging de la démo aujourd'hui, secours ensuite)
+## 5. Staging officiel (AKS) et secours (k3d d'Amira)
 
-**Aujourd'hui**, le cluster k3d sur le PC d'Amira est le staging officiel de la démo (décision de Laila, 10/12).
-Argo CD le synchronise avec `deploy/k8s/overlays/staging`. Quand AKS existera, il redeviendra le plan de secours si
-Azure n'est pas disponible (crédits épuisés, panne).
+**Décision du 15/12 (Laila, PO)** : la démo se fait sur **AKS** ; le cluster **k3d** sur le PC d'Amira est le
+**secours** (crédits épuisés, panne d'Azure ou de l'opérateur Tailscale). Les deux clusters ont chacun leur Argo CD,
+qui suit `main` : le k3d avec `deploy/argocd/staging.yaml` (overlay `staging`), AKS avec
+`deploy/argocd/staging-aks.yaml` (overlay `staging-aks`, qui reprend `staging`). Détails techniques : `docs/cluster.md`.
 
-- Mise en route, accès par Tailscale et HTTPS : `docs/cluster.md`.
-- Adresse du staging k3d : `https://amira.tail764250.ts.net:8443` (réseau Tailscale de l'équipe). Elle ne répond que si
-  le PC d'Amira est allumé et connecté : ce n'est pas un bug. **Avant de conclure à une panne, demander à Amira si son
-  PC est allumé.**
-- Le jour de la démo : prévenir Amira la veille pour que son PC reste allumé, branché et connecté à Tailscale.
-- **À COMPLÉTER (Amira, quand AKS existera)** : comment passer d'Argo CD sur le k3d à Argo CD sur AKS (quelle adresse
-  annoncer à l'équipe et au professeur), et comment revenir sur le k3d en secours.
+| | AKS (officiel) | k3d (secours) |
+|---|---|---|
+| Adresse (réseau Tailscale de l'équipe) | `https://teamslot-staging.tail764250.ts.net` | `https://amira.tail764250.ts.net:8443` |
+| Allumé quand | Après `az aks start` (section 3) | Quand le PC d'Amira est allumé et connecté à Tailscale |
+| Statut `deploy/staging` sur les commits | **Non** : l'application Argo CD d'AKS n'a pas d'annotations de notification (pour ne pas écrire de statut en double) | Oui |
+| Données (comptes, terrains, réservations) | Bases d'AKS | Bases **séparées** : un compte créé sur AKS n'existe pas sur le k3d |
+
+**Avant la démo (la veille et une heure avant)**
+1. Si l'équipe répète le soir : régler `AKS_GARDER_ALLUME_JUSQUA` (section 3.1).
+2. Démarrer AKS (`az aks start`, section 3) et vérifier `Running`.
+3. Amira vérifie dans l'Argo CD d'AKS que l'application `teamslot-staging` est **Synced** et **Healthy**, et que les
+   Jobs du smoke-test et de l'E2E ont réussi.
+4. Ouvrir l'adresse d'AKS depuis le poste de la démo (Tailscale connecté) et se connecter avec les comptes de démo.
+5. Prévenir Amira pour que son PC reste allumé, branché et connecté à Tailscale : le secours doit être prêt.
+
+**Basculer vers le k3d (secours)**
+1. Amira allume son PC, démarre le cluster k3d et Tailscale, puis vérifie dans l'Argo CD du k3d : **Synced** et
+   **Healthy** (il suit `main`, comme AKS).
+2. Annoncer à l'équipe (et au professeur pendant la démo) l'adresse du k3d.
+3. Se connecter avec des comptes **qui existent sur le k3d** (les données ne sont pas partagées) : préparer ces comptes
+   à l'avance.
+4. Le gérant n'a d'Ingress sur aucun des deux clusters : sur le k3d, `port-forward` lancé par Amira (procédure de
+   SCRUM-142).
+
+**Revenir sur AKS**
+1. `az aks start` (section 3) si le cluster était arrêté ; attendre `Running`.
+2. Amira vérifie l'Argo CD d'AKS : **Synced**, **Healthy**, smoke-test et E2E réussis.
+3. Annoncer de nouveau l'adresse d'AKS. Après usage, **arrêter AKS à la main** (l'arrêt de nuit n'agit pas, section 3.1).
+
+Une adresse qui ne répond pas n'est pas forcément une panne : vérifier d'abord que Tailscale est connecté, puis
+qu'AKS est `Running` (ou que le PC d'Amira est allumé, pour le k3d).
 
 ## 6. Pièges connus
 
