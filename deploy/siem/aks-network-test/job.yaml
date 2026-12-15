@@ -1,0 +1,56 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: siem-https-probe
+spec:
+  activeDeadlineSeconds: 240
+  backoffLimit: 4
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: siem-https-probe
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: curl
+          image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              host=teamslot-siem.tail4bd74d.ts.net
+              proxy=siem-es.siem-aks-test.svc.cluster.local
+              status=$(curl --silent --show-error --noproxy '*' \
+                --connect-timeout 8 --max-time 15 --cacert /siem-ca/ca.crt \
+                --connect-to "$host:9200:$proxy:9200" \
+                --output /dev/null --write-out '%{http_code}' "https://$host:9200/")
+              if [ "$status" != 401 ]; then
+                printf 'HTTP %s avec TLS vérifié. Attendu : 401.\n' "$status" >&2
+                exit 1
+              fi
+              printf 'AKS -> Elasticsearch : HTTP 401, TLS vérifié.\n'
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 32Mi
+          volumeMounts:
+            - name: siem-ca
+              mountPath: /siem-ca
+              readOnly: true
+      volumes:
+        - name: siem-ca
+          configMap:
+            name: siem-ca
