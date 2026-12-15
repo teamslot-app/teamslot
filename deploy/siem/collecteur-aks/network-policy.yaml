@@ -26,5 +26,6 @@ spec:
               tailscale.com/parent-resource-type: proxygroup
               tailscale.com/parent-resource: siem-egress
       ports:
-        # Port interne observé. Confirmer le targetPort avant de déployer.
-        - {protocol: TCP, port: 10856}
+        # targetPort du Service créé par l'opérateur pour siem-es-collecteur.
+        # Relever la valeur après création du Service (voir README).
+        - {protocol: TCP, port: 10226}
