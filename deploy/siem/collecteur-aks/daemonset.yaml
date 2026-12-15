@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fluent-bit
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluent-bit
+spec:
+  selector:
+    matchLabels:
+      app: siem-fluent-bit
+  template:
+    metadata:
+      labels:
+        app: siem-fluent-bit
+    spec:
+      serviceAccountName: fluent-bit
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: fluent-bit
+          image: ghcr.io/fluent/fluent-bit:5.2.1@sha256:8db4e4fc1009fd6dabac7e6a3366ad006ca0c3a140ea938db79044d52964943d
+          args: ["-c", "/etc/teamslot-fluent-bit/fluent-bit.conf"]
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 150Mi
+          env:
+            - name: SIEM_SERVICE
+              value: siem-es.siem-aks-test.svc.cluster.local
+            - name: SIEM_HOSTNAME
+              value: teamslot-siem.tail4bd74d.ts.net
+            - name: SIEM_USER
+              valueFrom:
+                secretKeyRef:
+                  name: siem-collecteur-es
+                  key: ES_USER
+            - name: SIEM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: siem-collecteur-es
+                  key: ES_PASSWORD
+          volumeMounts:
+            - name: pod-logs
+              mountPath: /host/var/log/pods
+              readOnly: true
+            - name: config
+              mountPath: /etc/teamslot-fluent-bit
+              readOnly: true
+            - name: ca
+              mountPath: /etc/teamslot-ca
+              readOnly: true
+            - name: tail-state
+              mountPath: /var/lib/fluent-bit
+      volumes:
+        - name: pod-logs
+          hostPath:
+            path: /var/log/pods
+            type: Directory
+        - name: config
+          configMap:
+            name: fluent-bit
+        - name: ca
+          configMap:
+            name: siem-ca
+        - name: tail-state
+          emptyDir:
+            sizeLimit: 32Mi
