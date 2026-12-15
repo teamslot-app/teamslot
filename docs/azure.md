@@ -176,7 +176,20 @@ Le SIEM (ELK) tourne sur une **VM à part**, pas dans le cluster : sur le k3d d'
    az account show --query "{abonnement:name, etat:state}" -o table
    ```
 
-   On attend `Azure for Students` et `Enabled`.
+   On attend `Azure for Students` et `Enabled`. Si un autre abonnement s'affiche, on n'est pas dans le bon annuaire :
+   recommencer `az login` avec le bon domaine.
+
+   **Où trouver le domaine de l'annuaire** : il n'est **jamais** écrit dans le dépôt (section 7). Le demander **en
+   privé** à Aya (propriétaire), et remplacer tout `<domaine-de-l-annuaire>`, chevrons compris, par la vraie valeur.
+3. Vérifier ses **propres droits** (dans PowerShell) :
+
+   ```powershell
+   az role assignment list --all --assignee "$(az ad signed-in-user show --query id -o tsv)" --query "[].{role:roleDefinitionName, portee:resourceGroup}" -o table
+   ```
+
+   On attend le rôle de la section 1 sur `rg-teamslot-staging` (Contributeur ou Lecteur), et rien d'autre. Un rôle en
+   plus, ou un rôle sur un autre groupe : prévenir Aya. Ne pas coller cette sortie dans le groupe ni dans Jira sans la
+   relire (elle peut contenir des identifiants).
 
 ## 3. Démarrer et arrêter le cluster
 
@@ -284,6 +297,8 @@ Azure n'est pas disponible (crédits épuisés, panne).
 | `az role definition list --name "<rôle personnalisé>"` ne renvoie rien | Un rôle personnalisé n'apparaît que dans les portées où il est attribuable (ici des groupes, pas l'abonnement) | Ajouter `--scope` avec l'identifiant du groupe |
 | Fichier JSON écrit par PowerShell 5 pour `az role definition create` | `Set-Content -Encoding utf8` ajoute une marque invisible (BOM) en tête du fichier, que certains outils refusent | Par précaution, écrire le fichier avec `-Encoding ascii` (sans accents dans le JSON) |
 | La VM est « arrêtée » mais les coûts continuent | `az vm stop` éteint le système sans libérer la machine | `az vm deallocate` (section 3) |
+| La VM du SIEM est encore allumée le matin (arrêt de nuit manqué) | Les runs planifiés de `marche-arret` partent avec des heures de retard et le garde-fou les ignore (section 3.1, #360) | Si personne n'en a besoin, la propriétaire (seule habilitée sur `rg-teamslot-siem`) lance `az vm deallocate -g rg-teamslot-siem -n vm-teamslot-siem`, puis vérifie : `az vm get-instance-view -g rg-teamslot-siem -n vm-teamslot-siem --query "instanceView.statuses[?starts_with(code, 'PowerState')].displayStatus" -o tsv` doit afficher `VM deallocated` |
+| Après `az vm start`, le SIEM ne reçoit plus rien | Elasticsearch ou Kibana n'ont pas redémarré avec la VM | Depuis un poste autorisé sur `tag:siem` (section 1.2) : `curl -s -o /dev/null -w "%{http_code}" https://teamslot-siem.tail764250.ts.net:9200/` doit afficher `401` (Elasticsearch répond et demande une authentification) ; Kibana doit ouvrir sa page de connexion. Sinon, prévenir Laila. Ne jamais ajouter `-k` ni passer outre un avertissement de certificat |
 
 ## 7. Ce qu'on ne fait jamais
 
