@@ -201,6 +201,11 @@ Le workflow `.github/workflows/marche-arret.yml` utilise l'identité `id-github-
 
 - **Pourquoi plusieurs horaires, jamais à l'heure pile** : GitHub retarde de plusieurs heures, ou saute, les workflows
   planifiés quand il est chargé (surtout à :00). La nuit du 12 au 13/12, aucun run planifié n'est parti.
+- **⚠️ Constat du 15/12 : l'arrêt automatique n'agit pas en pratique.** Les runs planifiés partent avec **16 à 21 h de
+  retard** (l'arrêt de 23 h 17 est parti à 16 h, run #10 ; celui de 4 h 37 à 21 h, run #6 ; le démarrage de 8 h 13 à
+  5 h, run #7). Le garde-fou les ignore tous : le cluster n'est jamais coupé en journée, mais il n'est pas non plus
+  arrêté la nuit. **Coût réel : ~0,45 $/jour** (13 et 14/12, Cost analysis), donc pas de risque pour la soutenance.
+  En attendant SCRUM-160 (arrêt planifié dans Azure), arrêter à la main en fin de journée (**Run workflow → `stop`**).
 - **Garde-fou** : un arrêt planifié qui part entre 7 h et 22 h, ou un démarrage qui part avant 7 h ou après 11 h, **ne
   fait rien** (message « parti en retard : ignoré »). Un retard de GitHub ne coupe donc jamais le cluster en journée.
   Conséquence : si les deux démarrages du matin sautent, il faut démarrer le cluster à la main (ci-dessous).
