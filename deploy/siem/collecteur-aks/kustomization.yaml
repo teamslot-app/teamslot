@@ -3,6 +3,8 @@ kind: Kustomization
 namespace: logging
 resources:
   - namespace.yaml
+  - service-siem-es.yaml
+  - sealed-secrets/siem-collecteur-es.yaml
   - daemonset.yaml
   - network-policy.yaml
 configMapGenerator:

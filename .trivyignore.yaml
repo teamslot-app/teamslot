@@ -4,3 +4,33 @@ misconfigurations:
       - deploy/siem/aks-network-test/service-siem-es.yaml
     expired_at: 2026-12-29
     statement: "SCRUM-159 : Service ExternalName requis pour le proxy de sortie Tailscale du test AKS, limité à Elasticsearch sur TCP 9200 et vérifié par TLS."
+  - id: AVD-KSV-0108
+    paths:
+      - deploy/siem/collecteur-aks/service-siem-es.yaml
+    expired_at: 2026-12-29
+    statement: "SCRUM-159 : Service ExternalName requis pour le proxy de sortie Tailscale du collecteur Fluent Bit, limité à Elasticsearch sur TCP 9200 et vérifié par TLS."
+  - id: AVD-KSV-0012
+    paths:
+      - deploy/siem/collecteur-aks/daemonset.yaml
+    expired_at: 2026-12-29
+    statement: "SCRUM-159 : Fluent Bit en root pour le seul pilote AKS (logs CRI root:root 0640). Montage /var/log/pods en lecture seule, privileged false, sans élévation, capacités ALL retirées, collecte limitée aux événements de la passerelle. Revu par Amira et Sara."
+  - id: AVD-KSV-0020
+    paths:
+      - deploy/siem/collecteur-aks/daemonset.yaml
+    expired_at: 2026-12-29
+    statement: "SCRUM-159 : Fluent Bit en root pour le seul pilote AKS (logs CRI root:root 0640). Montage /var/log/pods en lecture seule, privileged false, sans élévation, capacités ALL retirées, collecte limitée aux événements de la passerelle. Revu par Amira et Sara."
+  - id: AVD-KSV-0021
+    paths:
+      - deploy/siem/collecteur-aks/daemonset.yaml
+    expired_at: 2026-12-29
+    statement: "SCRUM-159 : Fluent Bit en root pour le seul pilote AKS (logs CRI root:root 0640). Montage /var/log/pods en lecture seule, privileged false, sans élévation, capacités ALL retirées, collecte limitée aux événements de la passerelle. Revu par Amira et Sara."
+  - id: AVD-KSV-0029
+    paths:
+      - deploy/siem/collecteur-aks/daemonset.yaml
+    expired_at: 2026-12-29
+    statement: "SCRUM-159 : Fluent Bit en root pour le seul pilote AKS (logs CRI root:root 0640). Montage /var/log/pods en lecture seule, privileged false, sans élévation, capacités ALL retirées, collecte limitée aux événements de la passerelle. Revu par Amira et Sara."
+  - id: AVD-KSV-0105
+    paths:
+      - deploy/siem/collecteur-aks/daemonset.yaml
+    expired_at: 2026-12-29
+    statement: "SCRUM-159 : Fluent Bit en root pour le seul pilote AKS (logs CRI root:root 0640). Montage /var/log/pods en lecture seule, privileged false, sans élévation, capacités ALL retirées, collecte limitée aux événements de la passerelle. Revu par Amira et Sara."

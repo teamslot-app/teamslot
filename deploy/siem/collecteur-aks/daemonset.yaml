@@ -19,11 +19,12 @@ spec:
     spec:
       serviceAccountName: fluent-bit
       automountServiceAccountToken: false
+      # Exception du pilote : les fichiers CRI de la passerelle sont root:root 0640
+      # sur les nœuds AKS. Voir le README et .trivyignore.yaml.
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 65532
-        runAsGroup: 65532
-        fsGroup: 65532
+        runAsNonRoot: false
+        runAsUser: 0
+        runAsGroup: 0
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -45,7 +46,7 @@ spec:
               memory: 150Mi
           env:
             - name: SIEM_SERVICE
-              value: siem-es.siem-aks-test.svc.cluster.local
+              value: siem-es-collecteur.logging.svc.cluster.local
             - name: SIEM_HOSTNAME
               value: teamslot-siem.tail4bd74d.ts.net
             - name: SIEM_USER
