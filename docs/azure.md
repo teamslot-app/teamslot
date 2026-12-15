@@ -21,7 +21,7 @@ Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sa
 | Groupe du SIEM | `rg-teamslot-siem`, région `denmarkeast` (la taille `Standard_B2s` y est disponible), étiquettes `projet=teamslot`, `env=siem`. Créé le 12/12 pour la VM du SIEM (SCRUM-159) | Aya (création), Laila (contenu, par Terraform) |
 | Régions autorisées | Imposées par la politique d'Azure for Students : `germanywestcentral`, `denmarkeast`, `spaincentral`, `polandcentral`, `italynorth`. **`francecentral` est refusée** (`RequestDisallowedByPolicy`). | (Azure) |
 | Fournisseurs de ressources enregistrés | `Microsoft.Network`, `Microsoft.ContainerService`, `Microsoft.Compute`, `Microsoft.Storage`, `Microsoft.ManagedIdentity` (9/12) | Aya |
-| Cluster AKS | **À COMPLÉTER (Amira, SCRUM-151)** : nom, version, taille et nombre de nœuds, niveau Free | Amira |
+| Cluster AKS | `aks-teamslot-staging` dans `rg-teamslot-staging`, région `denmarkeast` (Terraform, `infra/azure/aks.tf`). Niveau **Free**, **2 nœuds** `Standard_B2s_v2` (2 vCPU, 8 Go, disque de 30 Go) depuis #336 : 4 disques au plus par nœud, 7 demandés par le staging. Compte local désactivé, **Azure RBAC** pour Kubernetes, réseau Azure CNI overlay + **Calico** (NetworkPolicies appliquées), mises à jour automatiques retirées (#340). Accès privé par Tailscale (#346). Le k3d reste le staging officiel tant que la bascule n'est pas validée (ADR-018) | Amira |
 | Infrastructure as code | Dossier `infra/azure` (Terraform), pipeline `.github/workflows/infra.yml` : détails en section 1.1. Le groupe de ressources est créé hors Terraform : Terraform le **lit** (`data "azurerm_resource_group"`), il ne le crée pas. | Sara |
 
 ### Rôles (moindre privilège)
@@ -33,6 +33,7 @@ Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sa
 | Sara | Contributeur | `rg-teamslot-staging` seulement |
 | Laila | Lecteur | `rg-teamslot-staging` seulement |
 | Sara | Cost Management Contributor | Abonnement : voir les coûts et gérer les budgets, **aucune action sur les ressources** (12/12, SCRUM-40) |
+| Amira | Azure Kubernetes Service RBAC Cluster Admin + Azure Kubernetes Service Cluster User Role | Cluster `aks-teamslot-staging` **seulement** (pas le groupe) : administrer Kubernetes et obtenir le kubeconfig (sans mot de passe, par Entra ID) |
 
 - Aucun rôle d'**annuaire** (comme « Administrateur général ») n'est donné aux invitées.
 - Un **Contributeur** crée et supprime des ressources dans le groupe, mais ne peut **ni** donner de droits **ni** agir
@@ -48,7 +49,7 @@ durée, et Azure ne l'accepte que s'il correspond exactement au **sujet** enregi
 
 | Identité (dans `rg-teamslot-staging`) | Quand | Sujet fédéré accepté | Rôles |
 |---|---|---|---|
-| `id-github-plan` | Chaque PR qui touche `infra/azure` | `repo:teamslot-app@333815736/teamslot@1387646603:pull_request` | Lecteur sur le groupe ; Storage Blob Data **Reader** sur le conteneur `tfstate` |
+| `id-github-plan` | Chaque PR qui touche `infra/azure` | `repo:teamslot-app@333815736/teamslot@1387646603:pull_request` | Lecteur sur le groupe ; Storage Blob Data **Reader** sur le conteneur `tfstate` ; **Azure Kubernetes Service Cluster User Role** sur le cluster seulement (13/12, validé par Sara : au rafraîchissement, le fournisseur azurerm lit le kubeconfig du cluster, sinon le plan échoue) |
 | `id-github-apply` | Push sur `main`, dans l'environnement `azure-staging` | `repo:teamslot-app@333815736/teamslot@1387646603:environment:azure-staging` | Contributeur sur le groupe ; Storage Blob Data **Contributor** sur le conteneur `tfstate` |
 | `id-github-marche-arret` | Arrêt de nuit (SCRUM-152), dans l'environnement `azure-staging-marche-arret` | `repo:teamslot-app@333815736/teamslot@1387646603:environment:azure-staging-marche-arret` | Rôle personnalisé « TeamSlot marche-arret staging » sur `rg-teamslot-staging` et `rg-teamslot-siem` (voir plus bas) |
 
