@@ -33,7 +33,9 @@ resource "azurerm_kubernetes_cluster" "staging" {
 
   default_node_pool {
     upgrade_settings {
-      max_surge = "10%"
+      max_surge                     = "10%"
+      drain_timeout_in_minutes      = 0
+      node_soak_duration_in_minutes = 0
     }
 
     name            = "system"
