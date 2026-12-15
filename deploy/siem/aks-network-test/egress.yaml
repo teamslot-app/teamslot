@@ -41,9 +41,8 @@ spec:
               kubernetes.io/metadata.name: tailscale
           podSelector:
             matchLabels:
-              tailscale.com/parent-resource-type: svc
-              tailscale.com/parent-resource: siem-es
-              tailscale.com/parent-resource-ns: siem-aks-test
+              tailscale.com/parent-resource-type: proxygroup
+              tailscale.com/parent-resource: siem-egress
       ports:
-        - port: 9200
+        - port: 10856
           protocol: TCP
