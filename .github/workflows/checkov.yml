@@ -32,14 +32,16 @@ jobs:
 
       # Image épinglée par empreinte (bridgecrew/checkov:3.4.15). --network none : l'outil n'a aucun
       # accès réseau (rien ne sort du runner) ; --skip-download : il n'essaie pas de joindre Prisma Cloud.
+      # Le dépôt est monté entier et checkov part de sa racine : le SARIF cite infra/azure/<fichier>,
+      # sinon GitHub ne relie pas les alertes aux fichiers de la PR.
       - name: checkov sur infra/azure
         run: |
           mkdir -p checkov-resultat
           docker run --rm --network none \
-            -v "$GITHUB_WORKSPACE/infra/azure:/src:ro" \
+            -v "$GITHUB_WORKSPACE:/src:ro" -w /src \
             -v "$GITHUB_WORKSPACE/checkov-resultat:/out" \
             bridgecrew/checkov@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc \
-            -d /src --framework terraform --skip-download --compact \
+            -d infra/azure --framework terraform --skip-download --compact \
             --output cli --output sarif --output-file-path console,/out/checkov.sarif
 
       - name: Rapport dans l'onglet Security
