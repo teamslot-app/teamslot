@@ -21,6 +21,7 @@ resource "azurerm_kubernetes_cluster" "staging" {
   #checkov:skip=CKV_AZURE_168:Faux positif : en réseau overlay, max_pods vaut 250 par défaut (au-dessus de 50)
   #checkov:skip=CKV_AZURE_172:Pilote CSI Secrets Store non utilisé : les secrets sont des secrets scellés (Sealed Secrets)
   #checkov:skip=CKV_AZURE_116:Module Azure Policy : prend de la mémoire sur des nœuds B2s_v2 déjà petits ; à réévaluer avec Amira
+  #checkov:skip=CKV_AZURE_171:Mises à jour AKS manuelles et planifiées : le cluster de staging est arrêté chaque nuit et n'a pas la marge pour un nœud supplémentaire pendant une mise à jour automatique (#340)
   name                = "aks-teamslot-staging"
   location            = "denmarkeast"
   resource_group_name = data.azurerm_resource_group.staging.name
