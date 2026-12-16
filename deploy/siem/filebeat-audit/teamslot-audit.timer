@@ -1,0 +1,10 @@
+[Unit]
+Description=Collecte l'audit AKS pendant les sessions SIEM
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+Unit=teamslot-audit.service
+
+[Install]
+WantedBy=timers.target
