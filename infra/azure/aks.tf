@@ -32,6 +32,12 @@ resource "azurerm_kubernetes_cluster" "staging" {
   local_account_disabled = true
 
   default_node_pool {
+    upgrade_settings {
+      max_surge                     = "10%"
+      drain_timeout_in_minutes      = 0
+      node_soak_duration_in_minutes = 0
+    }
+
     name            = "system"
     vm_size         = "Standard_B2s_v2"
     node_count      = 2
