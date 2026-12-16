@@ -32,6 +32,10 @@ jobs:
     env:
       SERVICE: ${{ inputs.service }}
       RACINE: ${{ inputs.racine }}
+      # Testcontainers tire ses images par le miroir de Google : Docker Hub limite les tirages anonymes des runners
+      # GitHub (429 du 16/12, run 49113033202). Ryuk (nettoyage des conteneurs) est inutile sur un runner jetable.
+      TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX: mirror.gcr.io/
+      TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
       - uses: actions/checkout@v5
         with:
