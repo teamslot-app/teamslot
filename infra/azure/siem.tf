@@ -109,6 +109,12 @@ resource "azurerm_linux_virtual_machine" "siem" {
     public_key = var.siem_admin_ssh_public_key
   }
 
+  # SCRUM-159 : identité managée sans secret. Aya lui attribue Storage Blob Data Reader sur le seul conteneur
+  # insights-logs-kube-audit-admin de stteamslotaudit5917 ; AzCopy (azcopy login --identity) y lit les journaux d'audit AKS.
+  identity {
+    type = "SystemAssigned"
+  }
+
   # Trusted Launch : démarrage sécurisé et vTPM (image Ubuntu de 2e génération).
   secure_boot_enabled = true
   vtpm_enabled        = true
@@ -135,4 +141,9 @@ resource "azurerm_linux_virtual_machine" "siem" {
 output "siem_ip_privee" {
   description = "Adresse privée de la VM du SIEM (aucune adresse publique : l'accès passe par Tailscale)."
   value       = azurerm_network_interface.siem.private_ip_address
+}
+
+output "siem_identite_principal_id" {
+  description = "Identifiant (principal) de l'identité managée de la VM du SIEM, pour l'attribution du rôle sur le conteneur d'audit."
+  value       = azurerm_linux_virtual_machine.siem.identity[0].principal_id
 }
