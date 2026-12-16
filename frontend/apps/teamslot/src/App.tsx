@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import RequireAuth from './auth/RequireAuth'
 import Accueil from './pages/Accueil'
+import AdminDossier from './pages/AdminDossier'
+import AdminDossiers from './pages/AdminDossiers'
 import Connexion from './pages/Connexion'
 import Creneaux from './pages/Creneaux'
 import Inscription from './pages/Inscription'
@@ -37,6 +39,9 @@ export default function App() {
         <Route path="/matchs/:matchId" element={<PageMatch />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/profil" element={<Profil />} />
+        {/* SCRUM-162 : juger les dossiers de terrain (rôle ADMIN ; le serveur répond 403 aux autres comptes) */}
+        <Route path="/admin" element={<AdminDossiers />} />
+        <Route path="/admin/dossiers/:id" element={<AdminDossier />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

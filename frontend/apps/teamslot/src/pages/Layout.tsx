@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEstAdmin } from '../auth/role'
 import { useAuth } from '../auth/useAuth'
 import { lireNotifications } from '../matchs/notifications'
 import FondVivant from '../ui/FondVivant'
@@ -14,6 +15,8 @@ const lien = ({ isActive }: { isActive: boolean }) =>
  */
 export default function Layout() {
   const { seDeconnecter } = useAuth()
+  // SCRUM-162 : lien « Administration » seulement pour un jeton ADMIN (affichage ; le serveur décide de l'accès)
+  const admin = useEstAdmin()
   const { pathname } = useLocation()
   const [nonLues, setNonLues] = useState(0)
   // Sur téléphone, la navigation se replie derrière un bouton « Menu » (sur ordinateur, elle est toujours affichée).
@@ -89,6 +92,11 @@ export default function Layout() {
             <NavLink to="/profil" className={lien}>
               Profil
             </NavLink>
+            {admin && (
+              <NavLink to="/admin" className={lien}>
+                Administration
+              </NavLink>
+            )}
             <button
               type="button"
               onClick={seDeconnecter}
