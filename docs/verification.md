@@ -86,6 +86,8 @@ Le 16/12/2026, la chaîne Azure Monitor, Blob Storage, AzCopy, Filebeat et Elast
 
 ## 4. Limites connues (à présenter honnêtement)
 
+- **Audit des commandes Kubernetes (SCRUM-159)** — Un `kubectl exec` qui utilise WebSocket envoie une requête `GET` sur `pods/exec`. L’export `kube-audit-admin` exclut les événements `get` et `list`. Les deux `exec` signalés sur `staging/kafka-0` le 16/12/2026 sont absents de l’export vérifié, et leur transport reste à confirmer. Pour collecter les `exec` journalisés en `get`, il faudrait activer la catégorie `kube-audit` et valider l’ingestion et la règle. Cela augmenterait le volume et pourrait accroître les coûts. La preuve R3 reste le dry-run serveur de création d’un pod. [Vérification dans Jira](https://aezbiri22.atlassian.net/browse/SCRUM-159?focusedCommentId=10417) · [Journaux d’audit AKS](https://learn.microsoft.com/azure/aks/monitor-control-plane-metrics)
+
 - **SIEM (SCRUM-159)** — R1 a déclenché sur des journaux synthétiques et dans un aperçu historique sur des journaux réels du staging (SCRUM-149). R2 a déclenché sur des journaux synthétiques. Sa validation sur des journaux réels est reportée à SCRUM-161. R3 a déclenché sur une requête d’audit AKS réelle (dry-run serveur).
 - **Collecte et rétention applicatives** — Le pilote ne collecte pas les journaux d’Argo CD ni ceux des autres services applicatifs. La durée de rétention des journaux applicatifs n’est pas fixée. Ils restent sur le disque de la VM SIEM, dont la suppression est prévue le 15 janvier 2027. Les journaux d’audit AKS ont une rétention de sept jours. [Suivi SCRUM-161](https://aezbiri22.atlassian.net/browse/SCRUM-161)
 
