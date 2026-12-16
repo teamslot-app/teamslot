@@ -104,6 +104,27 @@ Le SIEM (ELK) tourne sur une **VM à part**, pas dans le cluster : sur le k3d d'
 | **Arrêt automatique** | Le workflow `marche-arret` désalloue la VM la nuit via le tag `arret-nuit = oui`. Pour démarrer la VM à la demande ou la désallouer après usage, contacter Aya (`az vm start -g rg-teamslot-siem -n vm-teamslot-siem` ou `az vm deallocate -g rg-teamslot-siem -n vm-teamslot-siem`). |
 | **Date de suppression** | **15 janvier 2027** (`siem_date_suppression` dans `infra/azure/variables.tf`) (étiquette `supprimer-le` sur chaque ressource). À cette date : PR qui retire `siem.tf`, puis Aya supprime `rg-teamslot-siem`. |
 
+**Accès de la VM aux journaux d’audit AKS**
+
+Après l’activation de l’identité managée `SystemAssigned` de `vm-teamslot-siem` et la création du conteneur par
+Azure Monitor, Aya attribue manuellement `Storage Blob Data Reader` à cette identité, hors Terraform, sur le seul
+conteneur `insights-logs-kube-audit-admin` du compte `stteamslotaudit5917`. AzCopy utilise l’identité de la VM.
+L’identifiant de l’identité est lu dans le terminal d’Aya.
+
+En fin de projet, Aya retire cette attribution avant de supprimer la VM et le compte de stockage. Exécuter dans
+Azure Cloud Shell (Bash), avec l’abonnement du projet sélectionné.
+
+```bash
+(
+  set -eu
+  principal_id=$(az vm show -g rg-teamslot-siem -n vm-teamslot-siem --query identity.principalId -o tsv)
+  account_id=$(az storage account show -g rg-teamslot-staging -n stteamslotaudit5917 --query id -o tsv)
+  test -n "$principal_id" && test -n "$account_id" || exit 1
+  scope="$account_id/blobServices/default/containers/insights-logs-kube-audit-admin"
+  az role assignment delete --assignee-object-id "$principal_id" --role 'Storage Blob Data Reader' --scope "$scope"
+)
+```
+
 **Enrôlement Tailscale après le déploiement**
 
 1. Laila crée une clé à usage unique, pré-autorisée, avec `tag:siem` et une durée de validité d’une heure. Choisir un

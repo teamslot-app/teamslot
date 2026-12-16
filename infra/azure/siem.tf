@@ -142,8 +142,3 @@ output "siem_ip_privee" {
   description = "Adresse privée de la VM du SIEM (aucune adresse publique : l'accès passe par Tailscale)."
   value       = azurerm_network_interface.siem.private_ip_address
 }
-
-output "siem_identite_principal_id" {
-  description = "Identifiant (principal) de l'identité managée de la VM du SIEM, pour l'attribution du rôle sur le conteneur d'audit."
-  value       = azurerm_linux_virtual_machine.siem.identity[0].principal_id
-}
