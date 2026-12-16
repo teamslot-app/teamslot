@@ -1,15 +1,15 @@
 filebeat.inputs:
   - type: filestream
-    id: teamslot-aks-audit-staging
+    id: teamslot-aks-audit-staging-snapshots
     paths:
       - /audit/inbox/*.ndjson
     parsers:
       - ndjson:
           target: ""
           document_id: document_id
-    prospector.scanner.fingerprint.enabled: true
-    prospector.scanner.fingerprint.length: 64
-    file_identity.fingerprint: ~
+    # Chaque instantané filtré a un nom déterminé par son contenu complet.
+    # Deux versions du même blob horaire peuvent commencer par les mêmes événements.
+    file_identity.path: ~
 
 processors:
   - timestamp:
