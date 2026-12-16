@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: identity-admins
+  namespace: staging
+spec:
+  encryptedData:
+    TEAMSLOT_ADMIN_EMAILS: AgAhukK8fPyaU3POJuWz8aMmZPmz5tRSPPQY+eUVguvn4Hz4f7s9B037RyUJENFCTkVXb1/x1nE8RllS/cDad1fjTmY1kgHp90WHxYlESrKar2HDFDSCUsPR9q6u0FoKQY3xfL3SOQXEyzdKqiBmAF6O//hsZkxMxXRK4toN7s0D3BrFbvuwANnkfRsUXe3yJcrhY4NCXSneauQg7wnGZe9XF60JbFD4vG3uSEgTgRgg7axAXEOg0nDY/m+DDrhpIQ7yv8yD3hiRU8l/RVbVdj9Am3CI48ZbL2tEyvHBkiNNSFHN1QAucBkrZ3JQM77Bi0EcuFO60x5szNLGhqsuaGFxJ9unHR3/snZSuA80EavNONzDGE4GiqAb6FLcxQC47JiB8qKrymH3VJJ88BUWHTX0xjFcVvUJc40pnJfrVNs2y1YlA6A0NFO3/WOTYaw6c4JskzJf9H0fRBw2z6mYn24avuu5mb6DZ30aK5vk0JiPpomq6DHWLn4tM3YxvH1IPRotvCZbBQROKl/4yw6IuMsKWlX/bXhxFMqmbUFYOWJVKfrdZ2e9bw4Chkux6XHaK8kSOx5Jzg/r1ciOr0x4S8hInsmxY6t2uK47WZ2hdO7O6qwKayJuVEFYtA/t5Q0BIKfg++VLXzxOfW5ZDhy23gt+RiKJFrSYAuILfeJL8Ngn8qcICIXa9/LScRSlP3wMgv189RaBYuUmaX3HTUm09NGw8Yf09eI=
+  template:
+    metadata:
+      name: identity-admins
+      namespace: staging
