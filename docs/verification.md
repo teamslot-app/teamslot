@@ -10,8 +10,8 @@
 
 - **CI** : chaque PR fait tourner les tests du service ou du front touché ; le `ci-gate` (SCRUM-130) refuse la fusion si l'un d'eux échoue.
 - **E2E** : `deploy/e2e/parcours-match.sh` rejoue le parcours par la passerelle après chaque déploiement (Job PostSync, SCRUM-124). Les étapes sont citées par leur numéro (`== 4 quater.`).
-- **deploy/staging** : statut écrit par Argo CD sur le commit GitHub (SCRUM-113) : vert si le déploiement, le test de fumée et l'E2E ont réussi.
-- **Staging** : preuve faite sur le staging officiel de la démo, le cluster k3d d'Amira (décision d'équipe du 10/12 : AKS, SCRUM-45/151, pas encore basculé). Date et nature de la preuve ; les captures sont jointes au ticket Jira.
+- **deploy/staging** : statut écrit par Argo CD sur le commit GitHub (SCRUM-113) : vert si le déploiement, le test de fumée et l'E2E ont réussi. Depuis le 15/12, il vient du **k3d de secours** seulement (l'Argo CD d'AKS n'écrit pas de statut) : sur AKS, la preuve est l'état Synced/Healthy et les Jobs réussis dans l'Argo CD d'AKS.
+- **Staging** : preuve faite sur le staging officiel de la démo. Jusqu'au 15/12 : le cluster k3d d'Amira (décision d'équipe du 10/12). Depuis le 15/12 : **AKS** (SCRUM-45 validé : Argo CD, smoke-test, E2E, ZAP ; décision de Laila), le k3d restant le secours. La colonne indique le cluster quand ce n'est pas évident. Date et nature de la preuve ; les captures sont jointes au ticket Jira.
 - **E2E 11/12** : run manuel du parcours complet sur le staging, script de `main`, **90 OK / 0 KO** (lancé par Amira, extrait de l'étape 9 dans SCRUM-144).
 
 ---
@@ -77,7 +77,7 @@
 
 ## 4. Limites connues (à présenter honnêtement)
 
-- **Staging Azure** : AKS (SCRUM-45/151) n'est pas encore basculé. Le staging officiel de la démo est le k3d d'Amira (décision d'équipe du 10/12) ; AKS est la cible décrite dans l'ADR-018.
+- **Staging Azure** : AKS est le staging officiel de la démo depuis le 15/12 (SCRUM-45 validé : Argo CD, smoke-test, E2E, ZAP ; décision de Laila), le k3d d'Amira est le secours. Les preuves faites avant le 15/12 l'ont été sur le k3d. Le statut `deploy/staging` des commits vient encore du k3d seulement (pas de notifications sur AKS, choix gardé jusqu'à la démo) ; les deux clusters ont des données séparées (comptes de démo à créer sur chacun).
 - **Accès au staging** : la plateforme joueur passe par l'Ingress (#291) ; `apps/gerant` n'a pas d'Ingress pendant le gel (il faut un sous-domaine) et se teste par port-forward, donc **pas encore de scan ZAP sur le gérant** (SCRUM-142, reporté après le gel). Les preuves de ce sprint ont été faites par une session SSH sur le PC d'Amira : en production, chaque membre aurait son propre compte Kubernetes en lecture seule.
 - **Stockage des fichiers** : Garage remplace MinIO (dépôt GitHub de MinIO archivé le 25/04/2026, plus d'images Docker officielles depuis octobre 2025). Garage n'est pas exposé au navigateur : les photos envoyées ne s'affichent pas dans le front sur le staging. Les tests de CI utilisent toujours `cgr.dev/chainguard/minio` épinglée par empreinte.
 - **E2E automatique** : le Job peut démarrer avant que les règles réseau et les nouveaux pods soient prêts ; l'étape 9 a été prouvée par un run manuel (11/12). Les logs du Job sont supprimés au bout d'1 h (`ttlSecondsAfterFinished`) : une preuve doit être copiée tout de suite. L'étape 9 reste en mode `DOSSIER=auto` (ignorée si le stockage répond 503).

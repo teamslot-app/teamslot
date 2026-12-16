@@ -241,8 +241,9 @@ Le workflow `.github/workflows/marche-arret.yml` utilise l'identité `id-github-
 - Limite connue : le rôle de `id-github-marche-arret` ne vérifie pas les étiquettes (Azure ne le permet pas) ; le
   filtre est dans le workflow (risque accepté, `docs/security/threat-model.md`, section 6).
 
-- Après un démarrage : attendre qu'Argo CD ait synchronisé **avant** de tester (statut `deploy/staging` vert sur le
-  dernier commit du robot, voir `docs/cd.md`).
+- Après un démarrage d'AKS : attendre qu'Argo CD ait synchronisé **avant** de tester. Amira vérifie dans **l'Argo CD
+  d'AKS** que `teamslot-staging` est **Synced** et **Healthy**, et que les Jobs du smoke-test et de l'E2E ont réussi.
+  Ne **pas** se fier au statut `deploy/staging` des commits : il vient du k3d de secours, pas d'AKS (section 5).
 - Un pod qui redémarre juste après le démarrage peut être normal (sondes `startupProbe` des services Java). Vérifier à
   nouveau quelques minutes plus tard avant de conclure à une panne.
 
@@ -285,18 +286,25 @@ qui suit `main` : le k3d avec `deploy/argocd/staging.yaml` (overlay `staging`), 
 
 **Avant la démo (la veille et une heure avant)**
 1. Si l'équipe répète le soir : régler `AKS_GARDER_ALLUME_JUSQUA` (section 3.1).
-2. Démarrer AKS (`az aks start`, section 3) et vérifier `Running`.
+2. Démarrer AKS (`az aks start`, section 3) et vérifier `Running`. Sans droits Azure : GitHub → **Actions →
+   marche-arret → Run workflow → `start`** (section 3.1), puis vérifier dans Actions que le run a réussi.
 3. Amira vérifie dans l'Argo CD d'AKS que l'application `teamslot-staging` est **Synced** et **Healthy**, et que les
    Jobs du smoke-test et de l'E2E ont réussi.
 4. Ouvrir l'adresse d'AKS depuis le poste de la démo (Tailscale connecté) et se connecter avec les comptes de démo.
-5. Prévenir Amira pour que son PC reste allumé, branché et connecté à Tailscale : le secours doit être prêt.
+5. Si la démo montre l'app gérant : Amira (seule à avoir un accès Kubernetes à AKS, par Azure RBAC) lance le
+   `port-forward` de `svc/gerant` sur AKS, et le coupe après la démo.
+6. Prévenir Amira pour que son PC reste allumé, branché et connecté à Tailscale : le secours doit être prêt.
+7. **Comptes de démo sur le k3d** (la veille, pas au moment de la bascule) : joueur, gérant et admin créés sur le k3d,
+   et une connexion testée avec chacun. Le rôle admin vient du Secret `identity-admins` (facultatif dans
+   `deploy/k8s/base/identity-service.yaml`) : vérifier qu'il existe **sur les deux clusters**, sinon personne n'est
+   admin et la validation des dossiers (SCRUM-137) ne marche pas en secours.
 
 **Basculer vers le k3d (secours)**
 1. Amira allume son PC, démarre le cluster k3d et Tailscale, puis vérifie dans l'Argo CD du k3d : **Synced** et
    **Healthy** (il suit `main`, comme AKS).
 2. Annoncer à l'équipe (et au professeur pendant la démo) l'adresse du k3d.
-3. Se connecter avec des comptes **qui existent sur le k3d** (les données ne sont pas partagées) : préparer ces comptes
-   à l'avance.
+3. Se connecter avec les comptes de démo **du k3d**, préparés la veille (étape 7 ci-dessus) : les données ne sont pas
+   partagées entre les deux clusters.
 4. Le gérant n'a d'Ingress sur aucun des deux clusters : sur le k3d, `port-forward` lancé par Amira (procédure de
    SCRUM-142).
 
