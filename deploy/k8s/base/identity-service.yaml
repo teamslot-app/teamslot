@@ -13,6 +13,11 @@ spec:
     metadata:
       labels:
         app: identity-service
+      annotations:
+        # Un Secret lu en variables d'environnement n'est relu qu'au démarrage du pod. Changer cette valeur
+        # (par PR) redémarre identity-service par GitOps, sans action manuelle dans le cluster.
+        # A modifier à chaque création ou changement du secret identity-admins (liste des administrateurs).
+        teamslot.ma/identity-admins: "2026-12-16"
     spec:
       securityContext:
         runAsNonRoot: true
