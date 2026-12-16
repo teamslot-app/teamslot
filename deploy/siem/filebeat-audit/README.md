@@ -28,6 +28,11 @@ même événement ne crée pas un nouveau document. Des étapes différentes d�
 appel restent distinctes. R3 utilise `ResponseComplete` afin de ne pas alerter à
 chaque étape.
 
+Filebeat distingue les instantanés par leur chemin immuable, dont le nom dépend
+du contenu complet. Une nouvelle version d’un blob horaire peut avoir le même
+début que la précédente. Le passage à cet identifiant de collecte relit les
+instantanés conservés localement, avec les mêmes identifiants de documents.
+
 ## Vérification
 
 ```bash
