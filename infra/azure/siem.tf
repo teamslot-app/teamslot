@@ -45,6 +45,12 @@ resource "azurerm_subnet" "siem" {
   # ni passerelle NAT payante. Les nouveaux sous-réseaux Azure sont privés par défaut : on l'active ici, en clair,
   # pour que ce choix soit relu. Rien n'entre (NSG ci-dessous).
   default_outbound_access_enabled = true
+
+  # SCRUM-159 : Filebeat lit les journaux d'audit AKS dans stteamslotaudit5917 (audit-aks.tf), qui n'accepte que ce
+  # sous-réseau. Le trafic vers Azure Storage reste sur le réseau Azure (même région).
+  service_endpoint {
+    service = "Microsoft.Storage"
+  }
 }
 
 resource "azurerm_network_security_group" "siem" {
