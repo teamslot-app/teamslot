@@ -1,0 +1,11 @@
+[Unit]
+Description=Vérifie chaque heure la rétention des journaux applicatifs
+
+[Timer]
+OnBootSec=5min
+OnCalendar=hourly
+Persistent=true
+Unit=teamslot-retention-applicative.service
+
+[Install]
+WantedBy=timers.target

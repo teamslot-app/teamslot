@@ -1,6 +1,9 @@
-# Pilote Fluent Bit AKS (SCRUM-159)
+# Collecteur Fluent Bit AKS (SCRUM-159 et SCRUM-161)
 
-Le pilote lit les seuls fichiers CRI de la passerelle sur les nœuds. Le filtre reconstruit les événements de refus (401, 403, 429) avec une liste de champs autorisés et écarte les autres lignes. Le namespace dédié `logging` autorise le montage en lecture seule de `/var/log/pods`. Le conteneur ne reçoit aucun jeton Kubernetes. Le montage reste plus large que les fichiers sélectionnés par Fluent Bit.
+Fluent Bit lit les fichiers CRI de la passerelle, des cinq services du staging
+et du contrôleur Argo CD. Le namespace dédié logging permet le montage de
+/var/log/pods en lecture seule. La liste des chemins du collecteur limite la
+lecture aux sources ci-dessous. Le conteneur ne reçoit aucun jeton Kubernetes.
 
 Ce dossier reste hors de l'overlay Argo CD pendant le pilote.
 
@@ -11,9 +14,9 @@ Sur les nœuds AKS, `/var/log/pods/staging_gateway-*/*/0.log` appartient à `roo
 - `/var/log/pods` monté en lecture seule, système de fichiers racine en lecture seule ;
 - `privileged: false`, `allowPrivilegeEscalation: false`, capacités `ALL` retirées, profil seccomp `RuntimeDefault` ;
 - aucun jeton Kubernetes, aucune entrée réseau, sortie limitée au DNS et au proxy du SIEM ;
-- collecte limitée aux événements de refus de la passerelle.
+- collecte limitée aux chemins et aux événements explicitement listés ci-dessous.
 
-Exception revue par Amira et Sara. Trivy signale l'exécution en root (AVD-KSV-0012, 0020, 0021, 0029, 0105). Les exceptions de `.trivyignore.yaml` couvrent uniquement `daemonset.yaml` et expirent le 29 décembre 2026. Avant le raccordement durable, remplacer le root par un accès en lecture dédié (groupe ou ACL sur les nœuds) et supprimer ces exceptions.
+Exception initiale revue par Amira et Sara. La PR qui ajoute des sources doit être relue avant déploiement. Trivy signale l'exécution en root (AVD-KSV-0012, 0020, 0021, 0029, 0105). Les exceptions de `.trivyignore.yaml` couvrent uniquement `daemonset.yaml` et expirent le 29 décembre 2026. Avant le raccordement durable, remplacer le root par un accès en lecture dédié (groupe ou ACL sur les nœuds) et supprimer ces exceptions.
 
 ## Sortie vers le SIEM
 
@@ -43,4 +46,38 @@ kubectl --context "$AKS_CONTEXT" apply -k "$D"
 kubectl --context "$AKS_CONTEXT" -n logging rollout status daemonset/fluent-bit --timeout=180s
 ```
 
-Valider ensuite avec Amira la présence d'un événement de refus dans Elasticsearch, la mémoire et la sortie réseau. Le tampon et les offsets utilisent un volume temporaire. L'audit Kubernetes, la rétention et les règles Kibana restent à traiter.
+L’overlay AKS active le format logstash pour identity-service et venue-service.
+Les trois autres services utilisent déjà ce format. Le tampon et les offsets
+utilisent un volume temporaire. Après déploiement, vérifier les pods Fluent Bit
+sur les nœuds qui hébergent les sources, ainsi que la mémoire et la sortie SIEM.
+
+## Champs envoyés à Elasticsearch
+
+Chaque ligne conservée contient l’horodatage CRI, service.name et app.evenement.
+Fluent Bit reconstruit le document depuis une liste de champs autorisés.
+
+| Source | Filtre | Champs supplémentaires |
+|---|---|---|
+| Passerelle | Refus 401, 403 et 429 du filtre de sécurité existant | Statut, route normalisée, pseudonyme du client |
+| Identity, match, payment et notification | Journal du filtre HTTP désigné pour chaque service | Méthode HTTP connue, code de réponse. Les sondes Actuator sont exclues |
+| Venue | Journal du service d’administration des dossiers | Type d’événement. Les identifiants de compte et de dossier sont écartés |
+| Argo CD | Phases de synchronisation de l’application teamslot-staging émises par le contrôleur | Nom d’application autorisé et phase de synchronisation |
+
+Les messages bruts, chemins des requêtes applicatives, corps, adresses, jetons et
+identifiants de corrélation restent hors du SIEM. La sortie HTTPS et le compte
+Elasticsearch existants sont réutilisés. La
+[rétention de sept jours](../retention-applicative/README.md) couvre le même index.
+
+## Validation SCRUM-161
+
+1. Exécuter verifier-filtres.py avec Docker pour vérifier les parseurs et
+   l’exclusion des champs privés sur des fichiers CRI synthétiques.
+2. Sur AKS, effectuer un smoke test autorisé qui parcourt les services, consulter
+   un dossier de démonstration avec le compte de démo habilité et relever une
+   synchronisation Argo CD. Noter l’heure UTC de chaque événement.
+3. Dans Kibana Discover, sélectionner teamslot-logs-staging et vérifier un
+   document par source avec service.name, app.evenement et l’horodatage. Joindre
+   les preuves dans SCRUM-161 et la matrice. Une capture ne doit contenir que les
+   champs autorisés.
+4. Pour R2, utiliser les journaux d’un scénario E2E autorisé et vérifier dans
+   Kibana la règle existante sur les 403 de la passerelle.
