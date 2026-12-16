@@ -1,0 +1,16 @@
+[Unit]
+Description=Copie et filtre les journaux d'audit AKS pour le SIEM TeamSlot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=siemadmin
+Environment=HOME=/home/siemadmin
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/siemadmin/.local/state/teamslot-siem/audit
+ExecStart=/usr/bin/flock /home/siemadmin/.local/state/teamslot-siem/audit/collect.lock /usr/bin/python3 /home/siemadmin/teamslot-elk/filebeat-audit/collecter.py
+TimeoutStartSec=8min

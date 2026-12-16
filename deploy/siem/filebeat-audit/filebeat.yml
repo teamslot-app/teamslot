@@ -1,0 +1,32 @@
+filebeat.inputs:
+  - type: filestream
+    id: teamslot-aks-audit-staging
+    paths:
+      - /audit/inbox/*.ndjson
+    parsers:
+      - ndjson:
+          target: ""
+          document_id: document_id
+    prospector.scanner.fingerprint.enabled: true
+    prospector.scanner.fingerprint.length: 64
+    file_identity.fingerprint: ~
+
+processors:
+  - timestamp:
+      field: audit_time
+      layouts:
+        - "2006-01-02T15:04:05.999999999Z07:00"
+      test:
+        - "2026-12-16T16:01:15.123456Z"
+  - drop_fields:
+      fields: [audit_time, agent, ecs, host, input, log]
+      ignore_missing: true
+
+setup.template.enabled: false
+setup.ilm.enabled: false
+monitoring.enabled: false
+output.elasticsearch:
+  hosts: ["https://localhost:9200"]
+  api_key: "${AUDIT_ES_API_KEY}"
+  index: "teamslot-audit-staging-%{+yyyy.MM.dd}"
+  ssl.certificate_authorities: [/audit/ca.crt]
