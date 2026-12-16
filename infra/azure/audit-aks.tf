@@ -49,10 +49,11 @@ resource "azurerm_storage_account" "audit_aks" {
   }
 
   tags = {
-    projet      = "teamslot"
-    env         = "staging"
-    ticket      = "SCRUM-159"
-    responsable = "laila"
+    projet       = "teamslot"
+    env          = "staging"
+    ticket       = "SCRUM-159"
+    responsable  = "laila"
+    supprimer-le = var.siem_date_suppression # même échéance que la VM du SIEM (2027-01-15)
   }
 }
 
