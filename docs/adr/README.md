@@ -22,6 +22,7 @@ Un ADR (*Architecture Decision Record*) est une note courte qui garde la trace d
 | [016](ADR-016-kafka-statefulset.md) | Kafka KRaft en StatefulSet Kustomize, image officielle apache/kafka | Accepté |
 | [017](ADR-017-persistance-polyglotte.md) | Persistance polyglotte : une base adaptée aux données de chaque service | Proposé |
 | [018](ADR-018-staging-azure-aks.md) | Staging sur Azure (AKS) avec les crédits Azure for Students | Proposé |
+| [020](ADR-020-application-mobile-expo.md) | Application mobile joueur en React Native (Expo) | Proposé |
 
 ## Faire évoluer une décision
 

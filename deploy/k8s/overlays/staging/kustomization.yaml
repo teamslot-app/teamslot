@@ -14,6 +14,7 @@ resources:
 - sealed-secrets/postgres-admin.yaml
 - sealed-secrets/service-template-db.yaml
 - sealed-secrets/identity-jwt.yaml
+- sealed-secrets/identity-admins.yaml
 - sealed-secrets/venue-db.yaml
 - sealed-secrets/payment-db.yaml
 - sealed-secrets/notification-db.yaml
@@ -33,18 +34,18 @@ images:
   name: ghcr.io/teamslot-app/gerant
   newName: ghcr.io/teamslot-app/gerant
   newTag: 67200f125180a913625b2cce6212cdd2e7f41aaf
-- digest: sha256:4c105c0a37fc0b51309cf94da204a7f66718aa1213e5a945341d2f027f4897ad
+- digest: sha256:8cec841cf593a10a6a5f8338e930257c587e1ecbb1a54007267f36054bcada73
   name: ghcr.io/teamslot-app/identity-service
   newName: ghcr.io/teamslot-app/identity-service
-  newTag: e23dfa1074f6aa6f8162a9d37e477289f1f63386
+  newTag: 2654be6e34ab952be70b7a417ca0416778e080ac
 - digest: sha256:b329b93b0d96fac680f3af69fa6c4d26a2e5e5141efa4df7953d4c2dcc860b9c
   name: ghcr.io/teamslot-app/match-service
   newName: ghcr.io/teamslot-app/match-service
   newTag: 3fb760c1cf19ea5a95972b17cdf40fb91233fa70
-- digest: sha256:be866c934fb55643cbc6991f7e273551977d36ad27da7c0b983b902df798df0b
+- digest: sha256:3ebe6b8309e32c7aabe46f03b777c42ab8a096d4fd6b5d8659cf1c10aa3e58fc
   name: ghcr.io/teamslot-app/notification-service
   newName: ghcr.io/teamslot-app/notification-service
-  newTag: 1b079c3c13a69c23bfa139609be4593f45cc5d4b
+  newTag: 708107ef00ab079df2fa836f1441af388a951475
 - digest: sha256:e589e0b26983901401be3b7c262fe9aee9fca1a963ffbba789be238cf34b75f1
   name: ghcr.io/teamslot-app/payment-service
   newName: ghcr.io/teamslot-app/payment-service
@@ -53,10 +54,10 @@ images:
   name: ghcr.io/teamslot-app/service-template
   newName: ghcr.io/teamslot-app/service-template
   newTag: aed9c4fbe00f578f810a404bc961b13f82e4bdc6
-- digest: sha256:f54718ef131dd7a007234a6ae3a49f7a233c9bdea36bac24a5850231f97d1fcb
+- digest: sha256:c66fd0e0e92b6f041c79e5fa3c62f8e91f035a7fd790443d6c06e6ed195dca0d
   name: ghcr.io/teamslot-app/teamslot
   newName: ghcr.io/teamslot-app/teamslot
-  newTag: 67200f125180a913625b2cce6212cdd2e7f41aaf
+  newTag: 22211ac5a2145909e256b0deb8e1d74d0df7a5c0
 - digest: sha256:02056472be31e20250f0eed2e18ecf4e7c6af4d59a73010b03d73627d2a95b21
   name: ghcr.io/teamslot-app/venue-service
   newName: ghcr.io/teamslot-app/venue-service
