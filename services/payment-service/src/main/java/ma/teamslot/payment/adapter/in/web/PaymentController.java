@@ -2,6 +2,7 @@ package ma.teamslot.payment.adapter.in.web;
 
 import java.util.UUID;
 import ma.teamslot.payment.application.CallerNotAuthenticatedException;
+import ma.teamslot.payment.application.CheckoutService;
 import ma.teamslot.payment.application.CollectOnSiteService;
 import ma.teamslot.payment.application.PayService;
 import ma.teamslot.payment.domain.Payment;
@@ -16,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * docs/api/payment.yaml : payOnline, payOnSite, confirmCollected, getPayment.
+ * docs/api/payment.yaml : payOnline, createCheckout, payOnSite, confirmCollected, getPayment.
  * Aucun corps de requete : le montant n'est jamais fourni par le client.
  * L'appelant est le "sub" du jeton verifie par SecuriteConfig (ADR-013).
  */
@@ -26,10 +27,21 @@ public class PaymentController {
 
     private final PayService service;
     private final CollectOnSiteService encaissement;
+    private final CheckoutService checkout;
 
-    public PaymentController(PayService service, CollectOnSiteService encaissement) {
+    public PaymentController(PayService service, CollectOnSiteService encaissement, CheckoutService checkout) {
         this.service = service;
         this.encaissement = encaissement;
+        this.checkout = checkout;
+    }
+
+    /** Paiement en ligne réel : ouvre la page Stripe Checkout (mode test) pour le montant enregistré. */
+    @PostMapping("/checkout")
+    public CheckoutResponse ouvrirCheckout(@PathVariable UUID matchId, @AuthenticationPrincipal Jwt jeton) {
+        return new CheckoutResponse(checkout.ouvrir(appelant(jeton), matchId));
+    }
+
+    public record CheckoutResponse(String checkoutUrl) {
     }
 
     @PostMapping("/online")

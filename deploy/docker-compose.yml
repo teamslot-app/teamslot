@@ -161,6 +161,10 @@ services:
       DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?à définir dans deploy/.env}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
       JWT_JWK_SET_URI: http://identity-service:8083/.well-known/jwks.json
+      # Stripe en mode test (docs/paiement-stripe.md). Vide : paiement en ligne simulé.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      FRONT_URL: ${FRONT_URL:-http://localhost:3000}
     depends_on:
       postgres:
         condition: service_healthy

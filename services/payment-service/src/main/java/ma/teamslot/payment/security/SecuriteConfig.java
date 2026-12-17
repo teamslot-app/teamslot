@@ -29,6 +29,8 @@ public class SecuriteConfig {
         http
                 .authorizeHttpRequests(regles -> regles
                         .requestMatchers(PUBLICS).permitAll()
+                        // Webhook Stripe : pas de jeton TeamSlot, la signature Stripe-Signature est vérifiée par le contrôleur.
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/payments/webhooks/stripe").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(serveur -> serveur.jwt(Customizer.withDefaults()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
