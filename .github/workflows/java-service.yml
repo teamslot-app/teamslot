@@ -35,7 +35,7 @@ jobs:
       # Ryuk (nettoyage des conteneurs de Testcontainers) est inutile sur un runner jetable : une image de moins à tirer.
       TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -113,7 +113,7 @@ jobs:
       DOCKERFILE: ${{ inputs.service }}/Dockerfile
       CONTEXTE: ${{ inputs.racine && '.' || inputs.service }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Docker Hub limite les tirages anonymes des runners GitHub (429 des 13 et 16/12, run 49113033202). Le démon
       # Docker passe d'abord par le miroir de Google et revient à Docker Hub si l'image n'y est pas. Les images de
@@ -153,7 +153,7 @@ jobs:
       DOCKERFILE: ${{ inputs.service }}/Dockerfile
       CONTEXTE: ${{ inputs.racine && '.' || inputs.service }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Docker Hub limite les tirages anonymes des runners GitHub (429 des 13 et 16/12, run 49113033202). Le démon
       # Docker passe d'abord par le miroir de Google et revient à Docker Hub si l'image n'y est pas. Les images de
@@ -267,7 +267,7 @@ jobs:
           # Moindre privilège (ADR-004) : le jeton ne peut qu'écrire du contenu dans ce dépôt.
           permission-contents: write
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: main
           token: ${{ steps.bot.outputs.token }}
