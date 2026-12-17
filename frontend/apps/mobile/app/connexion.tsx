@@ -22,7 +22,7 @@ export default function Connexion() {
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
 
-  if (estConnecte) return <Redirect href="/profil" />
+  if (estConnecte) return <Redirect href="/terrains" />
 
   async function soumettre() {
     if (enCours) return

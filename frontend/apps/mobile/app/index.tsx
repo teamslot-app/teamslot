@@ -10,7 +10,7 @@ import { EnTetePage } from '../src/ui/EnTetePage'
 /** Accueil (non connecté) : une accroche et deux actions, contenu centré verticalement. */
 export default function Accueil() {
   const estConnecte = useEstConnecte()
-  if (estConnecte) return <Redirect href="/profil" />
+  if (estConnecte) return <Redirect href="/terrains" />
   return (
     <SafeAreaView style={styles.page}>
       <EnTetePage

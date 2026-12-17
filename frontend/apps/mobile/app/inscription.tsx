@@ -54,7 +54,7 @@ export default function Inscription() {
     [password, displayName, email, telephone],
   )
 
-  if (estConnecte) return <Redirect href="/profil" />
+  if (estConnecte) return <Redirect href="/terrains" />
 
   function verifier(): Erreurs {
     const e: Erreurs = {}
