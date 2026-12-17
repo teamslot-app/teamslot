@@ -4,13 +4,14 @@ import java.time.Instant;
 import java.util.UUID;
 
 /** Compteurs d'un joueur ; joueur inconnu = tout à zéro (jamais 404, pour ne pas révéler les comptes). */
-public record StatistiquesJoueur(UUID userId, int matchesPlayed, int mvpCount, int noShowCount, Instant lastNoShowAt) {
+public record StatistiquesJoueur(UUID userId, int matchesPlayed, int wins, int mvpCount, int noShowCount,
+                                 Instant lastNoShowAt) {
 
     /** En dessous, le score n'est pas significatif : null (nouveau joueur). */
     static final int MATCHS_MIN_POUR_SCORE = 3;
 
     public static StatistiquesJoueur vide(UUID userId) {
-        return new StatistiquesJoueur(userId, 0, 0, 0, null);
+        return new StatistiquesJoueur(userId, 0, 0, 0, 0, null);
     }
 
     /**

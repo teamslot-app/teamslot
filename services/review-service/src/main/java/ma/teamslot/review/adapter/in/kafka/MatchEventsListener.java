@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * SCRUM-166 : match.result_confirmed (userIds : match joué), match.mvp_elected (userIds : MVP) et match.no_show
+ * SCRUM-166 : match.result_confirmed (userIds : match joué ; sideA, sideB et score : victoires), match.mvp_elected (userIds : MVP) et match.no_show
  * (absentUserIds), produits par match-service. Une seule fois par événement, puis une seule fois par match.
  */
 @Component
@@ -48,7 +48,7 @@ public class MatchEventsListener {
         JsonNode data = e.data();
         UUID match = UUID.fromString(data.get("matchId").asText());
         Runnable traitement = switch (e.type()) {
-            case RESULTAT -> () -> service.surMatchJoue(match, ids(data, "userIds"));
+            case RESULTAT -> () -> service.surMatchJoue(match, ids(data, "userIds"), gagnants(data));
             case MVP -> () -> service.surMvp(match, ids(data, "userIds"));
             case ABSENCES -> () -> service.surAbsences(match, ids(data, "absentUserIds"), e.occurredAt());
             default -> null;
@@ -58,6 +58,16 @@ public class MatchEventsListener {
             return;
         }
         Correlation.pendant(e.correlationId(), () -> processeur.traiterUneFois(e.eventId(), traitement));
+    }
+
+    /** Côté qui a le plus de buts ; match nul ou côtés absents : personne. */
+    static List<UUID> gagnants(JsonNode data) {
+        int a = data.path("scoreA").asInt(0);
+        int b = data.path("scoreB").asInt(0);
+        if (a == b) {
+            return List.of();
+        }
+        return ids(data, a > b ? "sideA" : "sideB");
     }
 
     /** Champ absent (événement écrit avant SCRUM-165) : liste vide, rien n'est compté. */

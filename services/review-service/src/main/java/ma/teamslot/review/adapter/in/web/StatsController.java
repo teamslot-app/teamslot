@@ -33,7 +33,7 @@ public class StatsController {
     @GetMapping("/me/stats")
     public ResponseEntity<MyPlayerStats> mesStats(@AuthenticationPrincipal Jwt jeton) {
         StatistiquesJoueur s = service.lire(appelant(jeton));
-        return prive(new MyPlayerStats(s.userId(), s.matchesPlayed(), s.mvpCount(), s.reliabilityScore(),
+        return prive(new MyPlayerStats(s.userId(), s.matchesPlayed(), s.wins(), s.mvpCount(), s.reliabilityScore(),
                 s.noShowCount(), s.lastNoShowAt()));
     }
 
@@ -55,13 +55,13 @@ public class StatsController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(corps);
     }
 
-    public record PlayerStats(UUID userId, int matchesPlayed, int mvpCount, Integer reliabilityScore) {
+    public record PlayerStats(UUID userId, int matchesPlayed, int wins, int mvpCount, Integer reliabilityScore) {
         static PlayerStats de(StatistiquesJoueur s) {
-            return new PlayerStats(s.userId(), s.matchesPlayed(), s.mvpCount(), s.reliabilityScore());
+            return new PlayerStats(s.userId(), s.matchesPlayed(), s.wins(), s.mvpCount(), s.reliabilityScore());
         }
     }
 
-    public record MyPlayerStats(UUID userId, int matchesPlayed, int mvpCount, Integer reliabilityScore,
+    public record MyPlayerStats(UUID userId, int matchesPlayed, int wins, int mvpCount, Integer reliabilityScore,
                                 int noShowCount, Instant lastNoShowAt) {
     }
 

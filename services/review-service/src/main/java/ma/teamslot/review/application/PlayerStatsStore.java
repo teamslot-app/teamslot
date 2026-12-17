@@ -13,6 +13,9 @@ public interface PlayerStatsStore {
 
     void ajouterMatchJoue(Collection<UUID> joueurs);
 
+    /** Joueurs du côté qui a marqué le plus de buts (match nul : aucun). */
+    void ajouterVictoire(Collection<UUID> joueurs);
+
     void ajouterMvp(Collection<UUID> joueurs);
 
     void ajouterAbsence(Collection<UUID> joueurs, Instant le);

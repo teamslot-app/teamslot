@@ -12,7 +12,7 @@ import ma.teamslot.review.application.StatistiquesJoueur;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-/** Port PlayerStatsStore sur PostgreSQL (V1__review.sql). */
+/** Port PlayerStatsStore sur PostgreSQL (V1__review.sql, V3__victoires.sql). */
 @Repository
 public class JdbcPlayerStatsStore implements PlayerStatsStore {
 
@@ -34,6 +34,11 @@ public class JdbcPlayerStatsStore implements PlayerStatsStore {
     }
 
     @Override
+    public void ajouterVictoire(Collection<UUID> joueurs) {
+        incrementer(joueurs, "wins");
+    }
+
+    @Override
     public void ajouterMvp(Collection<UUID> joueurs) {
         incrementer(joueurs, "mvp_count");
     }
@@ -50,7 +55,7 @@ public class JdbcPlayerStatsStore implements PlayerStatsStore {
         }
     }
 
-    /** colonne est l'un des deux noms fixes ci-dessus, jamais une valeur reçue. */
+    /** colonne est l'un des noms fixes ci-dessus, jamais une valeur reçue. */
     private void incrementer(Collection<UUID> joueurs, String colonne) {
         for (UUID joueur : joueurs) {
             jdbc.update("INSERT INTO player_stats(user_id, " + colonne + ", updated_at) VALUES (?, 1, now()) "
@@ -62,11 +67,12 @@ public class JdbcPlayerStatsStore implements PlayerStatsStore {
     @Override
     public List<StatistiquesJoueur> lire(List<UUID> joueurs) {
         Map<UUID, StatistiquesJoueur> trouves = new HashMap<>();
-        jdbc.query("SELECT user_id, matches_played, mvp_count, no_show_count, last_no_show_at FROM player_stats "
+        jdbc.query("SELECT user_id, matches_played, wins, mvp_count, no_show_count, last_no_show_at FROM player_stats "
                 + "WHERE user_id = ANY(?)", rs -> {
                     UUID id = rs.getObject("user_id", UUID.class);
                     Timestamp absence = rs.getTimestamp("last_no_show_at");
-                    trouves.put(id, new StatistiquesJoueur(id, rs.getInt("matches_played"), rs.getInt("mvp_count"),
+                    trouves.put(id, new StatistiquesJoueur(id, rs.getInt("matches_played"), rs.getInt("wins"),
+                            rs.getInt("mvp_count"),
                             rs.getInt("no_show_count"), absence == null ? null : absence.toInstant()));
                 }, (Object) joueurs.toArray(new UUID[0]));
         return joueurs.stream().map(j -> trouves.getOrDefault(j, StatistiquesJoueur.vide(j))).toList();

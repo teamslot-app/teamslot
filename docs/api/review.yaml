@@ -144,10 +144,14 @@ components:
     PlayerStats:
       type: object
       description: Statistiques visibles par tout utilisateur connecté
-      required: [userId, matchesPlayed, mvpCount, reliabilityScore]
+      required: [userId, matchesPlayed, wins, mvpCount, reliabilityScore]
       properties:
         userId: { type: string, format: uuid }
         matchesPlayed: { type: integer, minimum: 0 }
+        wins:
+          type: integer
+          minimum: 0
+          description: Matchs gagnés (côté qui a marqué le plus de buts ; un match nul ne compte pas)
         mvpCount: { type: integer, minimum: 0 }
         reliabilityScore:
           type: integer
