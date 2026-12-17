@@ -6,10 +6,13 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import ma.teamslot.match.adapter.in.web.MatchController.MatchResponse;
 import ma.teamslot.match.application.ChallengeService;
+import ma.teamslot.match.application.CompetitionStateService;
+import ma.teamslot.match.application.CompetitionStateService.EtatCompetition;
 import ma.teamslot.match.application.MvpService;
 import ma.teamslot.match.application.NoShowService;
 import ma.teamslot.match.application.ResultService;
@@ -17,6 +20,7 @@ import ma.teamslot.match.application.Resultat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,8 +29,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * SCRUM-164, SCRUM-165 et SCRUM-166 (docs/api/match.yaml) : postChallenge, acceptChallenge, submitResult, voteMvp
- * et reportNoShows.
+ * SCRUM-164, SCRUM-165 et SCRUM-166 (docs/api/match.yaml) : postChallenge, acceptChallenge, submitResult, voteMvp,
+ * reportNoShows, et getCompetition (lecture de l'après-match pour les écrans).
  * Identité de l'appelant : claim sub du JWT vérifié, jamais le corps de la requête.
  */
 @RestController
@@ -37,13 +41,20 @@ public class CompetitionController {
     private final ResultService resultats;
     private final MvpService mvp;
     private final NoShowService absences;
+    private final CompetitionStateService etats;
 
     public CompetitionController(ChallengeService defis, ResultService resultats, MvpService mvp,
-                                 NoShowService absences) {
+                                 NoShowService absences, CompetitionStateService etats) {
         this.defis = defis;
         this.resultats = resultats;
         this.mvp = mvp;
         this.absences = absences;
+        this.etats = etats;
+    }
+
+    @GetMapping("/competition")
+    public CompetitionResponse etat(@PathVariable UUID matchId, @AuthenticationPrincipal Jwt jeton) {
+        return CompetitionResponse.de(matchId, etats.etat(Appelant.de(jeton), matchId));
     }
 
     @PostMapping("/challenge")
@@ -101,5 +112,23 @@ public class CompetitionController {
     }
 
     public record ResultResponse(UUID matchId, int scoreA, int scoreB, String status) {
+    }
+
+    /** Score retenu : scoreA et scoreB sont null quand le score est contesté (DISPUTED). */
+    public record CompetitionResult(Integer scoreA, Integer scoreB, String status) {
+    }
+
+    public record CompetitionResponse(UUID matchId, CompetitionResult result, boolean canSubmitResult,
+                                      Instant voteOpensAt, Instant voteClosesAt, boolean voteOpen,
+                                      boolean voteClosed, UUID myVoteParticipantId, boolean canVote,
+                                      List<UUID> mvpParticipantIds, List<UUID> noShowParticipantIds,
+                                      boolean canReportNoShows) {
+        static CompetitionResponse de(UUID matchId, EtatCompetition e) {
+            CompetitionResult r = e.resultat() == null ? null
+                    : new CompetitionResult(e.resultat().scoreA(), e.resultat().scoreB(), e.resultat().statut());
+            return new CompetitionResponse(matchId, r, e.peutSaisirScore(), e.ouvertureVote(), e.fermetureVote(),
+                    e.voteOuvert(), e.voteClos(), e.maVoix(), e.peutVoter(), e.mvp(), e.absents(),
+                    e.peutSignalerAbsents());
+        }
     }
 }

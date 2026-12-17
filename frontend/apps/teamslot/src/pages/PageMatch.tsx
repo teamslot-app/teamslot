@@ -4,6 +4,7 @@ import type { MatchComponents, PaymentComponents } from '@teamslot/shared'
 import { api } from '@teamslot/ui/api'
 import { formatChiffre, formatHeure, formatJour } from '../format'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../matchs/commun'
+import ApresMatch from '../matchs/ApresMatch'
 import { trouverTerrain, type Terrain } from '../terrains/donnees'
 import Alerte from '@teamslot/ui/ui/Alerte'
 import Champ, { CLASSE_SAISIE } from '@teamslot/ui/ui/Champ'
@@ -265,6 +266,15 @@ export default function PageMatch() {
               </form>
             )}
           </Section>
+
+          {!annule && (
+            <ApresMatch
+              matchId={matchId}
+              participants={joueurs}
+              rechargement={rechargement}
+              section={(titre, contenu) => <Section titre={titre}>{contenu}</Section>}
+            />
+          )}
 
           {organisateur && (
             <Section titre="Compléter mon groupe">

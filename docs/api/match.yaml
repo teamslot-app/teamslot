@@ -386,6 +386,26 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/matches/{id}/competition:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    get:
+      tags: [results]
+      summary: État de l'après-match (score, vote du MVP, absents)
+      description: |
+        Lecture pour les écrans de la fiche du match : score retenu, fenêtre du vote, voix de l'appelant, élus une
+        fois le vote clos, absents signalés, et ce que l'appelant peut encore faire (can*). Ne révèle jamais qui a
+        voté pour qui. Organisateur et participants avec compte seulement (403 sinon).
+      operationId: getCompetition
+      responses:
+        '200':
+          description: État de l'après-match
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/matches/{id}/result:
     parameters:
       - { $ref: '#/components/parameters/MatchId' }
@@ -658,6 +678,42 @@ components:
         scoreA: { type: integer }
         scoreB: { type: integer }
         status: { type: string, enum: [SUBMITTED, CONFIRMED, DISPUTED] }
+    CompetitionState:
+      type: object
+      required: [matchId, canSubmitResult, voteOpensAt, voteClosesAt, voteOpen, voteClosed, canVote,
+                 mvpParticipantIds, noShowParticipantIds, canReportNoShows]
+      properties:
+        matchId: { type: string, format: uuid }
+        result:
+          type: object
+          nullable: true
+          description: Score retenu, null tant qu'aucun score n'est saisi
+          required: [status]
+          properties:
+            scoreA: { type: integer, nullable: true, description: null quand le score est contesté }
+            scoreB: { type: integer, nullable: true, description: null quand le score est contesté }
+            status: { type: string, enum: [SUBMITTED, CONFIRMED, DISPUTED] }
+        canSubmitResult:
+          type: boolean
+          description: L'appelant peut saisir le score maintenant (organisateur, ou capitaine pour un défi)
+        voteOpensAt: { type: string, format: date-time, description: Début du match }
+        voteClosesAt: { type: string, format: date-time, description: 24 h après la fin du match }
+        voteOpen: { type: boolean }
+        voteClosed: { type: boolean, description: Vote clos et MVP publié }
+        myVoteParticipantId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Participant choisi par l'appelant, null s'il n'a pas voté
+        canVote: { type: boolean }
+        mvpParticipantIds:
+          type: array
+          description: Participants élus (ex æquo possibles), vide tant que le vote n'est pas clos
+          items: { type: string, format: uuid }
+        noShowParticipantIds:
+          type: array
+          items: { type: string, format: uuid }
+        canReportNoShows: { type: boolean, description: Organisateur, dans la fenêtre, avant le score, une seule fois }
     NoShowRequest:
       type: object
       required: [participantIds]

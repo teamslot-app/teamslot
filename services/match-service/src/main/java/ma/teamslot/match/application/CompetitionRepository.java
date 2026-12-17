@@ -14,6 +14,9 @@ public interface CompetitionRepository {
      */
     Optional<MatchCompetition> verrouiller(UUID matchId);
 
+    /** Le match en lecture seule, sans verrou ni changement de version (getCompetition). Vide s'il n'existe pas. */
+    Optional<MatchCompetition> lire(UUID matchId);
+
     /** Pose le défi ; un défi public rend le match visible sur la carte (visibility = PUBLIC). */
     void enregistrerDefi(UUID matchId, Defi defi);
 
