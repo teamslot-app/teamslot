@@ -4,8 +4,9 @@ info:
   version: 1.0.0
   description: |
     Recherche par proximité des terrains et des matchs aux places ouvertes (la carte, ADR-012).
-    search-service ne possède aucune donnée maîtresse : il garde un index (geohash, DynamoDB) rempli
-    par les événements venue.*, slot.*, match.* (docs/events.md). Il remplacera à terme
+    search-service ne possède aucune donnée maîtresse. Le pilote Azure (SCRUM-53) garde un index PostgreSQL
+    alimenté par venue.created et les événements match.*. Les événements de match déclenchent une lecture
+    de son état public courant, indexé par révision pour tolérer les livraisons désordonnées (docs/events.md). Il remplacera à terme
     GET /api/v1/venues (venue-service) et GET /api/v1/matches/open (match-service, SCRUM-118).
     Contrat sommaire (SCRUM-71), écrit à partir de l'ADR-012 et de docs/events.md.
     Conventions : préfixe /api/v1, erreurs Problem Details (RFC 9457), dates ISO 8601 UTC,
@@ -17,7 +18,7 @@ info:
       date au plus 30 jours après aujourd'hui ; au-delà, 400 ;
     - limitation de débit par client à la passerelle : au-delà, 429 ;
     - aucune donnée personnelle : ni gérant (ownerId), ni organisateur, ni participant ;
-      seuls les matchs publics apparaissent ;
+      seuls les matchs dont l’organisateur a explicitement ouvert des places apparaissent (règle SCRUM-118) ;
     - la position de l'utilisateur (lat, lon) est une donnée personnelle : le front l'arrondit à
       3 décimales (environ 100 m) avant l'appel, et les coordonnées ne doivent pas être écrites
       dans les logs (passerelle comprise).
@@ -63,7 +64,7 @@ paths:
       tags: [search]
       summary: Matchs à venir avec des places ouvertes, à proximité
       description: |
-        Matchs publics, pas encore commencés, avec au moins une place ouverte, du plus proche
+        Matchs ouverts aux joueurs extérieurs par leur organisateur, pas encore commencés, avec au moins une place ouverte, du plus proche
         au plus éloigné. Accessible sans compte ; pour demander une place, il faut un compte
         (POST /api/v1/matches/{id}/join, match-service). Index mis à jour avec quelques secondes de
         décalage : une place affichée peut déjà être prise (le join répond alors 409 no-open-spots).

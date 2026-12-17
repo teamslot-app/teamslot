@@ -29,6 +29,7 @@ public class SecuriteConfig {
         http
                 .authorizeHttpRequests(regles -> regles
                         .requestMatchers(PUBLICS).permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/internal/search/matches/*").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(serveur -> serveur.jwt(Customizer.withDefaults()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

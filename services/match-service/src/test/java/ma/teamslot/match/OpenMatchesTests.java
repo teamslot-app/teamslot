@@ -87,6 +87,20 @@ class OpenMatchesTests {
     }
 
     @Test
+    void snapshot_interne_expose_seulement_les_places_ouvertes() throws Exception {
+        UUID ouvert = match(a(jour, 20, 0), 2);
+        UUID ferme = match(a(jour, 18, 0), 0);
+        String corps = mvc.perform(get("/internal/search/matches/{id}", ouvert))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.available").value(true))
+                .andExpect(jsonPath("$.openSpots").value(2)).andExpect(jsonPath("$.revision").exists())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(corps).doesNotContain(organisateur.toString(), "ownerId", "payerId", "participants");
+        mvc.perform(get("/internal/search/matches/{id}", ferme)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false)).andExpect(jsonPath("$.venueId").doesNotExist());
+        mvc.perform(get("/internal/search/matches/{id}", UUID.randomUUID())).andExpect(status().isNotFound());
+    }
+
+    @Test
     void aucune_donnee_des_participants_ni_de_l_organisateur() throws Exception {
         UUID ouvert = match(a(jour, 20, 0), 2);
         donnees().ajouterParticipant(ouvert, null, "Yassir", "CONFIRMED", organisateur);

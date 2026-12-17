@@ -4,6 +4,7 @@ import type { paths as MatchPaths } from './generated/match';
 import type { paths as MessagingPaths } from './generated/messaging';
 import type { paths as NotificationPaths } from './generated/notification';
 import type { paths as PaymentPaths } from './generated/payment';
+import type { paths as SearchPaths } from './generated/search';
 import type { paths as TeamPaths } from './generated/team';
 import type { paths as VenuePaths } from './generated/venue';
 
@@ -32,6 +33,7 @@ export function createApi({ baseUrl, getToken, fetch: baseFetch = (r) => fetch(r
     notification: client<NotificationPaths>(),
     payment: client<PaymentPaths>(),
     team: client<TeamPaths>(),
+    search: client<SearchPaths>(),
     venue: client<VenuePaths>(),
   };
 }

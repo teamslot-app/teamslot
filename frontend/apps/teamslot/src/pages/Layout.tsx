@@ -80,6 +80,7 @@ export default function Layout() {
               menuOuvert ? 'flex' : 'hidden'
             }`}
           >
+            {import.meta.env.VITE_SEARCH_ENABLED === "true" && <NavLink to="/recherche" className={lien}>Recherche</NavLink>}
             <NavLink to="/terrains" className={lien}>
               Terrains
             </NavLink>
