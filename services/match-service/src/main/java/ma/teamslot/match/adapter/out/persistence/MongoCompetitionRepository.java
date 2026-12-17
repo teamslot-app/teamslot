@@ -57,6 +57,12 @@ public class MongoCompetitionRepository implements CompetitionRepository {
     }
 
     @Override
+    public Optional<MatchCompetition> lire(UUID matchId) {
+        return Optional.ofNullable(mongo.findOne(MatchDocuments.parId(matchId), Document.class, COLLECTION))
+                .map(MongoCompetitionRepository::versCompetition);
+    }
+
+    @Override
     public void enregistrerDefi(UUID matchId, Defi defi) {
         Update update = new Update().set(DEFI, new Document("teamId", defi.teamId().toString())
                 .append("opponentTeamId", MatchDocuments.texte(defi.opponentTeamId()))

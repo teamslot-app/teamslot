@@ -328,6 +328,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/matches/{id}/competition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du match */
+                id: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * État de l'après-match (score, vote du MVP, absents)
+         * @description Lecture pour les écrans de la fiche du match : score retenu, fenêtre du vote, voix de l'appelant, élus une
+         *     fois le vote clos, absents signalés, et ce que l'appelant peut encore faire (can*). Ne révèle jamais qui a
+         *     voté pour qui. Organisateur et participants avec compte seulement (403 sinon).
+         */
+        get: operations["getCompetition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/matches/{id}/result": {
         parameters: {
             query?: never;
@@ -573,6 +598,45 @@ export interface components {
             scoreB: number;
             /** @enum {string} */
             status: "SUBMITTED" | "CONFIRMED" | "DISPUTED";
+        };
+        CompetitionState: {
+            /** Format: uuid */
+            matchId: string;
+            /** @description Score retenu, null tant qu'aucun score n'est saisi */
+            result?: {
+                /** @description null quand le score est contesté */
+                scoreA?: number | null;
+                /** @description null quand le score est contesté */
+                scoreB?: number | null;
+                /** @enum {string} */
+                status: "SUBMITTED" | "CONFIRMED" | "DISPUTED";
+            } | null;
+            /** @description L'appelant peut saisir le score maintenant (organisateur, ou capitaine pour un défi) */
+            canSubmitResult: boolean;
+            /**
+             * Format: date-time
+             * @description Début du match
+             */
+            voteOpensAt: string;
+            /**
+             * Format: date-time
+             * @description 24 h après la fin du match
+             */
+            voteClosesAt: string;
+            voteOpen: boolean;
+            /** @description Vote clos et MVP publié */
+            voteClosed: boolean;
+            /**
+             * Format: uuid
+             * @description Participant choisi par l'appelant, null s'il n'a pas voté
+             */
+            myVoteParticipantId?: string | null;
+            canVote: boolean;
+            /** @description Participants élus (ex æquo possibles), vide tant que le vote n'est pas clos */
+            mvpParticipantIds: string[];
+            noShowParticipantIds: string[];
+            /** @description Organisateur */
+            canReportNoShows: boolean;
         };
         NoShowRequest: {
             /** @description Identifiants des participants absents (élément participants[].id du match) */
@@ -1048,6 +1112,32 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    getCompetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du match */
+                id: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État de l'après-match */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     submitResult: {

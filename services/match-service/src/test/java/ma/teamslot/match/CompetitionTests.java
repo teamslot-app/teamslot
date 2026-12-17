@@ -2,6 +2,7 @@ package ma.teamslot.match;
 
 import static ma.teamslot.match.MatchCreationTests.appelant;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -323,5 +324,66 @@ class CompetitionTests {
         score(organisateur, joue, 1, 1).andExpect(status().isOk());
         absents(organisateur, joue, participant(joue, joueur, null)).andExpect(status().isConflict());
         absents(organisateur, UUID.randomUUID(), UUID.randomUUID().toString()).andExpect(status().isNotFound());
+    }
+
+    // Lecture de l'après-match pour les écrans (getCompetition)
+
+    private ResultActions etat(UUID qui, UUID match) throws Exception {
+        return mvc.perform(get("/api/v1/matches/" + match + "/competition").with(appelant(qui)));
+    }
+
+    @Test
+    void etat_de_l_apres_match_pour_les_participants_seulement_sans_reveler_les_votes() throws Exception {
+        UUID match = matchDans(Duration.ofHours(-2));
+        UUID joueur = UUID.randomUUID();
+        donnees().ajouterParticipant(match, joueur, null, "CONFIRMED", organisateur);
+        donnees().ajouterParticipant(match, null, "Yassir", "CONFIRMED", organisateur);
+        String yassir = participant(match, null, "Yassir");
+
+        etat(UUID.randomUUID(), match).andExpect(status().isForbidden());
+        etat(organisateur, UUID.randomUUID()).andExpect(status().isNotFound());
+        etat(organisateur, match).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").doesNotExist())
+                .andExpect(jsonPath("$.canSubmitResult").value(true))
+                .andExpect(jsonPath("$.canReportNoShows").value(true))
+                .andExpect(jsonPath("$.voteOpen").value(true))
+                .andExpect(jsonPath("$.canVote").value(true));
+        etat(joueur, match).andExpect(status().isOk())
+                .andExpect(jsonPath("$.canSubmitResult").value(false))
+                .andExpect(jsonPath("$.canReportNoShows").value(false));
+
+        voter(joueur, match, yassir).andExpect(status().isCreated());
+        score(organisateur, match, 3, 2).andExpect(status().isOk());
+        etat(joueur, match).andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.scoreA").value(3))
+                .andExpect(jsonPath("$.result.status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.myVoteParticipantId").value(yassir))
+                .andExpect(jsonPath("$.canVote").value(false))
+                .andExpect(jsonPath("$.mvpParticipantIds").isEmpty());
+        // L'organisateur ne voit pas la voix du joueur, et ne peut plus signaler d'absents après le score.
+        etat(organisateur, match).andExpect(status().isOk())
+                .andExpect(jsonPath("$.myVoteParticipantId").doesNotExist())
+                .andExpect(jsonPath("$.canSubmitResult").value(false))
+                .andExpect(jsonPath("$.canReportNoShows").value(false));
+
+        mongo.updateFirst(Query.query(org.springframework.data.mongodb.core.query.Criteria.where("_id").is(match.toString())),
+                new org.springframework.data.mongodb.core.query.Update().set("startsAt",
+                        java.util.Date.from(Instant.now().minus(Duration.ofHours(30)))), "matches");
+        assertThat(mvp.cloreLesVotes()).isEqualTo(1);
+        etat(organisateur, match).andExpect(status().isOk())
+                .andExpect(jsonPath("$.voteClosed").value(true))
+                .andExpect(jsonPath("$.voteOpen").value(false))
+                .andExpect(jsonPath("$.mvpParticipantIds[0]").value(yassir));
+    }
+
+    @Test
+    void etat_avant_le_match_rien_n_est_ouvert() throws Exception {
+        UUID match = matchDans(Duration.ofHours(2));
+        etat(organisateur, match).andExpect(status().isOk())
+                .andExpect(jsonPath("$.canSubmitResult").value(false))
+                .andExpect(jsonPath("$.voteOpen").value(false))
+                .andExpect(jsonPath("$.canVote").value(false))
+                .andExpect(jsonPath("$.canReportNoShows").value(false))
+                .andExpect(jsonPath("$.voteOpensAt").exists());
     }
 }
