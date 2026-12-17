@@ -20,3 +20,12 @@ Le service est disponible en local sur le profil optionnel. Le déploiement AKS 
     ./mvnw -pl services/team-service -am test -Dtest=TeamApiTests -Dsurefire.failIfNoSpecifiedTests=false
 
 La suite démarre PostgreSQL via Testcontainers et vérifie le contrat, les droits du capitaine et des membres, l’expiration, les doublons, l’appartenance à plusieurs équipes, les départs et l’outbox.
+
+### Interface joueur
+
+Avec le profil Docker Compose `teams` actif, démarrer le front de développement depuis
+`frontend/apps/teamslot` avec la variable `VITE_TEAMS_ENABLED=true`.
+La route /equipes affiche les équipes du compte, permet leur création, la recherche de joueurs,
+l'envoi et le traitement des invitations et le départ. Les listes sont filtrées côté serveur ;
+les actions restent contrôlées par les rôles. Activer cette option uniquement lorsque le service
+est joignable via la passerelle. L'overlay AKS de la démo ne déploie pas encore le service.

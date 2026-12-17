@@ -37,6 +37,16 @@ public class TeamService {
   }
 
   @Transactional(readOnly = true)
+  public List<Team> mine(UUID actor) {
+    return teams.memberships(actor).stream().map(this::get).toList();
+  }
+
+  @Transactional(readOnly = true)
+  public List<Invitation> pending(UUID actor) {
+    return teams.actionableInvitations(actor,Instant.now());
+  }
+
+  @Transactional(readOnly = true)
   public Team get(UUID id) {
     Team team = teams.find(id,false).orElseThrow(() -> failure(NOT_FOUND,"Équipe inconnue"));
     return new Team(team.id(),team.name(),team.logoUrl(),team.bio(),team.city(),team.createdBy(),team.status(),teams.members(id));

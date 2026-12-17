@@ -34,6 +34,31 @@ public class JdbcTeams implements Teams {
   }
 
   @Override
+  public List<UUID> memberships(UUID userId) {
+    return jdbc.sql("""
+        SELECT m.team_id FROM team_member m JOIN team t ON t.id=m.team_id
+        WHERE m.user_id=:user AND m.left_at IS NULL AND t.status='ACTIVE'
+        ORDER BY t.name, t.id
+        """).param("user",userId).query(UUID.class).list();
+  }
+
+  @Override
+  public List<Invitation> actionableInvitations(UUID userId, Instant now) {
+    return jdbc.sql("""
+        SELECT i.* FROM team_invitation i JOIN team t ON t.id=i.team_id
+        WHERE t.status='ACTIVE' AND i.status='PENDING' AND i.expires_at>:now
+          AND ((i.type='INVITATION' AND i.user_id=:user)
+            OR (i.type='JOIN_REQUEST' AND EXISTS (
+              SELECT 1 FROM team_member m WHERE m.team_id=i.team_id
+                AND m.user_id=:user AND m.left_at IS NULL AND m.role='CAPTAIN')))
+        ORDER BY i.expires_at, i.id
+        """).param("user",userId).param("now",Timestamp.from(now)).query((rs,row) ->
+        new Invitation(rs.getObject("id",UUID.class),rs.getObject("team_id",UUID.class),
+            rs.getObject("user_id",UUID.class),Invitation.Type.valueOf(rs.getString("type")),
+            Invitation.Status.valueOf(rs.getString("status")),rs.getTimestamp("expires_at").toInstant())).list();
+  }
+
+  @Override
   public List<Member> members(UUID id) {
     return jdbc.sql("SELECT user_id, role, joined_at FROM team_member WHERE team_id=:id AND left_at IS NULL ORDER BY joined_at, id")
         .param("id", id).query((rs,row) -> new Member(rs.getObject("user_id", UUID.class),
