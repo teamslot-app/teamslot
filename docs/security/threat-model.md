@@ -192,3 +192,8 @@ Ces tests sont définis dans le plan de tests de sécurité du dossier de projet
 2. **Chaque contre-mesure** devient un test automatisé dans la CI dès qu'elle est implémentée (Gitleaks, SonarCloud, Trivy, tests d'autorisation, OWASP ZAP).
 3. **Chaque règle de la matrice des droits** (conception 10.1) est un test.
 4. **Revue** à la fin de chaque sprint : une menace nouvelle, une menace traitée, une menace acceptée.
+
+
+### SCRUM-160 — arrêt Azure Automation (préparation)
+
+L'identité managée du compte Automation doit recevoir le rôle TeamSlot marche-arret staging sur les deux seules ressources nommées. Les actions sont limitées à la lecture ARM et aux transitions de puissance, sans accès Kubernetes, extension VM ni secret. Le garde-fou UTC et le report de soirée limitent les arrêts involontaires. La validation et l'activation après soutenance sont décrites dans la [procédure de bascule](../../infra/azure/automation/README.md).

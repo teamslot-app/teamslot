@@ -58,6 +58,9 @@ jobs:
           terraform_version: 1.17.3
           terraform_wrapper: false
 
+      - name: Tests hors Azure du runbook marche-arret
+        run: pwsh -NoProfile -File automation/test-marche-arret.ps1
+
       - name: Format
         run: terraform fmt -check -recursive -diff
 

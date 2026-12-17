@@ -57,10 +57,14 @@ jobs:
           ACTION_MANUELLE: ${{ inputs.action }}
           HORAIRE: ${{ github.event.schedule }}
           GARDER: ${{ vars.AKS_GARDER_ALLUME_JUSQUA }}
+          AUTOMATION_ACTIVE: ${{ vars.AZURE_AUTOMATION_ACTIVE }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             action="$ACTION_MANUELLE"
+          elif [ "$AUTOMATION_ACTIVE" = true ]; then
+            echo "::notice::Horaires gérés par Azure Automation ; déclenchement GitHub ignoré."
+            action=rien
           else
             case "$HORAIRE" in
               "13 8 * * *" | "41 8 * * *") action=start ;;

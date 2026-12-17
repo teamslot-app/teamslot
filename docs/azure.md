@@ -226,6 +226,8 @@ az aks stop  -g rg-teamslot-staging -n aks-teamslot-staging
 
 ### 3.1 Arrêt automatique : workflow `marche-arret` (SCRUM-152, Sara)
 
+SCRUM-160 : [migration vers Azure Automation](../infra/azure/automation/README.md) préparée, ressources et horaires désactivés par défaut jusqu'à l'activation après la soutenance.
+
 Le workflow `.github/workflows/marche-arret.yml` utilise l'identité `id-github-marche-arret` (section 1.1). Heures en
 **UTC** (= heure du Maroc en décembre).
 
