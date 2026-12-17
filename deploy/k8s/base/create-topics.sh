@@ -7,6 +7,12 @@ KAFKA_TOPICS="/opt/kafka/bin/kafka-topics.sh"
 # Topics du Sprint 1 (docs/events.md, colonne S1)
 TOPICS=(
   user.registered
+  # SCRUM-80 : équipes permanentes
+  team.created
+  team.invitation_sent
+  team.member_joined
+  team.member_left
+  team.captain_changed
   slot.reserved
   slot.released
   match.created
