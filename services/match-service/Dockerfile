@@ -13,6 +13,7 @@ COPY services/venue-service/pom.xml services/venue-service/
 COPY services/identity-service/pom.xml services/identity-service/
 COPY services/notification-service/pom.xml services/notification-service/
 COPY services/team-service/pom.xml services/team-service/
+COPY services/messaging-service/pom.xml services/messaging-service/
 # Sources : seulement le service et les modules dont il dépend
 COPY libs/events/src libs/events/src
 COPY services/match-service/src services/match-service/src
