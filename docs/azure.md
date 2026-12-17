@@ -8,7 +8,7 @@ Critère d'acceptation de SCRUM-157 : **une autre membre de l'équipe le suit sa
 > (SCRUM-45 : Argo CD, smoke-test, E2E et ZAP), décision de Laila (PO) du 15/12. Le cluster **k3d d'Amira reste le
 > secours** : section 5 pour l'adresse, la bascule et le retour.
 >
-> **Pas d'arrêt de nuit automatique** (section 3.1) : en fin de soirée, Actions → marche-arret → Run workflow → `stop`.
+> Arrêt de nuit : le workflow `marche-arret` passe chaque heure et arrête le staging entre 23 h et 7 h UTC (section 3.1).
 > Le budget et les alertes de crédits sont en place depuis le 12/12 (section 4).
 
 ## 1. Ce qui existe
@@ -102,7 +102,7 @@ Le SIEM (ELK) tourne sur une **VM à part**, pas dans le cluster : sur le k3d d'
 | Ressources (Terraform, `infra/azure/siem.tf`) | `vnet-teamslot-siem`, `snet-siem`, `nsg-teamslot-siem`, `nic-teamslot-siem`, `vm-teamslot-siem` (Standard_B2s, Ubuntu 24.04, Trusted Launch) |
 | Réseau | **Aucune adresse IP publique.** NSG : toute entrée refusée, y compris depuis le réseau virtuel. Sortie vers Internet (paquets, images, coordination Tailscale) seulement. |
 | Accès | Par **Tailscale** uniquement (`teamslot-siem`), SSH par Tailscale. Pas de mot de passe. |
-| **Arrêt automatique** | Aucun (section 3.1) : `stop` du workflow `marche-arret` (étiquette `arret-nuit = oui`). Pas de démarrage automatique. Pour démarrer la VM à la demande ou la désallouer après usage, contacter Aya (`az vm start -g rg-teamslot-siem -n vm-teamslot-siem` ou `az vm deallocate -g rg-teamslot-siem -n vm-teamslot-siem`). |
+| **Arrêt automatique** | Workflow `marche-arret` lancé chaque heure (section 3.1) : désallocation dès 22 h UTC (étiquette `arret-nuit = oui`). Pas de démarrage automatique. Pour démarrer la VM à la demande ou la désallouer après usage, contacter Aya (`az vm start -g rg-teamslot-siem -n vm-teamslot-siem` ou `az vm deallocate -g rg-teamslot-siem -n vm-teamslot-siem`). |
 | **Date de suppression** | **15 janvier 2027** (`siem_date_suppression` dans `infra/azure/variables.tf`) (étiquette `supprimer-le` sur chaque ressource). À cette date : PR qui retire `siem.tf`, puis Aya supprime `rg-teamslot-siem`. |
 
 **Accès de la VM aux journaux d’audit AKS**
@@ -224,23 +224,35 @@ az aks show  -g rg-teamslot-staging -n aks-teamslot-staging --query powerState.c
 az aks stop  -g rg-teamslot-staging -n aks-teamslot-staging
 ```
 
-### 3.1 Arrêt de nuit : à la main pour l'instant (SCRUM-160)
+### 3.1 Arrêt de nuit : workflow `marche-arret` lancé chaque heure (SCRUM-160)
 
-**Il n'y a plus d'arrêt automatique.** La personne qui finit sa soirée arrête le staging elle-même.
+- Les horaires fixes du workflow (SCRUM-152) partaient avec **16 à 21 h de retard** (constat du 15/12) ; le
+  garde-fou les ignorait, donc rien ne s'arrêtait la nuit.
+- La planification dans Azure est **impossible sur l'abonnement étudiant** (applies du 17/12, rien créé) : comptes
+  Azure Automation refusés dans toutes les régions (`RequestDisallowedByAzure`), arrêt automatique natif de la VM
+  (DevTestLab) non disponible en denmarkeast.
+- Le workflow passe donc **chaque heure (à :17)** et décide selon l'**heure réelle** du run. Même retardés, certains
+  runs tombent la nuit ; arrêter ce qui est déjà arrêté ne fait rien. Heures en **UTC** (= heure du Maroc en décembre) :
 
-- Les horaires du workflow `marche-arret` (SCRUM-152) partaient avec **16 à 21 h de retard** (constat du 15/12) ; le
-  garde-fou les ignorait, donc rien ne s'arrêtait la nuit. Ils ont été retirés par SCRUM-160.
-- La solution prévue dans Azure est **impossible sur l'abonnement étudiant** (applies du 17/12, rien créé) :
-  - comptes Azure Automation refusés dans toutes les régions (`RequestDisallowedByAzure`, y compris les 6 régions
-    annoncées : eastus, eastus2, westus, northeurope, southeastasia, japanwest) ;
-  - arrêt automatique natif de la VM (DevTestLab) non disponible en denmarkeast.
-- **Arrêter ou démarrer, sans aucun droit Azure** : GitHub → **Actions → marche-arret → Run workflow** → branche
-  `main` → `stop` ou `start`. Toute membre qui a l'accès en écriture au dépôt peut le faire. `stop` arrête le cluster
-  **et** les VM `arret-nuit = oui` (dont la VM du SIEM).
-- **Le jour de la démo** : le matin, vérifier que le cluster est `Running`, sinon **Run workflow → `start`** au moins
-  15 min avant (démarrage du cluster, puis synchronisation d'Argo CD).
-- **Vérifier qu'un arrêt a eu lieu** : journal d'activité du groupe (`Stop Managed Cluster`, `Deallocate Virtual
-  Machine`) ou `az aks show … --query powerState.code`.
+| Heure réelle du run (UTC) | Ce qui se passe |
+|---|---|
+| **22 h** | Désallocation des VM `arret-nuit = oui` (dont la VM du SIEM) ; le cluster reste allumé |
+| **23 h à 6 h 59** | Arrêt du cluster AKS et des VM `arret-nuit = oui` |
+| **8 h à 9 h 59** | Démarrage du cluster et des seules VM `demarrage-matin = oui` (le SIEM se démarre à la main) |
+| Le reste du temps | Rien : un run en retard ne coupe jamais le cluster en pleine journée |
+
+- **Arrêter ou démarrer à la main, sans aucun droit Azure** : GitHub → **Actions → marche-arret → Run workflow** →
+  branche `main` → `stop` ou `start`. Toute membre qui a l'accès en écriture au dépôt peut le faire.
+- **Garder le cluster allumé une nuit (soirée de travail, veille de démo)** : variable de dépôt
+  `AKS_GARDER_ALLUME_JUSQUA` = date de la **soirée** concernée (`AAAA-MM-JJ`), dans Settings → Secrets and variables →
+  Actions → Variables (administratrices du dépôt). Les arrêts de cette soirée-là et de la nuit qui suit sont sautés ;
+  le soir suivant, l'arrêt reprend tout seul. Sans variable, un cluster rallumé à la main la nuit est **arrêté au
+  run suivant** (dans l'heure). **La personne qui demande le report arrête le cluster elle-même en finissant.**
+- **Le jour de la démo** : régler `AKS_GARDER_ALLUME_JUSQUA` sur la veille si l'équipe répète le soir ; le matin,
+  vérifier que le cluster est `Running`, sinon **Run workflow → `start`** au moins 15 min avant (démarrage du cluster,
+  puis synchronisation d'Argo CD).
+- **Vérifier qu'un arrêt a eu lieu** : Actions → marche-arret (ligne « Action : … » du run) ; journal d'activité du
+  groupe (`Stop Managed Cluster`, `Deallocate Virtual Machine`) ; ou `az aks show … --query powerState.code`.
 - **Une VM s'arrête avec `az vm deallocate`**, jamais avec `az vm stop` seul : une VM simplement « arrêtée » garde sa
   machine réservée et **reste facturée**. Le workflow désalloue.
 - Limite connue : le rôle de `id-github-marche-arret` ne vérifie pas les étiquettes (Azure ne le permet pas) ; le
@@ -290,9 +302,10 @@ qui suit `main` : le k3d avec `deploy/argocd/staging.yaml` (overlay `staging`), 
 | Données (comptes, terrains, réservations) | Bases d'AKS | Bases **séparées** : un compte créé sur AKS n'existe pas sur le k3d |
 
 **Avant la démo (la veille et une heure avant)**
-1. Démarrer AKS (`az aks start`, section 3) et vérifier `Running`. Sans droits Azure : GitHub → **Actions →
+1. Si l'équipe répète le soir : régler `AKS_GARDER_ALLUME_JUSQUA` (section 3.1).
+2. Démarrer AKS (`az aks start`, section 3) et vérifier `Running`. Sans droits Azure : GitHub → **Actions →
    marche-arret → Run workflow → `start`** (section 3.1), puis vérifier dans Actions que le run a réussi.
-2. Amira vérifie dans l'Argo CD d'AKS que l'application `teamslot-staging` est **Synced** et **Healthy**, et que les
+3. Amira vérifie dans l'Argo CD d'AKS que l'application `teamslot-staging` est **Synced** et **Healthy**, et que les
    Jobs du smoke-test et de l'E2E ont réussi.
 4. Ouvrir l'adresse d'AKS depuis le poste de la démo (Tailscale connecté) et se connecter avec les comptes de démo.
 5. Si la démo montre l'app gérant : Amira (seule à avoir un accès Kubernetes à AKS, par Azure RBAC) lance le
@@ -334,7 +347,7 @@ qu'AKS est `Running` (ou que le PC d'Amira est allumé, pour le k3d).
 | `az role definition list --name "<rôle personnalisé>"` ne renvoie rien | Un rôle personnalisé n'apparaît que dans les portées où il est attribuable (ici des groupes, pas l'abonnement) | Ajouter `--scope` avec l'identifiant du groupe |
 | Fichier JSON écrit par PowerShell 5 pour `az role definition create` | `Set-Content -Encoding utf8` ajoute une marque invisible (BOM) en tête du fichier, que certains outils refusent | Par précaution, écrire le fichier avec `-Encoding ascii` (sans accents dans le JSON) |
 | La VM est « arrêtée » mais les coûts continuent | `az vm stop` éteint le système sans libérer la machine | `az vm deallocate` (section 3) |
-| La VM du SIEM est encore allumée le matin (arrêt de nuit manqué) | Personne n'a lancé `marche-arret` → `stop` en fin de soirée (pas d'arrêt automatique, section 3.1) | Si personne n'en a besoin, la propriétaire (seule habilitée sur `rg-teamslot-siem`) lance `az vm deallocate -g rg-teamslot-siem -n vm-teamslot-siem`, puis vérifie : `az vm get-instance-view -g rg-teamslot-siem -n vm-teamslot-siem --query "instanceView.statuses[?starts_with(code, 'PowerState')].displayStatus" -o tsv` doit afficher `VM deallocated` |
+| La VM du SIEM est encore allumée le matin (arrêt de nuit manqué) | Aucun run horaire de `marche-arret` n'est tombé entre 22 h et 7 h UTC (retards de GitHub), ou `AKS_GARDER_ALLUME_JUSQUA` couvrait la soirée (section 3.1) | Si personne n'en a besoin, la propriétaire (seule habilitée sur `rg-teamslot-siem`) lance `az vm deallocate -g rg-teamslot-siem -n vm-teamslot-siem`, puis vérifie : `az vm get-instance-view -g rg-teamslot-siem -n vm-teamslot-siem --query "instanceView.statuses[?starts_with(code, 'PowerState')].displayStatus" -o tsv` doit afficher `VM deallocated` |
 | Après `az vm start`, le SIEM ne reçoit plus rien | Elasticsearch ou Kibana n'ont pas redémarré avec la VM | Depuis un poste autorisé sur `tag:siem` (section 1.2), dans Git Bash, avec le certificat **public** de l'autorité privée du SIEM (`teamslot-siem-ca.crt`, à demander à Laila ; ce n'est pas un secret) : `curl -sS --cacert teamslot-siem-ca.crt -o /dev/null -w '%{http_code}\n' https://teamslot-siem.tail4bd74d.ts.net:9200/` doit afficher `401` (Elasticsearch répond et demande une authentification), et la même commande sur `https://teamslot-siem.tail4bd74d.ts.net:5601/login` doit afficher `200` (page de connexion de Kibana). Le SIEM est sur le tailnet `tail4bd74d`, pas sur celui du k3d. Sinon, prévenir Laila. Ne jamais remplacer `--cacert` par `-k` ni passer outre un avertissement de certificat |
 | Le code de vérification n'arrive pas, une réservation ou un paiement ne déclenche rien, sans aucune erreur à l'écran | Kafka a été remis à zéro (disque réparé, cluster recréé) : ses topics n'existent plus. Ils ne sont créés que par le Job `kafka-topics`, un hook PostSync d'Argo CD, donc seulement pendant une synchronisation. Les services écrivent leurs événements dans leur outbox, mais le relais ne peut pas les publier (`UNKNOWN_TOPIC_OR_PARTITION` dans les logs). Cas réel le 16/12 sur AKS et sur le k3d | Amira lance une **synchronisation** de l'application `teamslot-staging` dans l'Argo CD du cluster concerné : le hook recrée les topics, puis les événements en attente partent tout seuls (rien n'est perdu grâce à l'outbox). **Pas** de script lancé à la main dans `kafka-0` : la correction doit passer par GitOps et rester tracée |
 
