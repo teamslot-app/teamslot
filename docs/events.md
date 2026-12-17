@@ -150,7 +150,7 @@ Publié via l'outbox, dans la même transaction que la création du compte ou le
 
 | Topic | Clé | Consommateurs | Champs de `data` | S1 |
 |---|---|---|---|---|
-| `player.stats_updated` | userId | notification | userId, matchesPlayed, mvpCount, reliabilityScore | |
+| `player.stats_updated` | userId | notification | userId, matchesPlayed, mvpCount, reliabilityScore (null sous 3 matchs) — produit depuis SCRUM-166, un par joueur touché | |
 
 ## 4. Exemple de chaîne : le parcours « groupe d'amis »
 

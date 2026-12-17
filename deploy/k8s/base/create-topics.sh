@@ -41,6 +41,9 @@ TOPICS=(
   match.result_confirmed
   match.result_disputed
   match.mvp_elected
+  # SCRUM-166 : review-service (match.no_show sera produit par match-service)
+  match.no_show
+  player.stats_updated
   # SCRUM-133 : code de vérification de l'e-mail (consommé par notification-service, SCRUM-134)
   identity.email_verification_requested
   # SCRUM-144 : un propriétaire envoie son dossier de terrain (consommé par identity-service)

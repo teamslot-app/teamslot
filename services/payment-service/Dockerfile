@@ -15,6 +15,7 @@ COPY services/notification-service/pom.xml services/notification-service/
 COPY services/team-service/pom.xml services/team-service/
 COPY services/messaging-service/pom.xml services/messaging-service/
 COPY services/search-service/pom.xml services/search-service/
+COPY services/review-service/pom.xml services/review-service/
 # Sources : seulement le service et les modules dont il dépend
 COPY libs/events/src libs/events/src
 COPY services/payment-service/src services/payment-service/src
