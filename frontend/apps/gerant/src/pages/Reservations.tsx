@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { Cadre, ChoixJour } from '../espace/Cadre'
 import { espaceApi, messageRefus, type Reservation } from '../espace/appels'
 import { aujourdhuiAuMaroc, heureLocale, jourLisible } from '../espace/heure'
-import Alerte from '../ui/Alerte'
-import { animationsPermises } from '../ui/compteur'
-import { Chiffre } from '../ui/EnTetePage'
-import FeteBut from '../ui/FeteBut'
-import Info from '../ui/Info'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import { animationsPermises } from '@teamslot/ui/ui/compteur'
+import { Chiffre } from '@teamslot/ui/ui/EnTetePage'
+import FeteBut from '@teamslot/ui/ui/FeteBut'
+import Info from '@teamslot/ui/ui/Info'
 
 /** SCRUM-141 — « Réservations » : les matchs d'une journée sur mon terrain, et l'encaissement sur place. */
 export default function Reservations() {

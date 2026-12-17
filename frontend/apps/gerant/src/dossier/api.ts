@@ -1,5 +1,5 @@
 import type { VenueComponents } from '@teamslot/shared'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 
 /** SCRUM-146 — appels du dossier de terrain (contrat docs/api/venue.yaml, routes /api/v1/venue-applications/me). */
 export type Dossier = VenueComponents['schemas']['VenueApplication']

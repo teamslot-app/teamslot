@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api } from './api'
-import { session } from './auth/session'
+import { api } from '@teamslot/ui/api'
+import { session } from '@teamslot/ui/auth/session'
 
 const ORIGINE = window.location.origin
 const MATCH_ID = '3f0c9b2a-7e41-4d8a-b1c6-2a9e5f7d4c10'

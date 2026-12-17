@@ -10,9 +10,9 @@ import {
   jourLisible,
   PREMIERE_HEURE,
 } from '../espace/heure'
-import Alerte from '../ui/Alerte'
-import { Chiffre } from '../ui/EnTetePage'
-import Info from '../ui/Info'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import { Chiffre } from '@teamslot/ui/ui/EnTetePage'
+import Info from '@teamslot/ui/ui/Info'
 
 const HEURES = Array.from({ length: DERNIERE_HEURE - PREMIERE_HEURE + 1 }, (_, i) => PREMIERE_HEURE + i)
 const deuxChiffres = (h: number) => String(h).padStart(2, '0')

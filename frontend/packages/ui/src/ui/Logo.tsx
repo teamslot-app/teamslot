@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 
 /** Le nom, et la marque de la maquette Figma : un ballon stylisé (cercle citron et trois points). */
-export default function Logo() {
+export default function Logo({ gerant = false }: { gerant?: boolean }) {
   return (
     <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 font-titre text-xl font-bold tracking-tight text-papier">
       <svg aria-hidden="true" viewBox="0 0 28 28" className="size-7 fill-citron stroke-citron">
@@ -11,6 +11,7 @@ export default function Logo() {
         <circle cx="14" cy="19.5" r="2" stroke="none" />
       </svg>
       TeamSlot
+      {gerant && <span className="border border-citron px-1.5 py-0.5 text-xs font-semibold tracking-widest text-citron uppercase">Gérant</span>}
     </Link>
   )
 }

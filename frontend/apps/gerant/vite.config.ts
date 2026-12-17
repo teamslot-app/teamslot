@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 const frontend = fileURLToPath(new URL('../..', import.meta.url))
+const ui = fileURLToPath(new URL('../../packages/ui/src', import.meta.url))
 const shared = fileURLToPath(new URL('../../packages/shared/src/index.ts', import.meta.url))
 
 // Plateforme propriétaire TeamSlot (SCRUM-140). Mêmes règles que apps/teamslot : client d'API généré par alias,
@@ -12,7 +13,8 @@ const shared = fileURLToPath(new URL('../../packages/shared/src/index.ts', impor
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { '@teamslot/shared': shared },
+    alias: { '@teamslot/shared': shared, '@teamslot/ui': ui },
+    dedupe: ['react', 'react-dom', 'react-router-dom'],
   },
   server: {
     port: 5175, // 5174 : plateforme joueur · 5175 : plateforme propriétaire

@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import RequireAuth, { RequireGerant } from './auth/RequireAuth'
-import { useAuth } from './auth/useAuth'
+import { useAuth } from '@teamslot/ui/auth/useAuth'
 import Connexion from './pages/Connexion'
 import Creneaux from './pages/Creneaux'
 import Inscription from './pages/Inscription'

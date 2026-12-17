@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/dm-sans';
 @import '@fontsource-variable/manrope';
+@import '../../../packages/ui/src/theme.css';
+@source '../../../packages/ui/src';
 
 /*
  * Thème « Terrain de nuit » (maquette Figma) : fond vert nuit, action en citron vert, titres papier.
@@ -11,27 +13,7 @@
  *   papier/nuit 17,7:1 · sauge/nuit 8,7:1 · citron/nuit 14,8:1 · encre/citron 13,7:1
  *   encre/citron-vif 14,7:1 · alerte/nuit 8,4:1 · sauge/nuit-claire 8,0:1
  */
-@theme static {
-  --color-nuit: #07110d; /* fond */
-  --color-nuit-claire: #0c1c14; /* sections et panneaux sur le fond */
-  --color-papier: #f7f6f1; /* titres, liens */
-  --color-sauge: #a7b1ab; /* texte courant */
-  --color-citron: #c7f23a; /* action principale, mots mis en avant */
-  --color-citron-vif: #d6f76a; /* survol de l'action */
-  --color-encre: #111a16; /* texte sur le citron */
-  --color-alerte: #ff8a80; /* erreurs, toujours avec un texte */
 
-  /* décor de l'accueil (terrain dessiné, sphère 3D) */
-  --color-gazon: #0e4426; /* pelouse */
-  --color-gazon-tonte: #145530; /* bande de tonte plus claire */
-  --color-craie: #e6ebdc; /* marquage du terrain, joueurs du schéma */
-  --color-projecteur: #ffe7bf; /* lumière chaude des projecteurs */
-  --color-ciel: #23414c; /* ciel de nuit */
-
-  --font-titre: 'Manrope Variable', system-ui, sans-serif;
-  --font-sans: 'DM Sans Variable', system-ui, sans-serif;
-  --font-accent: Georgia, 'Times New Roman', serif;
-}
 
 @layer base {
   html {

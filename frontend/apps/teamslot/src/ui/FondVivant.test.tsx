@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import FondVivant from './FondVivant'
+import FondVivant from '@teamslot/ui/ui/FondVivant'
 
 afterEach(() => {
   cleanup()

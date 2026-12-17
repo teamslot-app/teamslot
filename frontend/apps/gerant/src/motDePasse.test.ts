@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { motDePasseValide, reglesMotDePasse } from './motDePasse'
+import { motDePasseValide, reglesMotDePasse } from '@teamslot/ui/motDePasse'
 
 const ctx = {
   nom: 'Yassir',

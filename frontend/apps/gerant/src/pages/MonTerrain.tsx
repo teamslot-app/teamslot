@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Cadre } from '../espace/Cadre'
-import { Chiffre } from '../ui/EnTetePage'
+import { Chiffre } from '@teamslot/ui/ui/EnTetePage'
 
 const nombre = (centimes: number) =>
   new Intl.NumberFormat('fr-MA', { minimumFractionDigits: centimes % 100 ? 2 : 0 }).format(centimes / 100)

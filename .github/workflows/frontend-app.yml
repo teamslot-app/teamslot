@@ -34,10 +34,15 @@ jobs:
           cache-dependency-path: |
             frontend/apps/${{ inputs.app }}/package-lock.json
             frontend/packages/shared/package-lock.json
+            frontend/packages/ui/package-lock.json
 
       # Le front importe le client généré de packages/shared (alias @teamslot/shared) : ses dépendances aussi.
       - name: Dépendances du client partagé
         working-directory: frontend/packages/shared
+        run: npm ci
+
+      - name: Dépendances de l’interface partagée
+        working-directory: frontend/packages/ui
         run: npm ci
 
       - name: Dépendances de l'app

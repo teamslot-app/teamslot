@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
-import { AuthProvider } from '../auth/AuthContext'
+import { AuthProvider } from '@teamslot/ui/auth/AuthContext'
 
 // La 3D est « possible » (WebGL présent), mais la sphère plante au premier rendu, comme avec un pilote défaillant.
 vi.mock('./peutAfficher3D', () => ({ peutAfficher3D: () => true }))

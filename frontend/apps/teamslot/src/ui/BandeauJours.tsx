@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { joursSuivants } from '../format'
-import { CLASSE_SAISIE } from './Champ'
+import { CLASSE_SAISIE } from '@teamslot/ui/ui/Champ'
 
 type Props = {
   /** Premier jour proposé (AAAA-MM-JJ) : aujourd'hui à Marrakech. */

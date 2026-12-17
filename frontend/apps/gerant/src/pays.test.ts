@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composerNumero, numeroValide, PAYS, paysDe } from './pays'
+import { composerNumero, numeroValide, PAYS, paysDe } from '@teamslot/ui/pays'
 
 describe('composerNumero', () => {
   it('Maroc : on retire le 0 et on ajoute +212', () => {

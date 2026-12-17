@@ -8,9 +8,9 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from 'react'
-import Alerte from '../ui/Alerte'
-import Champ, { CLASSE_SAISIE } from '../ui/Champ'
-import Info from '../ui/Info'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import Champ, { CLASSE_SAISIE } from '@teamslot/ui/ui/Champ'
+import Info from '@teamslot/ui/ui/Info'
 import { dossierApi, messageProbleme, type Brouillon, type Dossier, type Probleme } from './api'
 import CarteOsm from './CarteOsm'
 import {

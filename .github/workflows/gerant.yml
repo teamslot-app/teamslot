@@ -5,6 +5,7 @@ on:
     paths:
       - 'frontend/apps/gerant/**'
       - 'frontend/packages/shared/**'
+      - 'frontend/packages/ui/**'
       - '.github/workflows/frontend-app.yml'
       - '.github/workflows/gerant.yml'
   push:
@@ -12,6 +13,7 @@ on:
     paths:
       - 'frontend/apps/gerant/**'
       - 'frontend/packages/shared/**'
+      - 'frontend/packages/ui/**'
   workflow_dispatch:
 permissions:
   contents: read

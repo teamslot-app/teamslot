@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { versInternational } from './telephone'
+import { versInternational } from '@teamslot/ui/telephone'
 
 describe('numéro de téléphone', () => {
   it.each([
