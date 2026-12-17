@@ -7,6 +7,7 @@ import Connexion from './pages/Connexion'
 import Creneaux from './pages/Creneaux'
 import Inscription from './pages/Inscription'
 import Layout from './pages/Layout'
+import Equipes from './pages/Equipes'
 import MatchsOuverts from './pages/MatchsOuverts'
 import MesMatchs from './pages/MesMatchs'
 import Notifications from './pages/Notifications'
@@ -36,6 +37,7 @@ export default function App() {
         {/* SCRUM-154 : la seconde moitié des pages de apps/web, à l'apparence Figma */}
         <Route path="/matchs-ouverts" element={<MatchsOuverts />} />
         <Route path="/mes-matchs" element={<MesMatchs />} />
+        {import.meta.env.VITE_TEAMS_ENABLED === "true" && <Route path="/equipes" element={<Equipes />} />}
         <Route path="/matchs/:matchId" element={<PageMatch />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/profil" element={<Profil />} />

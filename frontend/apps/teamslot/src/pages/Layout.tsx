@@ -89,6 +89,7 @@ export default function Layout() {
             <NavLink to="/mes-matchs" className={lien}>
               Mes matchs
             </NavLink>
+            {import.meta.env.VITE_TEAMS_ENABLED === "true" && <NavLink to="/equipes" className={lien}>Équipes</NavLink>}
             <NavLink to="/profil" className={lien}>
               Profil
             </NavLink>

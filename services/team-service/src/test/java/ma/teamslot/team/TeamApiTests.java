@@ -105,6 +105,35 @@ class TeamApiTests {
   }
 
   @Test
+  void listsOnlyOwnTeamsAndActionableInvitations() throws Exception {
+    String own=create(CAPTAIN);
+    String other=create(OUTSIDER);
+    String invitation=invite(own,CAPTAIN,PLAYER);
+    mvc.perform(get("/api/v1/teams").with(jwt().jwt(t -> t.subject(CAPTAIN.toString()))))
+        .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+        .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(own));
+    mvc.perform(get("/api/v1/teams").with(jwt().jwt(t -> t.subject(PLAYER.toString()))))
+        .andExpect(jsonPath("$.length()").value(0));
+    mvc.perform(get("/api/v1/invitations").with(jwt().jwt(t -> t.subject(PLAYER.toString()))))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].id").value(invitation));
+    mvc.perform(get("/api/v1/invitations").with(jwt().jwt(t -> t.subject(OUTSIDER.toString()))))
+        .andExpect(jsonPath("$.length()").value(0));
+    mvc.perform(post("/api/v1/teams/{id}/join-requests",other)
+        .with(jwt().jwt(t -> t.subject(PLAYER.toString())))).andExpect(status().isCreated());
+    mvc.perform(get("/api/v1/invitations").with(jwt().jwt(t -> t.subject(OUTSIDER.toString()))))
+        .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].type").value("JOIN_REQUEST"));
+    mvc.perform(post("/api/v1/invitations/{id}/accept",invitation)
+        .with(jwt().jwt(t -> t.subject(PLAYER.toString())))).andExpect(status().isOk());
+    mvc.perform(get("/api/v1/teams").with(jwt().jwt(t -> t.subject(PLAYER.toString()))))
+        .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(own));
+    mvc.perform(get("/api/v1/invitations").with(jwt().jwt(t -> t.subject(PLAYER.toString()))))
+        .andExpect(jsonPath("$.length()").value(0));
+    mvc.perform(get("/api/v1/teams")).andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/v1/invitations")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
   void anonymousAndInvalidTeamRequestsAreRejected() throws Exception {
     mvc.perform(post("/api/v1/teams").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Team\"}"))
         .andExpect(status().isUnauthorized());

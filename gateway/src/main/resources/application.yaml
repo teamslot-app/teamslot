@@ -64,7 +64,7 @@ spring:
             - id: team
               uri: ${TEAM_URL:http://localhost:8084}
               predicates:
-                - Path=/api/v1/teams,/api/v1/teams/**,/api/v1/invitations/**
+                - Path=/api/v1/teams,/api/v1/teams/**,/api/v1/invitations,/api/v1/invitations/**
 
             # payment-service : paiements
             - id: payment

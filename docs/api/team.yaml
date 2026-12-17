@@ -19,6 +19,22 @@ tags:
     description: Invitations, demandes et départs
 paths:
   /api/v1/teams:
+    get:
+      tags: [teams]
+      summary: Mes équipes actives
+      operationId: listMyTeams
+      responses:
+        "200":
+          description: Équipes du joueur connecté
+          headers:
+            Cache-Control:
+              schema: { type: string, example: no-store }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Team" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
     post:
       tags: [teams]
       summary: Créer une équipe
@@ -76,6 +92,23 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/invitations:
+    get:
+      tags: [membership]
+      summary: Invitations reçues et demandes que le capitaine peut traiter
+      operationId: listPendingInvitations
+      responses:
+        "200":
+          description: Invitations actives qui peuvent être traitées par le compte connecté
+          headers:
+            Cache-Control:
+              schema: { type: string, example: no-store }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Invitation" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/invitations/{id}/accept:
     parameters:
       - { $ref: "#/components/parameters/InvitationId" }
