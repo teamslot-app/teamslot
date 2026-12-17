@@ -11,7 +11,11 @@ import ma.teamslot.match.application.MatchNotStartedException;
 import ma.teamslot.match.application.MvpAlreadyVotedException;
 import ma.teamslot.match.application.MvpVoteClosedException;
 import ma.teamslot.match.application.MvpVoteNotAllowedException;
+import ma.teamslot.match.application.InvalidNoShowException;
 import ma.teamslot.match.application.NoOpenChallengeException;
+import ma.teamslot.match.application.NoShowAlreadyReportedException;
+import ma.teamslot.match.application.NoShowClosedException;
+import ma.teamslot.match.application.NoShowNotAllowedException;
 import ma.teamslot.match.application.NotTeamCaptainException;
 import ma.teamslot.match.application.ResultAlreadyConfirmedException;
 import ma.teamslot.match.application.ResultNotAllowedException;
@@ -251,6 +255,27 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidMvpCandidateException.class)
     ProblemDetail candidatInvalide(InvalidMvpCandidateException ex) {
         return problem(HttpStatus.BAD_REQUEST, "invalid-mvp-candidate", "Candidat invalide", ex.getMessage());
+    }
+
+    @ExceptionHandler(NoShowNotAllowedException.class)
+    ProblemDetail absencesRefusees(NoShowNotAllowedException ex) {
+        return problem(HttpStatus.FORBIDDEN, "no-show-not-allowed", "Réservé à l'organisateur", ex.getMessage());
+    }
+
+    @ExceptionHandler(NoShowClosedException.class)
+    ProblemDetail absencesFermees(NoShowClosedException ex) {
+        return problem(HttpStatus.CONFLICT, "no-show-closed", "Signalement fermé",
+                "Les absents se signalent entre le début du match et 24 h après sa fin, avant la confirmation du score.");
+    }
+
+    @ExceptionHandler(NoShowAlreadyReportedException.class)
+    ProblemDetail absencesDejaSignalees(NoShowAlreadyReportedException ex) {
+        return problem(HttpStatus.CONFLICT, "no-show-already-reported", "Absents déjà signalés", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidNoShowException.class)
+    ProblemDetail absentInvalide(InvalidNoShowException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "invalid-no-show", "Absent invalide", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

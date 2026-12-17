@@ -269,4 +269,59 @@ class CompetitionTests {
         assertThat(elu.get("userIds")).hasSize(1);        // l'invité n'a pas de compte
         assertThat(elu.toString()).doesNotContain("Yassir");
     }
+
+    // SCRUM-166 : absents signalés par l'organisateur
+
+    private ResultActions absents(UUID qui, UUID match, String... participants) throws Exception {
+        String liste = String.join("\",\"", participants);
+        return poster(qui, "/api/v1/matches/" + match + "/no-shows",
+                "{\"participantIds\":[" + (participants.length == 0 ? "" : "\"" + liste + "\"") + "]}");
+    }
+
+    @Test
+    void organisateur_signale_les_absents_une_fois_et_ils_ne_comptent_pas_comme_joueurs() throws Exception {
+        UUID match = matchDans(Duration.ofHours(-2));
+        UUID present = UUID.randomUUID();
+        UUID absent = UUID.randomUUID();
+        donnees().ajouterParticipant(match, present, null, "CONFIRMED", organisateur);
+        donnees().ajouterParticipant(match, absent, null, "CONFIRMED", organisateur);
+        donnees().ajouterParticipant(match, null, "Yassir", "CONFIRMED", organisateur);
+        String idAbsent = participant(match, absent, null);
+        String idInvite = participant(match, null, "Yassir");
+
+        absents(present, match, idAbsent).andExpect(status().isForbidden());
+        absents(organisateur, match).andExpect(status().isBadRequest());
+        absents(organisateur, match, UUID.randomUUID().toString()).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.type").value("https://teamslot.app/problems/invalid-no-show"));
+        absents(organisateur, match, idAbsent, idInvite).andExpect(status().isNoContent());
+        absents(organisateur, match, idAbsent).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("https://teamslot.app/problems/no-show-already-reported"));
+
+        JsonNode evenement = donnees(match, "match.no_show");
+        assertThat(evenement.get("absentUserIds")).hasSize(1); // l'invité sans compte n'y figure pas
+        assertThat(evenement.get("absentUserIds").get(0).asText()).isEqualTo(absent.toString());
+        assertThat(evenement.toString()).doesNotContain("Yassir");
+
+        score(organisateur, match, 2, 1).andExpect(status().isOk());
+        JsonNode confirme = donnees(match, "match.result_confirmed");
+        assertThat(confirme.get("userIds")).hasSize(2); // organisateur et joueur présent
+        assertThat(confirme.get("userIds").toString()).doesNotContain(absent.toString());
+    }
+
+    @Test
+    void absents_hors_fenetre_ou_apres_le_score_refuses() throws Exception {
+        for (Duration ecart : List.of(Duration.ofHours(2), Duration.ofHours(-30))) {
+            UUID match = matchDans(ecart);
+            donnees().ajouterParticipant(match, UUID.randomUUID(), null, "CONFIRMED", organisateur);
+            String id = donnees().match(match).getList("participants", Document.class).getFirst().getString("id");
+            absents(organisateur, match, id).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.type").value("https://teamslot.app/problems/no-show-closed"));
+        }
+        UUID joue = matchDans(Duration.ofHours(-2));
+        UUID joueur = UUID.randomUUID();
+        donnees().ajouterParticipant(joue, joueur, null, "CONFIRMED", organisateur);
+        score(organisateur, joue, 1, 1).andExpect(status().isOk());
+        absents(organisateur, joue, participant(joue, joueur, null)).andExpect(status().isConflict());
+        absents(organisateur, UUID.randomUUID(), UUID.randomUUID().toString()).andExpect(status().isNotFound());
+    }
 }
