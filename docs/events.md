@@ -132,9 +132,9 @@ Publié via l'outbox, dans la même transaction que la création du compte ou le
 | `match.cancelled` | matchId | venue, payment, notification, search | matchId, reason, cancelledBy | |
 | `match.no_show` | matchId | review, notification | matchId, absentUserIds | |
 | `match.result_submitted` | matchId | notification | matchId, scoreA, scoreB, submittedBy — produit depuis SCRUM-165 | |
-| `match.result_confirmed` | matchId | team, review, notification, stats | matchId, scoreA, scoreB ; ajoutés par SCRUM-165 : kind, sideA et sideB (comptes des joueurs de chaque côté d'après le tirage, jamais de surnom) | |
+| `match.result_confirmed` | matchId | team, review, notification | matchId, scoreA, scoreB ; ajoutés par SCRUM-165 : kind, userIds (comptes qui ont joué : organisateur et participants INVITED/CONFIRMED), sideA et sideB (comptes de chaque côté d'après le tirage), jamais de surnom | |
 | `match.result_disputed` | matchId | notification | matchId — produit depuis SCRUM-165 | |
-| `match.mvp_elected` | matchId | team, review, notification, stats | matchId, participantIds (ex æquo possibles) ; ajouté par SCRUM-165 : userIds (comptes des élus, sans les invités) | |
+| `match.mvp_elected` | matchId | team, review, notification | matchId, participantIds (ex æquo possibles) ; ajouté par SCRUM-165 : userIds (comptes des élus, sans les invités) | |
 
 ### payment-service
 

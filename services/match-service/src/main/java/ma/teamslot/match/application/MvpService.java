@@ -123,7 +123,7 @@ public class MvpService {
                 .filter(p -> JOUEURS.contains(p.status())).toList();
     }
 
-    /** participantIds (catalogue) ; userIds ajouté pour stats-service (SCRUM-166) : comptes seulement, sans surnom. */
+    /** participantIds (catalogue) ; userIds ajouté pour review-service (SCRUM-166) : comptes seulement, sans surnom. */
     public record MvpElectedData(UUID matchId, List<UUID> participantIds, List<UUID> userIds) {
     }
 }

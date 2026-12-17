@@ -187,6 +187,8 @@ class CompetitionTests {
                 .andExpect(jsonPath("$.status").value("CONFIRMED")).andExpect(jsonPath("$.scoreA").value(3));
         score(organisateur, match, 4, 2).andExpect(status().isConflict());
         assertThat(types(match)).containsExactly("match.result_submitted", "match.result_confirmed");
+        JsonNode confirme = donnees(match, "match.result_confirmed");
+        assertThat(confirme.get("userIds")).hasSize(2); // organisateur et joueur
     }
 
     @Test

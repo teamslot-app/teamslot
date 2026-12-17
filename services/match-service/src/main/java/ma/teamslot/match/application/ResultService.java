@@ -107,14 +107,26 @@ public class ResultService {
     }
 
     /**
-     * matchId, scoreA, scoreB (catalogue) ; kind, sideA et sideB ajoutés pour stats-service (SCRUM-166) :
-     * comptes des joueurs de chaque côté (tirage SCRUM-61), jamais les surnoms des invités.
+     * matchId, scoreA, scoreB (catalogue) ; ajoutés pour review-service (SCRUM-166) : kind, userIds (comptes qui
+     * ont joué : l'organisateur et les participants INVITED ou CONFIRMED), sideA et sideB (comptes de chaque côté
+     * d'après le tirage SCRUM-61). Jamais les surnoms des invités.
      */
-    public record ResultConfirmedData(UUID matchId, int scoreA, int scoreB, String kind, List<UUID> sideA,
-                                      List<UUID> sideB) {
+    public record ResultConfirmedData(UUID matchId, int scoreA, int scoreB, String kind, List<UUID> userIds,
+                                      List<UUID> sideA, List<UUID> sideB) {
         static ResultConfirmedData de(MatchCompetition match, Resultat r) {
-            return new ResultConfirmedData(match.id(), r.scoreA(), r.scoreB(), match.kind(),
+            return new ResultConfirmedData(match.id(), r.scoreA(), r.scoreB(), match.kind(), joueurs(match),
                     comptes(match, "A"), comptes(match, "B"));
+        }
+
+        private static List<UUID> joueurs(MatchCompetition match) {
+            java.util.LinkedHashSet<UUID> comptes = new java.util.LinkedHashSet<>();
+            comptes.add(match.organisateur());
+            match.participants().stream()
+                    .filter(p -> p.participant().userId() != null && (p.participant().status()
+                            == ma.teamslot.match.domain.ParticipantStatus.INVITED || p.participant().status()
+                            == ma.teamslot.match.domain.ParticipantStatus.CONFIRMED))
+                    .forEach(p -> comptes.add(p.participant().userId()));
+            return List.copyOf(comptes);
         }
 
         private static List<UUID> comptes(MatchCompetition match, String cote) {
