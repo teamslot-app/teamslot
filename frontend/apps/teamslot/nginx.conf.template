@@ -35,6 +35,17 @@ server {
     # Rien de ce qui vient de l'API ne doit être mis en cache par le navigateur sans que le serveur le décide
   }
 
+  # SCRUM-51 : STOMP sur la même origine. Le JWT est dans la trame CONNECT, pas dans l'URL.
+  location = /ws {
+    proxy_pass ${API_UPSTREAM};
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_read_timeout 60s;
+  }
+
   # SCRUM-162 : photos et patente des dossiers de terrain, servies par la même origine que le front.
   # venue-service signe les liens pour l'adresse publique du site (S3_PUBLIC_ENDPOINT) ; nginx les relaie à Garage.
   # - Chemin des buckets relayé TEL QUEL (proxy_pass sans URI) : la signature couvre l'hôte et le chemin complet,

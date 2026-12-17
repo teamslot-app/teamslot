@@ -4,6 +4,7 @@ import Accueil from './pages/Accueil'
 import AdminDossier from './pages/AdminDossier'
 import AdminDossiers from './pages/AdminDossiers'
 import Connexion from './pages/Connexion'
+import { Conversations, Discussion } from './pages/Discussions'
 import Creneaux from './pages/Creneaux'
 import Inscription from './pages/Inscription'
 import Layout from './pages/Layout'
@@ -44,6 +45,12 @@ export default function App() {
         {/* SCRUM-162 : juger les dossiers de terrain (rôle ADMIN ; le serveur répond 403 aux autres comptes) */}
         <Route path="/admin" element={<AdminDossiers />} />
         <Route path="/admin/dossiers/:id" element={<AdminDossier />} />
+        {import.meta.env.VITE_CHAT_ENABLED === 'true' && (
+          <>
+            <Route path="/discussions" element={<Conversations />} />
+            <Route path="/discussions/:matchId" element={<Discussion />} />
+          </>
+        )}
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
