@@ -1,0 +1,15 @@
+# Expo et Metro
+.expo/
+web-build/
+coverage/
+# Dossiers natifs générés par « expo prebuild » (jamais modifiés à la main)
+android/
+ios/
+# Adresse de la passerelle et autres réglages locaux (jamais dans le dépôt)
+.env*.local
+# Signature Android : secrets, jamais dans le dépôt
+*.keystore
+*.jks
+credentials.json
+# Généré par Expo pour TypeScript
+expo-env.d.ts
