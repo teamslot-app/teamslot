@@ -2,6 +2,19 @@ package ma.teamslot.match.adapter.in.web;
 
 import java.net.URI;
 import ma.teamslot.match.application.CallerNotAuthenticatedException;
+import ma.teamslot.match.application.ChallengeAlreadyPostedException;
+import ma.teamslot.match.application.ChallengeNotForYourTeamException;
+import ma.teamslot.match.application.InvalidChallengeException;
+import ma.teamslot.match.application.InvalidMvpCandidateException;
+import ma.teamslot.match.application.MatchAlreadyStartedException;
+import ma.teamslot.match.application.MatchNotStartedException;
+import ma.teamslot.match.application.MvpAlreadyVotedException;
+import ma.teamslot.match.application.MvpVoteClosedException;
+import ma.teamslot.match.application.MvpVoteNotAllowedException;
+import ma.teamslot.match.application.NoOpenChallengeException;
+import ma.teamslot.match.application.NotTeamCaptainException;
+import ma.teamslot.match.application.ResultAlreadyConfirmedException;
+import ma.teamslot.match.application.ResultNotAllowedException;
 import ma.teamslot.match.application.InvalidOpenSpotsException;
 import ma.teamslot.match.application.JoinAlreadyRequestedException;
 import ma.teamslot.match.application.JoinRequestNotFoundException;
@@ -165,6 +178,79 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail pasParticipant(NotAParticipantException ex) {
         return problem(HttpStatus.FORBIDDEN, "not-a-participant", "Accès réservé aux participants",
                 "Seuls l'organisateur et les participants du match peuvent voir cette liste.");
+    }
+
+    // SCRUM-164 : défis entre équipes
+
+    @ExceptionHandler(NotTeamCaptainException.class)
+    ProblemDetail pasCapitaine(NotTeamCaptainException ex) {
+        return problem(HttpStatus.FORBIDDEN, "not-team-captain", "Action réservée au capitaine", ex.getMessage());
+    }
+
+    @ExceptionHandler(ChallengeNotForYourTeamException.class)
+    ProblemDetail defiPourUneAutreEquipe(ChallengeNotForYourTeamException ex) {
+        return problem(HttpStatus.FORBIDDEN, "challenge-not-for-your-team", "Défi adressé à une autre équipe",
+                ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidChallengeException.class)
+    ProblemDetail defiInvalide(InvalidChallengeException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "invalid-challenge", "Défi invalide", ex.getMessage());
+    }
+
+    @ExceptionHandler(ChallengeAlreadyPostedException.class)
+    ProblemDetail defiDejaPublie(ChallengeAlreadyPostedException ex) {
+        return problem(HttpStatus.CONFLICT, "challenge-already-posted", "Défi déjà publié", ex.getMessage());
+    }
+
+    @ExceptionHandler(NoOpenChallengeException.class)
+    ProblemDetail aucunDefi(NoOpenChallengeException ex) {
+        return problem(HttpStatus.CONFLICT, "no-open-challenge", "Aucun défi en attente", ex.getMessage());
+    }
+
+    @ExceptionHandler(MatchAlreadyStartedException.class)
+    ProblemDetail matchCommence(MatchAlreadyStartedException ex) {
+        return problem(HttpStatus.CONFLICT, "match-already-started", "Match commencé",
+                "Le match a déjà commencé ou a été annulé : le défi n'est plus possible.");
+    }
+
+    // SCRUM-165 : score et vote du MVP
+
+    @ExceptionHandler(ResultNotAllowedException.class)
+    ProblemDetail scoreRefuse(ResultNotAllowedException ex) {
+        return problem(HttpStatus.FORBIDDEN, "result-not-allowed", "Saisie du score refusée", ex.getMessage());
+    }
+
+    @ExceptionHandler(MatchNotStartedException.class)
+    ProblemDetail matchPasCommence(MatchNotStartedException ex) {
+        return problem(HttpStatus.CONFLICT, "match-not-started", "Match pas commencé",
+                "Le score se saisit une fois le match commencé (et jamais pour un match annulé).");
+    }
+
+    @ExceptionHandler(ResultAlreadyConfirmedException.class)
+    ProblemDetail scoreDejaConfirme(ResultAlreadyConfirmedException ex) {
+        return problem(HttpStatus.CONFLICT, "result-already-confirmed", "Score déjà confirmé", ex.getMessage());
+    }
+
+    @ExceptionHandler(MvpVoteNotAllowedException.class)
+    ProblemDetail voteRefuse(MvpVoteNotAllowedException ex) {
+        return problem(HttpStatus.FORBIDDEN, "mvp-vote-not-allowed", "Vote réservé aux participants", ex.getMessage());
+    }
+
+    @ExceptionHandler(MvpVoteClosedException.class)
+    ProblemDetail voteFerme(MvpVoteClosedException ex) {
+        return problem(HttpStatus.CONFLICT, "mvp-vote-closed", "Vote fermé",
+                "Le vote s'ouvre au début du match et se ferme 24 h après sa fin.");
+    }
+
+    @ExceptionHandler(MvpAlreadyVotedException.class)
+    ProblemDetail dejaVote(MvpAlreadyVotedException ex) {
+        return problem(HttpStatus.CONFLICT, "mvp-already-voted", "Déjà voté", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidMvpCandidateException.class)
+    ProblemDetail candidatInvalide(InvalidMvpCandidateException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "invalid-mvp-candidate", "Candidat invalide", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

@@ -33,6 +33,14 @@ TOPICS=(
   # SCRUM-79 : un joueur demande une place, l'organisateur accepte
   match.join_requested
   match.join_accepted
+  # SCRUM-164 : défis entre équipes
+  match.challenge_posted
+  match.challenge_accepted
+  # SCRUM-165 : score et vote du MVP
+  match.result_submitted
+  match.result_confirmed
+  match.result_disputed
+  match.mvp_elected
   # SCRUM-133 : code de vérification de l'e-mail (consommé par notification-service, SCRUM-134)
   identity.email_verification_requested
   # SCRUM-144 : un propriétaire envoie son dossier de terrain (consommé par identity-service)

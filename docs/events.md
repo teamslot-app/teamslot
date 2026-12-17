@@ -109,7 +109,7 @@ Publié via l'outbox, dans la même transaction que la création du compte ou le
 
 | Topic | Clé | Consommateurs | Champs de `data` | S1 |
 |---|---|---|---|---|
-| `team.created` | teamId | search | teamId, name, city, captainId | |
+| `team.created` | teamId | search, match | teamId, name, city, captainId | |
 | `team.invitation_sent` | teamId | notification | teamId, invitationId, userId, type (INVITATION / JOIN_REQUEST) | |
 | `team.member_joined` | teamId | match, notification, search | teamId, userId, role | |
 | `team.member_left` | teamId | match, notification, search | teamId, userId | |
@@ -125,16 +125,16 @@ Publié via l'outbox, dans la même transaction que la création du compte ou le
 | `match.spots_opened` | matchId | search, notification | matchId, venueId, startsAt, openSpots (nombre de places ouvertes après l'appel ; aucun participant) — produit depuis SCRUM-78 | |
 | `match.join_requested` | matchId | notification | matchId, userId (le joueur qui demande) — produit depuis SCRUM-79 | |
 | `match.join_accepted` | matchId | notification, messaging, search | matchId, userId (le joueur accepté, devenu participant CONFIRMED) — produit depuis SCRUM-79 | |
-| `match.challenge_posted` | matchId | search, notification | matchId, teamId, opponentTeamId (défi direct), visibility, startsAt | |
-| `match.challenge_accepted` | matchId | notification, messaging | matchId, teamId, opponentTeamId | |
+| `match.challenge_posted` | matchId | search, notification | matchId, teamId, opponentTeamId (défi direct), visibility, startsAt — produit depuis SCRUM-164 | |
+| `match.challenge_accepted` | matchId | notification, messaging | matchId, teamId, opponentTeamId — produit depuis SCRUM-164 | |
 | `match.confirmed` | matchId | notification, search | matchId | ✓ |
 | `match.teams_split` | matchId | notification | matchId, strategy, sideA, sideB (`user:<id>` ou `guest:<surnom>`) | ✓ |
 | `match.cancelled` | matchId | venue, payment, notification, search | matchId, reason, cancelledBy | |
 | `match.no_show` | matchId | review, notification | matchId, absentUserIds | |
-| `match.result_submitted` | matchId | notification | matchId, scoreA, scoreB, submittedBy | |
-| `match.result_confirmed` | matchId | team, review, notification | matchId, scoreA, scoreB | |
-| `match.result_disputed` | matchId | notification | matchId | |
-| `match.mvp_elected` | matchId | team, review, notification | matchId, participantIds | |
+| `match.result_submitted` | matchId | notification | matchId, scoreA, scoreB, submittedBy — produit depuis SCRUM-165 | |
+| `match.result_confirmed` | matchId | team, review, notification, stats | matchId, scoreA, scoreB ; ajoutés par SCRUM-165 : kind, sideA et sideB (comptes des joueurs de chaque côté d'après le tirage, jamais de surnom) | |
+| `match.result_disputed` | matchId | notification | matchId — produit depuis SCRUM-165 | |
+| `match.mvp_elected` | matchId | team, review, notification, stats | matchId, participantIds (ex æquo possibles) ; ajouté par SCRUM-165 : userIds (comptes des élus, sans les invités) | |
 
 ### payment-service
 
