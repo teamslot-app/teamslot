@@ -1,0 +1,48 @@
+name: mobile
+# Application mobile Expo (frontend/apps/mobile) : lint, types et tests à chaque PR qui la touche.
+# Pas d'image ni de déploiement : l'app est construite à part (Expo), cette CI vérifie seulement le code.
+on:
+  pull_request:
+    paths:
+      - 'frontend/apps/mobile/**'
+      - 'frontend/packages/shared/**'
+      - 'docs/api/**'
+      - '.github/workflows/mobile.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/apps/mobile/**'
+      - 'frontend/packages/shared/**'
+      - 'docs/api/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            frontend/packages/shared/package-lock.json
+            frontend/apps/mobile/package-lock.json
+      # L'app importe le client partagé en TypeScript source : ses dépendances (openapi-fetch) doivent être installées.
+      - name: Dépendances du client partagé
+        working-directory: frontend/packages/shared
+        run: npm ci
+      - name: Dépendances de l'app mobile
+        working-directory: frontend/apps/mobile
+        run: npm ci
+      - name: Lint
+        working-directory: frontend/apps/mobile
+        run: npm run lint
+      - name: Types
+        working-directory: frontend/apps/mobile
+        run: npm run typecheck
+      - name: Tests
+        working-directory: frontend/apps/mobile
+        run: npm test -- --ci
