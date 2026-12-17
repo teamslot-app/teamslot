@@ -75,3 +75,15 @@ patches:
   target:
     kind: Deployment
     name: venue-service
+# SCRUM-162 : les liens présignés (photos, patente) sont signés pour l'adresse que le navigateur ouvre, puis relayés
+# à Garage par le front (même origine, CSP inchangée). L'hôte fait partie de la signature : une adresse par cluster.
+# k3d (PC d'Amira) ici ; staging-aks remplace la valeur.
+- patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value:
+        name: S3_PUBLIC_ENDPOINT
+        value: https://amira.tail764250.ts.net:8443
+  target:
+    kind: Deployment
+    name: venue-service

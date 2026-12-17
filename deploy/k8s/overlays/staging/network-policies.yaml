@@ -347,6 +347,9 @@ spec:
   egress:
   - to: [{podSelector: {matchLabels: {app: gateway}}}]
     ports: [{port: 8080}]
+  # SCRUM-162 : nginx relaie les liens présignés (photos, patente) à Garage
+  - to: [{podSelector: {matchLabels: {app: garage}}}]
+    ports: [{port: 3900}]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -380,6 +383,7 @@ spec:
     ports: [{port: 8080}]
 ---
 # SCRUM-145 : Garage, interne au cluster (aucun Ingress). S3 : venue-service et l'E2E (test du lien signé).
+# SCRUM-162 : et le front teamslot, qui relaie les liens présignés ouverts par le navigateur.
 # Administration (3903) : Job d'initialisation seulement.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -388,7 +392,7 @@ spec:
   podSelector: {matchLabels: {app: garage}}
   policyTypes: [Ingress, Egress]
   ingress:
-  - from: [{podSelector: {matchLabels: {app: venue-service}}}, {podSelector: {matchLabels: {job-name: e2e-parcours-match}}}]
+  - from: [{podSelector: {matchLabels: {app: venue-service}}}, {podSelector: {matchLabels: {job-name: e2e-parcours-match}}}, {podSelector: {matchLabels: {app: teamslot}}}]
     ports: [{port: 3900}]
   - from: [{podSelector: {matchLabels: {job-name: garage-init}}}]
     ports: [{port: 3903}]

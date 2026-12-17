@@ -23,9 +23,11 @@ FROM nginxinc/nginx-unprivileged:alpine@sha256:378d0c32f6562f7fd9629170797f57d2b
 # A retirer avec une nouvelle empreinte de nginx-unprivileged qui embarque ces versions.
 USER root
 RUN apk upgrade --no-cache
-# Modèle rempli au démarrage par 20-envsubst-on-templates.sh (API_UPSTREAM) : le même image marche en compose et en cluster
+# Modèle rempli au démarrage par 20-envsubst-on-templates.sh (API_UPSTREAM, STOCKAGE_UPSTREAM) : le même image marche en compose et en cluster
 COPY apps/teamslot/nginx.conf.template /etc/nginx/templates/default.conf.template
 ENV API_UPSTREAM=http://gateway:8080
+# SCRUM-162 : Garage (photos et patente des dossiers), relayé par nginx sur /terrains-photos/ et /terrains-patentes/
+ENV STOCKAGE_UPSTREAM=http://garage:3900
 COPY --from=build /repo/frontend/apps/teamslot/dist /usr/share/nginx/html
 USER nginx
 EXPOSE 8080

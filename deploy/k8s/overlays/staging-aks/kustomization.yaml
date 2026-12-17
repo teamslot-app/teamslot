@@ -70,6 +70,23 @@ patches:
           name: LOGGING_STRUCTURED_FORMAT_CONSOLE
           value: logstash
 
+  # SCRUM-162 : adresse publique du staging AKS pour signer les liens des photos et de la patente
+  # (remplace celle de k3d posée par l'overlay staging ; fusion par le nom de la variable).
+  - target: {kind: Deployment, name: venue-service}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: venue-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: venue-service
+                env:
+                  - name: S3_PUBLIC_ENDPOINT
+                    value: https://teamslot-staging.tail764250.ts.net
+
 images:
   - name: curlimages/curl
     digest: sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b
