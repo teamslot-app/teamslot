@@ -84,10 +84,19 @@ Les cas sous le seuil et les identités Kubernetes exclues n’ont produit aucun
 
 Le 16/12/2026, la chaîne Azure Monitor, Blob Storage, AzCopy, Filebeat et Elasticsearch a indexé 332 événements d’audit du namespace staging. Deux événements rejoués ont conservé deux documents au total. Les 12 documents concernant des Secrets ne contenaient aucun corps de requête ou de réponse, URI, IP source ni message brut. Les règles R1, R2 et R3 sont actives sur les index du staging et leurs dernières exécutions ont réussi. Le dry-run serveur autorisé par Amira dans staging a produit une trace d’audit à 15:34:10.532 UTC et une alerte R3 à 15:44:28.333 UTC. L’alerte référence ce document d’audit. [Preuve R3 dans Jira](https://aezbiri22.atlassian.net/browse/SCRUM-159?focusedCommentId=10411). [Résultats de l’ingestion dans Jira](https://aezbiri22.atlassian.net/browse/SCRUM-159?focusedCommentId=10410)
 
+**SCRUM-161** — Le test synthétique Fluent Bit a produit huit documents pour la
+passerelle, les cinq services et Argo CD, sans champ privé en sortie. Le parcours
+jusqu’à Kibana reste à vérifier sur AKS pour les nouvelles sources.
+
+Le service de rétention applicative de sept jours est actif sur la VM. Le test
+isolé a supprimé un document expiré et conservé un document récent. La première
+exécution sur staging a trouvé zéro document expiré. Aucune réponse 403 éligible
+à R2 n’a été trouvée dans les journaux réels déjà indexés lors du contrôle.
+
 ## 4. Limites connues (à présenter honnêtement)
 
 - **SIEM (SCRUM-159)** — R1 a déclenché sur des journaux synthétiques et dans un aperçu historique sur des journaux réels du staging (SCRUM-149). R2 a déclenché sur des journaux synthétiques. Sa validation sur des journaux réels est reportée à SCRUM-161. R3 a déclenché sur une requête d’audit AKS réelle (dry-run serveur).
-- **Collecte et rétention applicatives** — Le pilote ne collecte pas les journaux d’Argo CD ni ceux des autres services applicatifs. La durée de rétention des journaux applicatifs n’est pas fixée. Ils restent sur le disque de la VM SIEM, dont la suppression est prévue le 15 janvier 2027. Les journaux d’audit AKS ont une rétention de sept jours. [Suivi SCRUM-161](https://aezbiri22.atlassian.net/browse/SCRUM-161)
+- **Collecte et rétention applicatives** — La collecte des événements d’Argo CD et des autres services est préparée dans SCRUM-161. Les preuves réelles dépendent du déploiement sur AKS. La rétention applicative est de sept jours pendant l’exploitation de la VM SIEM, dont la suppression est prévue le 15 janvier 2027. Les journaux d’audit AKS ont une rétention de sept jours. [Suivi SCRUM-161](https://aezbiri22.atlassian.net/browse/SCRUM-161)
 - **Kafka remis à zéro, aucune alerte** — Les topics Kafka ne sont créés que par le hook PostSync `kafka-topics` d'Argo CD. Le 16/12, après la réparation du disque de Kafka sur AKS (#345), aucun topic n'existait : les événements restaient dans les outbox (code de vérification jamais envoyé), sans erreur visible pour l'utilisateur ni alerte pour l'équipe. Corrigé le jour même, sur AKS et sur le k3d. Rien ne prévient encore quand une outbox grossit sans pouvoir publier : il faudrait une alerte sur le nombre d'événements en attente. Correction attendue après une remise à zéro : resynchroniser Argo CD (`docs/azure.md`, section 6).
 
 - **Staging Azure** : AKS est le staging officiel de la démo depuis le 15/12 (SCRUM-45 validé : Argo CD, smoke-test, E2E, ZAP ; décision de Laila), le k3d d'Amira est le secours. Les preuves faites avant le 15/12 l'ont été sur le k3d. Le statut `deploy/staging` des commits vient encore du k3d seulement (pas de notifications sur AKS, choix gardé jusqu'à la démo) ; les deux clusters ont des données séparées (comptes de démo à créer sur chacun).

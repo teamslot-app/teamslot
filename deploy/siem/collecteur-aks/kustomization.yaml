@@ -12,6 +12,7 @@ configMapGenerator:
     files:
       - fluent-bit.conf
       - gateway.lua
+      - services.lua
       - parsers.conf
   - name: siem-ca
     files:
