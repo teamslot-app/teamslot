@@ -20,7 +20,7 @@ const repere = (signe: string) =>
   }
 
 /**
- * Écrans réservés aux joueurs connectés, en quatre onglets : sans session, retour à la connexion. C'est un confort
+ * Écrans réservés aux joueurs connectés, en cinq onglets : sans session, retour à la connexion. C'est un confort
  * d'affichage : le serveur reste juge de chaque accès (401 sans jeton valide).
  */
 export default function GroupeConnecte() {
@@ -40,9 +40,13 @@ export default function GroupeConnecte() {
       <Tabs.Screen name="terrains" options={{ title: 'Terrains', tabBarIcon: repere('▦') }} />
       <Tabs.Screen
         name="matchs-ouverts"
-        options={{ title: 'Matchs ouverts', tabBarIcon: repere('+') }}
+        options={{ title: 'Matchs ouverts', tabBarLabel: 'Ouverts', tabBarIcon: repere('+') }}
       />
       <Tabs.Screen name="matchs" options={{ title: 'Mes matchs', tabBarIcon: repere('◷') }} />
+      <Tabs.Screen
+        name="notifications"
+        options={{ title: 'Notifications', tabBarLabel: 'Notifs', tabBarIcon: repere('!') }}
+      />
       <Tabs.Screen name="profil" options={{ title: 'Profil', tabBarIcon: repere('●') }} />
     </Tabs>
   )
