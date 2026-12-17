@@ -71,6 +71,35 @@ describe('session (jetons du joueur)', () => {
     expect(coffre.size).toBe(0)
   })
 
+  it('restaurer : serveur injoignable → pas de session, mais le jeton reste pour la prochaine fois', async () => {
+    coffre.set('teamslot.refresh', 'refresh-ok')
+    globalThis.fetch = jest.fn(async () => {
+      throw new TypeError('Network request failed')
+    }) as typeof fetch
+
+    await expect(session.restaurer()).resolves.toBe(false)
+
+    expect(session.estConnecte()).toBe(false)
+    expect(coffre.get('teamslot.refresh')).toBe('refresh-ok')
+  })
+
+  it('restaurer : serveur muet → abandon au bout de 10 s, jamais d’attente sans fin', async () => {
+    jest.useFakeTimers()
+    coffre.set('teamslot.refresh', 'refresh-ok')
+    globalThis.fetch = jest.fn(
+      (_url: unknown, init?: RequestInit) =>
+        new Promise<Response>((_, rejeter) =>
+          init?.signal?.addEventListener('abort', () => rejeter(new Error('abort'))),
+        ),
+    ) as typeof fetch
+
+    const resultat = session.restaurer()
+    await jest.advanceTimersByTimeAsync(10_000)
+
+    await expect(resultat).resolves.toBe(false)
+    jest.useRealTimers()
+  })
+
   it('restaurer : coffre vide → aucun appel réseau', async () => {
     globalThis.fetch = jest.fn() as typeof fetch
 
