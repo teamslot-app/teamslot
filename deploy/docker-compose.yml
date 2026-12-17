@@ -199,8 +199,11 @@ services:
       dockerfile: apps/teamslot/Dockerfile
     ports:
       - "127.0.0.1:3000:8080"
+    # SCRUM-162 : nginx relaie /terrains-photos/ et /terrains-patentes/ à Garage (STOCKAGE_UPSTREAM, valeur par
+    # défaut de l'image) ; il résout l'adresse au démarrage, Garage doit donc exister avant lui.
     depends_on:
       - gateway
+      - garage
 
   mongodb:
     image: mongo:7.0 # SCRUM-84 : à épingler par empreinte sha256
@@ -253,6 +256,8 @@ services:
     environment:
       GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?à définir dans deploy/.env}
       GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?à définir dans deploy/.env}
+      # SCRUM-162 : pas d'URL présignée (X-Amz-Signature) dans les logs de Garage, voir deploy/k8s/base/garage.yaml
+      RUST_LOG: "netapp=info,garage=info,garage_api_common::generic_server=warn"
     ports:
       - "127.0.0.1:3900:3900"
     volumes:

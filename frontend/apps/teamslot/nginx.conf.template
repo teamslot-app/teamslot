@@ -35,6 +35,25 @@ server {
     # Rien de ce qui vient de l'API ne doit être mis en cache par le navigateur sans que le serveur le décide
   }
 
+  # SCRUM-162 : photos et patente des dossiers de terrain, servies par la même origine que le front.
+  # venue-service signe les liens pour l'adresse publique du site (S3_PUBLIC_ENDPOINT) ; nginx les relaie à Garage.
+  # - Chemin des buckets relayé TEL QUEL (proxy_pass sans URI) : la signature couvre l'hôte et le chemin complet,
+  #   un préfixe réécrit la casserait (403 de Garage). Les noms sont ceux de S3_BUCKET_PHOTOS / S3_BUCKET_PATENTES.
+  # - Host d'origine conservé ($http_host, avec le port 8443 sur k3d) : c'est l'hôte signé.
+  # - Les liens présignés ne sont jamais écrits dans les logs (docs/api/venue.yaml) : pas d'access_log ici,
+  #   et l'error_log ne garde que crit (une erreur d'amont écrirait la requête, X-Amz-Signature compris).
+  # - Aucun add_header ici : la location hérite des en-têtes du serveur, CSP comprise (img-src 'self' suffit).
+  # - Lecture seule : GET (et HEAD) ; ni cookie ni Authorization transmis à Garage.
+  location ~ ^/terrains-(photos|patentes)/ {
+    limit_except GET { deny all; }
+    access_log off;
+    error_log /dev/stderr crit;
+    proxy_pass ${STOCKAGE_UPSTREAM};
+    proxy_set_header Host $http_host;
+    proxy_set_header Authorization "";
+    proxy_set_header Cookie "";
+  }
+
   location / {
     try_files $uri /index.html;
   }
