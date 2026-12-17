@@ -91,6 +91,11 @@ export default function MesMatchs() {
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <FlatList
         data={matchs ?? []}
+        refreshing={essai > 0 && matchs === undefined}
+        onRefresh={() => {
+          setMatchs(undefined)
+          setEssai((n) => n + 1)
+        }}
         keyExtractor={(m) => m.id}
         ListHeaderComponent={entete}
         contentContainerStyle={styles.liste}
@@ -146,9 +151,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
     paddingVertical: 20,
-    paddingHorizontal: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: couleurs.nuitClaire,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 13,
+    marginTop: 12,
+    backgroundColor: couleurs.surface,
+    borderColor: couleurs.ligne,
   },
   rangeePressee: { backgroundColor: couleurs.nuitClaire },
   annule: { opacity: 0.6 },

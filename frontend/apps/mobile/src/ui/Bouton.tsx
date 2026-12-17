@@ -49,8 +49,8 @@ const styles = StyleSheet.create({
   },
   plein: { backgroundColor: couleurs.citron },
   pleinPresse: { backgroundColor: couleurs.citronVif },
-  contour: { borderWidth: 2, borderColor: couleurs.citron },
+  contour: { borderWidth: 1, borderColor: couleurs.citron },
   contourPresse: { backgroundColor: couleurs.citron },
   desactive: { opacity: 0.5 },
-  libelle: { fontFamily: polices.texteGras, fontSize: 16 },
+  libelle: { fontFamily: polices.titreGras, fontSize: 16 },
 })

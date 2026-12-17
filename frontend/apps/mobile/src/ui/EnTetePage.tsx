@@ -26,16 +26,16 @@ export function EnTetePage({ surtitre, titre, accroche }: Props) {
 }
 
 const styles = StyleSheet.create({
-  entete: { paddingBottom: 32, borderBottomWidth: 1, borderBottomColor: couleurs.nuitClaire },
+  entete: { paddingBottom: 24, borderBottomWidth: 1, borderBottomColor: couleurs.ligne },
   surtitre: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  trait: { width: 32, height: 2, backgroundColor: couleurs.citron },
+  trait: { width: 24, height: 3, backgroundColor: couleurs.citron },
   surtitreTexte: {
     color: couleurs.citron,
     fontFamily: polices.texteGras,
-    fontSize: 13,
-    letterSpacing: 2.6,
+    fontSize: 11,
+    letterSpacing: 1.8,
     textTransform: 'uppercase',
   },
-  titre: { marginTop: 16 },
-  accroche: { marginTop: 12, fontSize: 18, lineHeight: 26 },
+  titre: { marginTop: 12 },
+  accroche: { marginTop: 8, fontSize: 15, lineHeight: 22 },
 })

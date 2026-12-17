@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     minHeight: hauteurs.champ,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: couleurs.sauge,
+    borderColor: couleurs.ligne,
     borderRadius: rayons.champ,
     backgroundColor: couleurs.nuitClaire,
     color: couleurs.papier,

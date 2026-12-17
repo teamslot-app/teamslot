@@ -1,6 +1,6 @@
 import type { MatchComponents } from '@teamslot/shared'
 import { useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { api } from '../../src/api'
@@ -25,6 +25,7 @@ type Demande = { type: 'envoi' } | { type: 'ok' } | { type: 'erreur'; message: s
  */
 export default function MatchsOuverts() {
   const [aujourdhui] = useState(dateDuJour)
+  const [essai, setEssai] = useState(0)
   const [date, setDate] = useState(aujourdhui)
   const [resultat, setResultat] = useState<Resultat | null>(null)
   const [demandes, setDemandes] = useState<Record<string, Demande>>({})
@@ -43,7 +44,7 @@ export default function MatchsOuverts() {
     return () => {
       actif = false
     }
-  }, [date])
+  }, [date, essai])
 
   async function demander(matchId: string) {
     if (demandes[matchId]?.type === 'envoi') return
@@ -70,7 +71,20 @@ export default function MatchsOuverts() {
 
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.contenu}>
+      <ScrollView
+        contentContainerStyle={styles.contenu}
+        refreshControl={
+          <RefreshControl
+            refreshing={essai > 0 && courant === null}
+            tintColor={couleurs.citron}
+            colors={[couleurs.citron]}
+            onRefresh={() => {
+              setResultat(null)
+              setEssai((n) => n + 1)
+            }}
+          />
+        }
+      >
         <EnTetePage
           surtitre="Rejoins une équipe"
           titre="Matchs ouverts"
@@ -145,9 +159,12 @@ const styles = StyleSheet.create({
   etat: { marginTop: 32, gap: 16 },
   rangee: {
     gap: 14,
-    paddingVertical: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: couleurs.nuitClaire,
+    padding: 16,
+    borderWidth: 1,
+    borderRadius: 13,
+    marginTop: 12,
+    backgroundColor: couleurs.surface,
+    borderColor: couleurs.ligne,
   },
   haut: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   heure: { color: couleurs.papier, fontFamily: polices.titre, fontSize: 32 },

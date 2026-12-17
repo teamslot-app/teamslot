@@ -162,8 +162,9 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 14,
     borderWidth: 1,
-    borderColor: couleurs.nuitClaire,
-    backgroundColor: couleurs.nuitClaire,
+    borderColor: couleurs.ligne,
+    borderRadius: 13,
+    backgroundColor: couleurs.surface,
   },
   etiquette: {
     color: couleurs.sauge,
@@ -174,6 +175,7 @@ const styles = StyleSheet.create({
   },
   avatar: {
     width: 88,
+    borderRadius: 44,
     height: 88,
     alignItems: 'center',
     justifyContent: 'center',
