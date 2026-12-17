@@ -236,6 +236,9 @@ export interface paths {
         /**
          * Publier ou envoyer un défi (capitaine)
          * @description Défi direct à une équipe connue, ou défi public visible sur la carte. Publie match.challenge_posted.
+         *     SCRUM-164 : l'appelant doit être l'organisateur du match ET le capitaine de teamId (d'après les
+         *     événements de team-service). 400 défi incohérent (PRIVATE sans opponentTeamId, PUBLIC avec, même équipe) ;
+         *     409 match commencé ou annulé, ou défi déjà publié.
          */
         post: operations["postChallenge"];
         delete?: never;
@@ -259,6 +262,8 @@ export interface paths {
         /**
          * Accepter un défi (capitaine de l'équipe adverse)
          * @description Publie match.challenge_accepted ; le match devient TEAM_VS_TEAM.
+         *     SCRUM-164 : l'appelant doit être le capitaine de teamId ; défi direct : seule l'équipe désignée accepte
+         *     (403 sinon). 400 si teamId est l'équipe qui défie ; 409 sans défi en attente ou match commencé.
          */
         post: operations["acceptChallenge"];
         delete?: never;
@@ -339,6 +344,10 @@ export interface paths {
          * Saisir le score (facultatif)
          * @description Pour un match TEAM_VS_TEAM, le score doit être confirmé par les deux capitaines,
          *     sinon le match passe en DISPUTED. Publie match.result_submitted.
+         *     SCRUM-165 : match entre amis, seul l'organisateur saisit et le score est confirmé tout de suite.
+         *     Défi : chaque capitaine saisit (côté A = équipe qui défie) et peut corriger tant que le score n'est
+         *     pas confirmé. Le statut DISPUTED est celui du score (Result.status), le statut du match ne change pas.
+         *     409 avant le début du match, match annulé ou score déjà confirmé. Scores de 0 à 99.
          */
         post: operations["submitResult"];
         delete?: never;
@@ -363,6 +372,9 @@ export interface paths {
          * Voter pour le joueur du match
          * @description Participants avec compte uniquement ; une seule voix, pas pour soi-même.
          *     Vote ouvert 24 h après le match. Un invité sans compte peut être élu mais ne vote pas.
+         *     SCRUM-165 : l'organisateur vote aussi. Le vote s'ouvre au début du match et se ferme 24 h après sa fin
+         *     (créneau d'une heure) ; ensuite match.mvp_elected est publié (ex æquo possibles). 403 non-participant,
+         *     400 candidat absent du match ou soi-même, 409 vote fermé ou déjà voté.
          */
         post: operations["voteMvp"];
         delete?: never;
