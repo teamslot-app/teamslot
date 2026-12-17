@@ -44,6 +44,16 @@ spring:
               predicates:
                 - Path=/api/v1/admin/venue-applications,/api/v1/admin/venue-applications/**
 
+            - id: messaging-websocket
+              uri: ${MESSAGING_WS_URL:ws://localhost:8087}
+              predicates:
+                - Path=/ws
+
+            - id: messaging
+              uri: ${MESSAGING_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/conversations,/api/v1/matches/*/messages,/api/v1/matches/*/read
+
             # match-service : matchs, participants, répartition
             - id: match
               uri: ${MATCH_URL:http://localhost:8082}

@@ -37,6 +37,8 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/prometheus").permitAll()
                         // inscription, connexion, renouvellement : pas encore de jeton
                         .pathMatchers("/api/v1/auth/**").permitAll()
+                        // Handshake seul ; l'authentification du protocole STOMP se fait dans messaging-service.
+                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/ws").permitAll()
                         // service modèle de la démo du Sprint 0 (walking skeleton)
                         .pathMatchers("/api/v1/template/**").permitAll()
                         // endpoint interne de venue : jamais accessible depuis l'extérieur

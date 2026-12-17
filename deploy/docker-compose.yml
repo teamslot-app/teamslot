@@ -83,6 +83,8 @@ services:
       VENUE_URL: http://venue-service:8081
       MATCH_URL: http://match-service:8082
       TEAM_URL: http://team-service:8084
+      MESSAGING_URL: http://messaging-service:8087
+      MESSAGING_WS_URL: ws://messaging-service:8087
       PAYMENT_URL: http://payment-service:8085
       NOTIFICATION_URL: http://notification-service:8086
       JWT_JWK_SET_URI: http://identity-service:8083/.well-known/jwks.json
@@ -198,6 +200,41 @@ services:
       kafka-init:
         condition: service_completed_successfully
 
+  # SCRUM-51 : profil local optionnel.
+  messaging-db:
+    profiles: [chat]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: pgadmin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?à définir dans deploy/.env}
+      MESSAGING_DB_PASSWORD: ${MESSAGING_DB_PASSWORD:-}
+    volumes:
+      - messaging-pgdata:/var/lib/postgresql/data
+      - ./messaging/init-db.sh:/docker-entrypoint-initdb.d/init-messaging.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pgadmin -d messaging"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  messaging-service:
+    profiles: [chat]
+    build:
+      context: ..
+      dockerfile: services/messaging-service/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://messaging-db:5432/messaging
+      DB_USER: messaging_user
+      DB_PASSWORD: ${MESSAGING_DB_PASSWORD:-}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      JWT_JWK_SET_URI: http://identity-service:8083/.well-known/jwks.json
+    depends_on:
+      messaging-db:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+
   # SCRUM-128, SCRUM-81, SCRUM-134 : notifications dans l'application et e-mail de vérification (vers Mailpit)
   notification-service:
     build:
@@ -302,6 +339,7 @@ services:
       retries: 20
 
 volumes:
+  messaging-pgdata:
   team-pgdata:
   kafka-data:
   pgdata:
