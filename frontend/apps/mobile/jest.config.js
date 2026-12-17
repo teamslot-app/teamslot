@@ -1,6 +1,8 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  // Les tests d'écrans (rendu + saisie) dépassent 5 s sur un PC chargé ou un runner de CI : 20 s de marge.
+  testTimeout: 20000,
   // Le client d'API partagé est importé en TypeScript source, comme dans metro.config.js.
   moduleNameMapper: {
     '^@teamslot/shared$': '<rootDir>/../../packages/shared/src/index.ts',

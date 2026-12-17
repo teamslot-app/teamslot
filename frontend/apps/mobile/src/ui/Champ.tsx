@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
 
 import { couleurs, hauteurs, polices, rayons } from '../theme/jetons'
@@ -7,6 +7,8 @@ type Props = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
   libelle: string
   /** Message d'erreur du champ : affiché juste en dessous et lu avec le champ. */
   erreur?: string | null
+  /** Aide sous le champ (texte ou contenu, par exemple les règles du mot de passe). */
+  aide?: ReactNode
   motDePasse?: boolean
 }
 
@@ -14,7 +16,7 @@ type Props = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
  * Un champ de formulaire : libellé visible au-dessus (jamais seulement un placeholder), erreur dessous,
  * 48 pt de haut. Pour un mot de passe : bouton Afficher / Masquer, comme le web.
  */
-export function Champ({ libelle, erreur, motDePasse = false, ...reste }: Props) {
+export function Champ({ libelle, erreur, aide, motDePasse = false, ...reste }: Props) {
   const [visible, setVisible] = useState(false)
   return (
     <View style={styles.bloc}>
@@ -44,6 +46,7 @@ export function Champ({ libelle, erreur, motDePasse = false, ...reste }: Props) 
           </Pressable>
         )}
       </View>
+      {typeof aide === 'string' ? <Text style={styles.aide}>{aide}</Text> : aide}
       {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}
     </View>
   )
@@ -75,5 +78,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   oeilTexte: { color: couleurs.sauge, fontFamily: polices.texteGras, fontSize: 14 },
+  aide: { color: couleurs.sauge, fontFamily: polices.texte, fontSize: 14 },
   erreur: { color: couleurs.alerte, fontFamily: polices.texteMoyen, fontSize: 14 },
 })

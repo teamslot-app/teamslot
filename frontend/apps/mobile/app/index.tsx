@@ -1,39 +1,36 @@
-import { useState } from 'react'
+import { Redirect, router } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { useEstConnecte } from '../src/auth/useSession'
 import { couleurs } from '../src/theme/jetons'
-import { Alerte } from '../src/ui/Alerte'
 import { Bouton } from '../src/ui/Bouton'
-import { Champ } from '../src/ui/Champ'
 import { EnTetePage } from '../src/ui/EnTetePage'
 
-// Écran provisoire (SCRUM-163) : montre les composants du thème. L'accueil réel arrive avec les écrans joueur.
+/** Accueil (non connecté) : une accroche et deux actions, contenu centré verticalement. */
 export default function Accueil() {
-  const [appuye, setAppuye] = useState(false)
+  const estConnecte = useEstConnecte()
+  if (estConnecte) return <Redirect href="/profil" />
   return (
-    <View style={styles.page}>
+    <SafeAreaView style={styles.page}>
       <EnTetePage
         surtitre="Application joueur"
         titre="TeamSlot"
-        accroche="Application joueur en préparation."
+        accroche="Réserve ton terrain de foot près de chez toi et trouve des joueurs."
       />
-      <View style={styles.demo}>
-        <Champ libelle="Téléphone" keyboardType="phone-pad" autoComplete="tel" />
-        <Champ libelle="Mot de passe" motDePasse autoComplete="current-password" />
-        {appuye && <Alerte>Démonstration : les écrans arrivent bientôt.</Alerte>}
-        <Bouton libelle="Se connecter" onPress={() => setAppuye(true)} />
-        <Bouton libelle="S'inscrire" variante="contour" onPress={() => setAppuye(true)} />
+      <View style={styles.actions}>
+        <Bouton libelle="S'inscrire" onPress={() => router.push('/inscription')} />
+        <Bouton
+          libelle="Se connecter"
+          variante="contour"
+          onPress={() => router.push('/connexion')}
+        />
       </View>
-    </View>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  page: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-    backgroundColor: couleurs.nuit,
-  },
-  demo: { marginTop: 32, gap: 16 },
+  page: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: couleurs.nuit },
+  actions: { marginTop: 32, gap: 16 },
 })

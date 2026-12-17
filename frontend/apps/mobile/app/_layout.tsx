@@ -7,9 +7,11 @@ import {
 import { Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope'
 import { SplashScreen, Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { api } from '../src/api'
+import { session } from '../src/auth/session'
 import { apiUrl, ConfigurationInvalide } from '../src/config'
 import { couleurs } from '../src/theme/jetons'
 import { Alerte } from '../src/ui/Alerte'
@@ -37,7 +39,16 @@ export default function Racine() {
     DMSans_500Medium,
     DMSans_600SemiBold,
   })
-  const pret = policesPretes || erreurPolices !== null
+  const [erreurConfig] = useState(erreurDeConfiguration)
+  const [sessionRestauree, setSessionRestauree] = useState(erreurConfig !== null)
+  const pret = (policesPretes || erreurPolices !== null) && sessionRestauree
+
+  // S'il reste un jeton de rafraîchissement dans le coffre, on rouvre la session avant d'afficher un écran.
+  useEffect(() => {
+    if (erreurConfig) return
+    api() // fixe aussi l'adresse utilisée pour /auth/refresh
+    session.restaurer().finally(() => setSessionRestauree(true))
+  }, [erreurConfig])
 
   useEffect(() => {
     if (pret) SplashScreen.hideAsync()
@@ -45,7 +56,6 @@ export default function Racine() {
 
   if (!pret) return null
 
-  const erreurConfig = erreurDeConfiguration()
   if (erreurConfig) {
     return (
       <View style={styles.erreur}>
