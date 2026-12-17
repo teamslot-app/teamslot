@@ -82,6 +82,7 @@ services:
       IDENTITY_URL: http://identity-service:8083
       VENUE_URL: http://venue-service:8081
       MATCH_URL: http://match-service:8082
+      TEAM_URL: http://team-service:8084
       PAYMENT_URL: http://payment-service:8085
       NOTIFICATION_URL: http://notification-service:8086
       JWT_JWK_SET_URI: http://identity-service:8083/.well-known/jwks.json
@@ -158,6 +159,41 @@ services:
       JWT_JWK_SET_URI: http://identity-service:8083/.well-known/jwks.json
     depends_on:
       postgres:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+
+  # SCRUM-80 : profil local optionnel.
+  team-db:
+    profiles: [teams]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: pgadmin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?à définir dans deploy/.env}
+      TEAM_DB_PASSWORD: ${TEAM_DB_PASSWORD:-}
+    volumes:
+      - team-pgdata:/var/lib/postgresql/data
+      - ./team/init-db.sh:/docker-entrypoint-initdb.d/init-team.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pgadmin -d team"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  team-service:
+    profiles: [teams]
+    build:
+      context: ..
+      dockerfile: services/team-service/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://team-db:5432/team
+      DB_USER: team_user
+      DB_PASSWORD: ${TEAM_DB_PASSWORD:-}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      JWT_JWK_SET_URI: http://identity-service:8083/.well-known/jwks.json
+    depends_on:
+      team-db:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
@@ -266,6 +302,7 @@ services:
       retries: 20
 
 volumes:
+  team-pgdata:
   kafka-data:
   pgdata:
   mongodata:

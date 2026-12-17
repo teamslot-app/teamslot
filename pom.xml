@@ -28,6 +28,7 @@
 		<module>services/match-service</module>
 		<module>services/venue-service</module>
 		<module>services/notification-service</module>
+		<module>services/team-service</module>
 	</modules>
 
 	<properties>

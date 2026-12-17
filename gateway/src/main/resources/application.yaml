@@ -50,6 +50,12 @@ spring:
               predicates:
                 - Path=/api/v1/matches/**
 
+            # SCRUM-80 : équipes et invitations (service optionnel en local)
+            - id: team
+              uri: ${TEAM_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/teams,/api/v1/teams/**,/api/v1/invitations/**
+
             # payment-service : paiements
             - id: payment
               uri: ${PAYMENT_URL:http://localhost:8085}
