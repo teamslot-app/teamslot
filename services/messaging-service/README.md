@@ -15,7 +15,7 @@ Définir MESSAGING_DB_PASSWORD dans deploy/.env (valeur aléatoire dédiée), en
 
 Le gateway route /api/v1/conversations, /api/v1/matches/{matchId}/messages, /api/v1/matches/{matchId}/read et /ws. Le service local écoute sur 8087 ; seuls les clients avec JWT de compte joueur sont autorisés à accéder aux discussions.
 
-Les origines autorisées de la connexion WebSocket sont configurables via MESSAGING_ALLOWED_ORIGINS ; paramétrer l'origine réelle lors de l'intégration de la démo. Le profil chat n'est pas activé sur le staging AKS. L'activation, les écrans web/mobile, la messagerie permanente d'équipe et la projection des défis entre équipes restent à intégrer.
+Les origines autorisées de la connexion WebSocket sont configurables via MESSAGING_ALLOWED_ORIGINS ; paramétrer l'origine réelle lors de l'intégration de la démo. Le profil chat n'est pas activé sur le staging AKS. Le front web joueur est disponible localement en définissant VITE_CHAT_ENABLED=true avant npm run dev dans frontend/apps/teamslot (profil chat actif). Configurer MESSAGING_ALLOWED_ORIGINS avec l'origine réelle du navigateur. Le front utilise les routes HTTP pour l'historique et le rattrapage et STOMP pour les notifications. Le JWT reste en mémoire. Le proxy Vite et nginx relaient /ws sur la même origine ; le build Docker accepte l'argument VITE_CHAT_ENABLED (false par défaut). L'activation AKS, le client mobile, la messagerie permanente d'équipe et la projection des défis entre équipes restent à intégrer.
 
 ## Tests
 

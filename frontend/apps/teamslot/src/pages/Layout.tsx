@@ -86,6 +86,7 @@ export default function Layout() {
             <NavLink to="/matchs-ouverts" className={lien}>
               Matchs ouverts
             </NavLink>
+            {import.meta.env.VITE_CHAT_ENABLED === 'true' && <NavLink to="/discussions" className={lien}>Discussions</NavLink>}
             <NavLink to="/mes-matchs" className={lien}>
               Mes matchs
             </NavLink>

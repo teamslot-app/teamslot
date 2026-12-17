@@ -224,6 +224,7 @@ export default function PageMatch() {
     >
       <div className="mt-4 grid gap-x-12 lg:grid-cols-[1fr_22rem] lg:items-start">
         <div>
+          {import.meta.env.VITE_CHAT_ENABLED === 'true' && <Link to={'/discussions/' + matchId} className="bouton-contour mt-8">Discussion du match</Link>}
           <Section titre="Les joueurs">
             {participants === null && <p className="text-sauge">Chargement…</p>}
             {participants && participants.donnees === null && <Alerte>Impossible de charger les participants.</Alerte>}
