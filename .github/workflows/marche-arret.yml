@@ -1,7 +1,7 @@
 # SCRUM-152 : arrêt et démarrage du staging Azure, à la main.
-# SCRUM-160 : les horaires de nuit sont désormais planifiés dans Azure (infra/azure/arret-nuit.tf : arrêt automatique
-# de la VM du SIEM, Azure Automation pour le cluster AKS). GitHub lançait les runs planifiés de ce workflow avec 16 à
-# 21 h de retard ; il ne sert plus qu'à l'arrêt et au démarrage manuels (Actions -> marche-arret -> Run workflow).
+# SCRUM-160 : GitHub lançait les runs planifiés de ce workflow avec 16 à 21 h de retard ; les horaires ont été
+# retirés. L'abonnement étudiant refuse Azure Automation et l'arrêt automatique DevTestLab (17/12) : l'arrêt de nuit se
+# fait à la main (Actions -> marche-arret -> Run workflow), voir docs/azure.md section 3.1.
 # stop : arrêt du cluster AKS et désallocation des VM étiquetées arret-nuit = oui.
 # start : démarrage du cluster AKS et des seules VM étiquetées demarrage-matin = oui.
 # Identité id-github-marche-arret : rôle personnalisé « TeamSlot marche-arret staging »
