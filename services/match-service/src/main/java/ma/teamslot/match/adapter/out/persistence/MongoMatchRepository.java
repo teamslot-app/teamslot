@@ -22,6 +22,7 @@ import ma.teamslot.match.application.MatchOuvert;
 import ma.teamslot.match.application.MatchPourAnnulation;
 import ma.teamslot.match.application.MatchPourPlaces;
 import ma.teamslot.match.application.MatchRepository;
+import ma.teamslot.match.application.SearchSnapshot;
 import ma.teamslot.match.domain.Match;
 import org.bson.Document;
 import org.springframework.data.domain.Sort;
@@ -40,6 +41,22 @@ public class MongoMatchRepository implements MatchRepository {
 
     public MongoMatchRepository(MongoTemplate mongo) {
         this.mongo = mongo;
+    }
+
+
+    @Override
+    public Optional<SearchSnapshot> searchSnapshot(UUID id) {
+        Query query = MatchDocuments.parId(id);
+        query.fields().include(ID, VERSION, STATUT, "venueId", DEBUT, PLACES_OUVERTES, MAX_JOUEURS);
+        return Optional.ofNullable(mongo.findOne(query, Document.class, COLLECTION)).map(d -> {
+            long revision = MatchDocuments.nombre(d, VERSION, 0);
+            int spots = (int) MatchDocuments.nombre(d, PLACES_OUVERTES, 0);
+            boolean available = spots > 0 && List.of("PENDING_PAYMENT", "CONFIRMED").contains(d.getString(STATUT));
+            if (!available) return new SearchSnapshot(id, revision, false, null, null, 0, 0);
+            return new SearchSnapshot(id, revision, true, UUID.fromString(d.getString("venueId")),
+                    d.getDate(DEBUT).toInstant(), spots,
+                    (int) MatchDocuments.nombre(d, MAX_JOUEURS, Match.MAX_JOUEURS_PAR_DEFAUT));
+        });
     }
 
     @Override

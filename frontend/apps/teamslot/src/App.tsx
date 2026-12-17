@@ -15,6 +15,7 @@ import Notifications from './pages/Notifications'
 import PageMatch from './pages/PageMatch'
 import Profil from './pages/Profil'
 import Reservation from './pages/Reservation'
+import Recherche from './pages/Recherche'
 import Terrains from './pages/Terrains'
 import VerificationEmail from './pages/VerificationEmail'
 
@@ -25,6 +26,7 @@ export default function App() {
       <Route path="/connexion" element={<Connexion />} />
       <Route path="/inscription" element={<Inscription />} />
       <Route path="/verification" element={<VerificationEmail />} />
+      {import.meta.env.VITE_SEARCH_ENABLED === "true" && <Route path="/recherche" element={<Recherche />} />}
       <Route
         element={
           <RequireAuth>

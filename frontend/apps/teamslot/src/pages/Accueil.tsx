@@ -403,6 +403,9 @@ export default function Accueil() {
             <Link to="/connexion" className="lien-secondaire">
               J'ai déjà un compte
             </Link>
+            {import.meta.env.VITE_SEARCH_ENABLED === 'true' && (
+              <Link to="/recherche" className="bouton-contour">Explorer les terrains</Link>
+            )}
           </div>
         </div>
 

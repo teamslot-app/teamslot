@@ -124,7 +124,7 @@ Publié via l'outbox, dans la même transaction que la création du compte ou le
 | `match.co_organizer_added` | matchId | notification | matchId, userId | |
 | `match.spots_opened` | matchId | search, notification | matchId, venueId, startsAt, openSpots (nombre de places ouvertes après l'appel ; aucun participant) — produit depuis SCRUM-78 | |
 | `match.join_requested` | matchId | notification | matchId, userId (le joueur qui demande) — produit depuis SCRUM-79 | |
-| `match.join_accepted` | matchId | notification, messaging | matchId, userId (le joueur accepté, devenu participant CONFIRMED) — produit depuis SCRUM-79 | |
+| `match.join_accepted` | matchId | notification, messaging, search | matchId, userId (le joueur accepté, devenu participant CONFIRMED) — produit depuis SCRUM-79 | |
 | `match.challenge_posted` | matchId | search, notification | matchId, teamId, opponentTeamId (défi direct), visibility, startsAt | |
 | `match.challenge_accepted` | matchId | notification, messaging | matchId, teamId, opponentTeamId | |
 | `match.confirmed` | matchId | notification, search | matchId | ✓ |

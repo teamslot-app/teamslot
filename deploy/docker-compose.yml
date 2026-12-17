@@ -84,6 +84,7 @@ services:
       MATCH_URL: http://match-service:8082
       TEAM_URL: http://team-service:8084
       MESSAGING_URL: http://messaging-service:8087
+      SEARCH_URL: http://search-service:8088
       MESSAGING_WS_URL: ws://messaging-service:8087
       PAYMENT_URL: http://payment-service:8085
       NOTIFICATION_URL: http://notification-service:8086
@@ -235,6 +236,41 @@ services:
       kafka-init:
         condition: service_completed_successfully
 
+  # SCRUM-53 : profil local optionnel.
+  search-db:
+    profiles: [search]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: pgadmin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?à définir dans deploy/.env}
+      SEARCH_DB_PASSWORD: ${SEARCH_DB_PASSWORD:-}
+    volumes:
+      - search-pgdata:/var/lib/postgresql/data
+      - ./search/init-db.sh:/docker-entrypoint-initdb.d/init-search.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pgadmin -d search"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  search-service:
+    profiles: [search]
+    build:
+      context: ..
+      dockerfile: services/search-service/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://search-db:5432/search
+      DB_USER: search_user
+      DB_PASSWORD: ${SEARCH_DB_PASSWORD:-}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      JWT_JWK_SET_URI: http://identity-service:8083/.well-known/jwks.json
+    depends_on:
+      search-db:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+
   # SCRUM-128, SCRUM-81, SCRUM-134 : notifications dans l'application et e-mail de vérification (vers Mailpit)
   notification-service:
     build:
@@ -345,6 +381,7 @@ services:
 
 volumes:
   messaging-pgdata:
+  search-pgdata:
   team-pgdata:
   kafka-data:
   pgdata:
