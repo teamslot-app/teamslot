@@ -106,8 +106,9 @@ export default function Profil() {
                 <h2 id="titre-stats" className="text-sm font-semibold tracking-[0.2em] text-citron uppercase">
                   Mes statistiques
                 </h2>
-                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                   <Statistique libelle="Matchs joués" valeur={stats.matchesPlayed} />
+                  <Statistique libelle="Victoires" valeur={stats.wins} />
                   <Statistique libelle="Élu MVP" valeur={stats.mvpCount} />
                   <Statistique
                     libelle="Fiabilité"

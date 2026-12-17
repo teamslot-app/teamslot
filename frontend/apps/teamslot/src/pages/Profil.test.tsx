@@ -19,12 +19,13 @@ describe('Profil : statistiques (SCRUM-166)', () => {
       const chemin = new URL(r.url).pathname
       if (chemin === '/api/v1/users/me') return json(profil)
       if (chemin === '/api/v1/players/me/stats')
-        return json({ userId: 'moi', matchesPlayed: 2, mvpCount: 1, reliabilityScore: null, noShowCount: 0 })
+        return json({ userId: 'moi', matchesPlayed: 2, wins: 1, mvpCount: 1, reliabilityScore: null, noShowCount: 0 })
       return json({}, 500)
     })
     render(<Profil />)
     expect(await screen.findByRole('heading', { name: 'Mes statistiques' })).toBeTruthy()
     expect(screen.getByText('Matchs joués').nextElementSibling?.textContent).toBe('2')
+    expect(screen.getByText('Victoires').nextElementSibling?.textContent).toBe('1')
     expect(screen.getByText('Fiabilité').nextElementSibling?.textContent).toBe('Nouveau')
   })
 

@@ -442,6 +442,32 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/matches/{id}/no-shows:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    post:
+      tags: [results]
+      summary: Signaler les joueurs absents
+      description: |
+        SCRUM-166 : l'organisateur seul, une seule fois par match, entre le début du match et 24 h après sa fin,
+        et avant que le score ne soit confirmé (les absents ne comptent alors pas comme ayant joué).
+        Publie match.no_show (comptes des absents seulement ; un invité sans compte peut être signalé mais
+        n'a pas de statistiques). 403 pas l'organisateur, 400 liste vide ou participant inconnu,
+        409 hors fenêtre, score déjà confirmé ou absents déjà signalés.
+      operationId: reportNoShows
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoShowRequest' }
+      responses:
+        '204':
+          description: Absents enregistrés
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 components:
   securitySchemes:
     bearerAuth:
@@ -632,6 +658,16 @@ components:
         scoreA: { type: integer }
         scoreB: { type: integer }
         status: { type: string, enum: [SUBMITTED, CONFIRMED, DISPUTED] }
+    NoShowRequest:
+      type: object
+      required: [participantIds]
+      properties:
+        participantIds:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { type: string, format: uuid }
+          description: Identifiants des participants absents (élément participants[].id du match)
     MvpVoteRequest:
       type: object
       required: [candidateParticipantId]

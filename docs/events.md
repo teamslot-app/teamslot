@@ -130,7 +130,7 @@ Publié via l'outbox, dans la même transaction que la création du compte ou le
 | `match.confirmed` | matchId | notification, search | matchId | ✓ |
 | `match.teams_split` | matchId | notification | matchId, strategy, sideA, sideB (`user:<id>` ou `guest:<surnom>`) | ✓ |
 | `match.cancelled` | matchId | venue, payment, notification, search | matchId, reason, cancelledBy | |
-| `match.no_show` | matchId | review, notification | matchId, absentUserIds | |
+| `match.no_show` | matchId | review, notification | matchId, absentUserIds | Produit depuis SCRUM-166 : l'organisateur signale les absents (POST /matches/{id}/no-shows) |
 | `match.result_submitted` | matchId | notification | matchId, scoreA, scoreB, submittedBy — produit depuis SCRUM-165 | |
 | `match.result_confirmed` | matchId | team, review, notification | matchId, scoreA, scoreB ; ajoutés par SCRUM-165 : kind, userIds (comptes qui ont joué : organisateur et participants INVITED/CONFIRMED), sideA et sideB (comptes de chaque côté d'après le tirage), jamais de surnom | |
 | `match.result_disputed` | matchId | notification | matchId — produit depuis SCRUM-165 | |
@@ -150,7 +150,7 @@ Publié via l'outbox, dans la même transaction que la création du compte ou le
 
 | Topic | Clé | Consommateurs | Champs de `data` | S1 |
 |---|---|---|---|---|
-| `player.stats_updated` | userId | notification | userId, matchesPlayed, mvpCount, reliabilityScore (null sous 3 matchs) — produit depuis SCRUM-166, un par joueur touché | |
+| `player.stats_updated` | userId | notification | userId, matchesPlayed, wins, mvpCount, reliabilityScore (null sous 3 matchs) — produit depuis SCRUM-166, un par joueur touché | |
 
 ## 4. Exemple de chaîne : le parcours « groupe d'amis »
 

@@ -115,6 +115,26 @@ class ReviewApiTests {
     }
 
     @Test
+    void victoires_pour_le_cote_gagnant_seulement_et_aucune_pour_un_nul() throws Exception {
+        UUID invite = UUID.randomUUID(); // dans un côté mais absent de userIds : jamais compté
+        listener.recevoir(evenement("match.result_confirmed", "match-service", Map.of("matchId", UUID.randomUUID(),
+                "scoreA", 1, "scoreB", 4, "userIds", List.of(ali, sara),
+                "sideA", List.of(ali), "sideB", List.of(sara, invite))));
+        listener.recevoir(evenement("match.result_confirmed", "match-service", Map.of("matchId", UUID.randomUUID(),
+                "scoreA", 2, "scoreB", 2, "userIds", List.of(ali, sara),
+                "sideA", List.of(ali), "sideB", List.of(sara))));
+
+        mvc.perform(get("/api/v1/players/{id}/stats", sara).with(appelant(ali)))
+                .andExpect(jsonPath("$.matchesPlayed").value(2))
+                .andExpect(jsonPath("$.wins").value(1));
+        mvc.perform(get("/api/v1/players/me/stats").with(appelant(ali)))
+                .andExpect(jsonPath("$.matchesPlayed").value(2))
+                .andExpect(jsonPath("$.wins").value(0));
+        mvc.perform(get("/api/v1/players/{id}/stats", invite).with(appelant(ali)))
+                .andExpect(jsonPath("$.wins").value(0));
+    }
+
+    @Test
     void absences_baissent_la_fiabilite_et_restent_privees() throws Exception {
         matchJoue(UUID.randomUUID(), sara);
         matchJoue(UUID.randomUUID(), sara);

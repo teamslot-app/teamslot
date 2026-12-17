@@ -383,6 +383,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/matches/{id}/no-shows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du match */
+                id: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signaler les joueurs absents
+         * @description SCRUM-166 : l'organisateur seul, une seule fois par match, entre le début du match et 24 h après sa fin,
+         *     et avant que le score ne soit confirmé (les absents ne comptent alors pas comme ayant joué).
+         *     Publie match.no_show (comptes des absents seulement ; un invité sans compte peut être signalé mais
+         *     n'a pas de statistiques). 403 pas l'organisateur, 400 liste vide ou participant inconnu,
+         *     409 hors fenêtre, score déjà confirmé ou absents déjà signalés.
+         */
+        post: operations["reportNoShows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -546,6 +573,10 @@ export interface components {
             scoreB: number;
             /** @enum {string} */
             status: "SUBMITTED" | "CONFIRMED" | "DISPUTED";
+        };
+        NoShowRequest: {
+            /** @description Identifiants des participants absents (élément participants[].id du match) */
+            participantIds: string[];
         };
         MvpVoteRequest: {
             /**
@@ -1069,6 +1100,36 @@ export interface operations {
         responses: {
             /** @description Vote enregistré */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    reportNoShows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du match */
+                id: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoShowRequest"];
+            };
+        };
+        responses: {
+            /** @description Absents enregistrés */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -31,7 +31,8 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Port CompetitionRepository sur MongoDB (SCRUM-164, SCRUM-165). Champs facultatifs du document du match,
- * absents tant qu'ils ne servent pas : challenge, result, mvpVotes (votant -> participant élu), mvpElected.
+ * absents tant qu'ils ne servent pas : challenge, result, mvpVotes (votant -> participant élu), mvpElected,
+ * noShows (participants absents, SCRUM-166).
  */
 @Repository
 public class MongoCompetitionRepository implements CompetitionRepository {
@@ -40,6 +41,7 @@ public class MongoCompetitionRepository implements CompetitionRepository {
     static final String RESULTAT = "result";
     static final String VOTES = "mvpVotes";
     static final String MVP_ELU = "mvpElected";
+    static final String ABSENTS = "noShows";
 
     private final MongoTemplate mongo;
 
@@ -111,6 +113,13 @@ public class MongoCompetitionRepository implements CompetitionRepository {
     }
 
     @Override
+    public void enregistrerAbsences(UUID matchId, List<UUID> participantIds) {
+        mongo.updateFirst(MatchDocuments.parId(matchId), new Update().set(ABSENTS,
+                new Document("participantIds", participantIds.stream().map(UUID::toString).toList())
+                        .append("reportedAt", new Date())), COLLECTION);
+    }
+
+    @Override
     public Optional<Match> match(UUID matchId) {
         return Optional.ofNullable(mongo.findOne(MatchDocuments.parId(matchId), Document.class, COLLECTION))
                 .map(MongoMatchRepository::versMatch);
@@ -129,7 +138,13 @@ public class MongoCompetitionRepository implements CompetitionRepository {
         }
         return new MatchCompetition(id, UUID.fromString(d.getString(ORGANISATEUR)), d.getString(STATUT),
                 d.getString("kind"), d.getDate(DEBUT).toInstant(), participants, defi(d.get(DEFI, Document.class)),
-                resultat(d.get(RESULTAT, Document.class)), votes, Boolean.TRUE.equals(d.getBoolean(MVP_ELU)));
+                resultat(d.get(RESULTAT, Document.class)), votes, Boolean.TRUE.equals(d.getBoolean(MVP_ELU)),
+                absents(d.get(ABSENTS, Document.class)));
+    }
+
+    private static List<UUID> absents(Document d) {
+        List<String> ids = d == null ? null : d.getList("participantIds", String.class);
+        return ids == null ? List.of() : ids.stream().map(UUID::fromString).toList();
     }
 
     private static Defi defi(Document d) {

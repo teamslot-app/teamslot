@@ -31,11 +31,13 @@ public class ReviewService {
         this.outbox = outbox;
     }
 
+    /** gagnants : comptes du côté vainqueur (vide pour un match nul ou sans côtés), seulement parmi les joueurs. */
     @Transactional
-    public void surMatchJoue(UUID matchId, List<UUID> joueurs) {
+    public void surMatchJoue(UUID matchId, List<UUID> joueurs, List<UUID> gagnants) {
         if (store.marquerCompte(matchId, MATCH_JOUE)) {
             List<UUID> uniques = uniques(joueurs);
             store.ajouterMatchJoue(uniques);
+            store.ajouterVictoire(uniques(gagnants).stream().filter(uniques::contains).toList());
             publier(uniques);
         }
     }
@@ -76,7 +78,8 @@ public class ReviewService {
     private void publier(List<UUID> joueurs) {
         for (StatistiquesJoueur s : store.lire(joueurs)) {
             outbox.record(s.userId(), EVENEMENT,
-                    new StatsUpdatedData(s.userId(), s.matchesPlayed(), s.mvpCount(), s.reliabilityScore()));
+                    new StatsUpdatedData(s.userId(), s.matchesPlayed(), s.wins(), s.mvpCount(),
+                            s.reliabilityScore()));
         }
     }
 
@@ -84,6 +87,6 @@ public class ReviewService {
         return ids == null ? List.of() : List.copyOf(new LinkedHashSet<>(ids));
     }
 
-    public record StatsUpdatedData(UUID userId, int matchesPlayed, int mvpCount, Integer reliabilityScore) {
+    public record StatsUpdatedData(UUID userId, int matchesPlayed, int wins, int mvpCount, Integer reliabilityScore) {
     }
 }

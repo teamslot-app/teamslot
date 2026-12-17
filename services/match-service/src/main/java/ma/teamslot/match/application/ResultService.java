@@ -109,7 +109,7 @@ public class ResultService {
     /**
      * matchId, scoreA, scoreB (catalogue) ; ajoutés pour review-service (SCRUM-166) : kind, userIds (comptes qui
      * ont joué : l'organisateur et les participants INVITED ou CONFIRMED), sideA et sideB (comptes de chaque côté
-     * d'après le tirage SCRUM-61). Jamais les surnoms des invités.
+     * d'après le tirage SCRUM-61), sans les absents signalés. Jamais les surnoms des invités.
      */
     public record ResultConfirmedData(UUID matchId, int scoreA, int scoreB, String kind, List<UUID> userIds,
                                       List<UUID> sideA, List<UUID> sideB) {
@@ -122,6 +122,7 @@ public class ResultService {
             java.util.LinkedHashSet<UUID> comptes = new java.util.LinkedHashSet<>();
             comptes.add(match.organisateur());
             match.participants().stream()
+                    .filter(p -> !match.absents().contains(p.participant().id()))
                     .filter(p -> p.participant().userId() != null && (p.participant().status()
                             == ma.teamslot.match.domain.ParticipantStatus.INVITED || p.participant().status()
                             == ma.teamslot.match.domain.ParticipantStatus.CONFIRMED))
@@ -132,6 +133,7 @@ public class ResultService {
         private static List<UUID> comptes(MatchCompetition match, String cote) {
             return match.participants().stream()
                     .filter(p -> cote.equals(p.side()) && p.participant().userId() != null)
+                    .filter(p -> !match.absents().contains(p.participant().id()))
                     .map(p -> p.participant().userId())
                     .toList();
         }

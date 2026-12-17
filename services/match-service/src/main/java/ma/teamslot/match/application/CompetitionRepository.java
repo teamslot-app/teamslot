@@ -29,6 +29,9 @@ public interface CompetitionRepository {
 
     void marquerMvpElu(UUID matchId);
 
+    /** Participants absents signalés par l'organisateur (une seule fois par match). */
+    void enregistrerAbsences(UUID matchId, List<UUID> participantIds);
+
     /** Le match tel que renvoyé par l'API (schéma Match). */
     Optional<ma.teamslot.match.domain.Match> match(UUID matchId);
 }

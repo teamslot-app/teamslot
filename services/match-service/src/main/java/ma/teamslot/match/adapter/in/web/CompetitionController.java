@@ -3,11 +3,15 @@ package ma.teamslot.match.adapter.in.web;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.util.List;
 import java.util.UUID;
 import ma.teamslot.match.adapter.in.web.MatchController.MatchResponse;
 import ma.teamslot.match.application.ChallengeService;
 import ma.teamslot.match.application.MvpService;
+import ma.teamslot.match.application.NoShowService;
 import ma.teamslot.match.application.ResultService;
 import ma.teamslot.match.application.Resultat;
 import org.springframework.http.HttpStatus;
@@ -21,7 +25,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * SCRUM-164 et SCRUM-165 (docs/api/match.yaml) : postChallenge, acceptChallenge, submitResult et voteMvp.
+ * SCRUM-164, SCRUM-165 et SCRUM-166 (docs/api/match.yaml) : postChallenge, acceptChallenge, submitResult, voteMvp
+ * et reportNoShows.
  * Identité de l'appelant : claim sub du JWT vérifié, jamais le corps de la requête.
  */
 @RestController
@@ -31,11 +36,14 @@ public class CompetitionController {
     private final ChallengeService defis;
     private final ResultService resultats;
     private final MvpService mvp;
+    private final NoShowService absences;
 
-    public CompetitionController(ChallengeService defis, ResultService resultats, MvpService mvp) {
+    public CompetitionController(ChallengeService defis, ResultService resultats, MvpService mvp,
+                                 NoShowService absences) {
         this.defis = defis;
         this.resultats = resultats;
         this.mvp = mvp;
+        this.absences = absences;
     }
 
     @PostMapping("/challenge")
@@ -66,6 +74,17 @@ public class CompetitionController {
     public void voter(@PathVariable UUID matchId, @Valid @RequestBody MvpVoteRequest request,
                       @AuthenticationPrincipal Jwt jeton) {
         mvp.voter(Appelant.de(jeton), matchId, request.candidateParticipantId());
+    }
+
+    @PostMapping("/no-shows")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void absents(@PathVariable UUID matchId, @Valid @RequestBody NoShowRequest request,
+                        @AuthenticationPrincipal Jwt jeton) {
+        absences.signaler(Appelant.de(jeton), matchId, request.participantIds());
+    }
+
+    /** Au plus 30 : un match compte bien moins de participants. */
+    public record NoShowRequest(@NotEmpty @Size(max = 30) List<@NotNull UUID> participantIds) {
     }
 
     public record ChallengeRequest(@NotNull UUID teamId, @NotNull String visibility, UUID opponentTeamId) {
