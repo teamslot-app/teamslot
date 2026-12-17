@@ -52,11 +52,13 @@ patches:
         path: /spec/template/spec/containers/0/resources/requests/cpu
         value: 250m
 
+  # SCRUM-161 : service modèle, 4m mesurés le 17/12. 200m libèrent la place du collecteur Fluent Bit (25m) sur un
+  # nœud plein, sans priorité système ni coût Azure. La limite (1 CPU) reste inchangée pour le démarrage de la JVM.
   - target: {kind: Deployment, name: service-template}
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/resources/requests/cpu
-        value: 250m
+        value: 200m
 
 
   # SCRUM-161 : les trois autres services utilisent déjà le format logstash.
