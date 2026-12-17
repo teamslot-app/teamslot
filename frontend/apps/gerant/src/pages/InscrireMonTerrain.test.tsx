@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
-import { AuthProvider } from '../auth/AuthContext'
-import { session } from '../auth/session'
+import { AuthProvider } from '@teamslot/ui/auth/AuthContext'
+import { session } from '@teamslot/ui/auth/session'
 
 /** Jeton factice : seul le rôle de la charge utile compte pour l'affichage (le serveur vérifie la signature). */
 const jeton = `en-tete.${btoa(JSON.stringify({ sub: 'u1', role: 'PLAYER' }))}.signature`

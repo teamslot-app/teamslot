@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from '../api'
-import Alerte from '../ui/Alerte'
-import EnTetePage from '../ui/EnTetePage'
-import Champ from '../ui/Champ'
-import Info from '../ui/Info'
-import { masquerTelephone } from '../telephone'
+import { api } from '@teamslot/ui/api'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import EnTetePage from '@teamslot/ui/ui/EnTetePage'
+import Champ from '@teamslot/ui/ui/Champ'
+import Info from '@teamslot/ui/ui/Info'
+import { masquerTelephone } from '@teamslot/ui/telephone'
 
 const lireProfil = () => api.identity.GET('/api/v1/users/me')
 type ProfilUtilisateur = NonNullable<Awaited<ReturnType<typeof lireProfil>>['data']>

@@ -3,9 +3,9 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
-import { AuthProvider } from '../auth/AuthContext'
+import { AuthProvider } from '@teamslot/ui/auth/AuthContext'
 import { roleDuJeton } from '../auth/role'
-import { session } from '../auth/session'
+import { session } from '@teamslot/ui/auth/session'
 
 /** SCRUM-162 : page administrateur (routes de SCRUM-137), même faux serveur que Terrains.test.tsx. */
 

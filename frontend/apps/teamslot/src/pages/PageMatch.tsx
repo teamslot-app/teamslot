@@ -1,14 +1,14 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { MatchComponents, PaymentComponents } from '@teamslot/shared'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 import { formatChiffre, formatHeure, formatJour } from '../format'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../matchs/commun'
 import { trouverTerrain, type Terrain } from '../terrains/donnees'
-import Alerte from '../ui/Alerte'
-import Champ, { CLASSE_SAISIE } from '../ui/Champ'
-import EnTetePage, { Chiffre } from '../ui/EnTetePage'
-import Info from '../ui/Info'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import Champ, { CLASSE_SAISIE } from '@teamslot/ui/ui/Champ'
+import EnTetePage, { Chiffre } from '@teamslot/ui/ui/EnTetePage'
+import Info from '@teamslot/ui/ui/Info'
 
 type Participant = MatchComponents['schemas']['Participant']
 type Paiement = PaymentComponents['schemas']['Payment']

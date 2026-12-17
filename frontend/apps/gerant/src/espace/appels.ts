@@ -1,5 +1,5 @@
 import type { PaymentComponents, VenueComponents } from '@teamslot/shared'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 
 /**
  * SCRUM-141 — appels de l'espace gérant. Le serveur décide de tout (rôle VENUE_MANAGER et propriétaire = sub du

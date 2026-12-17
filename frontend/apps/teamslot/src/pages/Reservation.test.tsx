@@ -3,8 +3,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
-import { AuthProvider } from '../auth/AuthContext'
-import { session } from '../auth/session'
+import { AuthProvider } from '@teamslot/ui/auth/AuthContext'
+import { session } from '@teamslot/ui/auth/session'
 import { oublierTerrains } from '../terrains/donnees'
 
 /** SCRUM-153 : tests repris de apps/web (Reservation.test.tsx), plus le paiement juste après la réservation. */

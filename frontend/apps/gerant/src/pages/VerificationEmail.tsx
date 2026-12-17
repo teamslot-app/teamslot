@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ErreurAuth, renvoyerCode, verifierEmail } from '../auth/actions'
-import Alerte from '../ui/Alerte'
-import Champ from '../ui/Champ'
-import Info from '../ui/Info'
+import { ErreurAuth, renvoyerCode, verifierEmail } from '@teamslot/ui/auth/actions'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import Champ from '@teamslot/ui/ui/Champ'
+import Info from '@teamslot/ui/ui/Info'
 import EcranAuth from './EcranAuth'
 
 /** Délai entre deux renvois, comme la limite du serveur (1 par minute). */

@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
 import { formatHeure } from '../format'
-import { AuthProvider } from '../auth/AuthContext'
-import { session } from '../auth/session'
+import { AuthProvider } from '@teamslot/ui/auth/AuthContext'
+import { session } from '@teamslot/ui/auth/session'
 import { oublierTerrains } from '../terrains/donnees'
 
 /** SCRUM-154 : seconde moitié de la plateforme joueur (reprise de apps/web), avec les cas de refus du serveur. */

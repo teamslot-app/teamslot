@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useAuth } from '../auth/useAuth'
+import { useAuth } from '@teamslot/ui/auth/useAuth'
 import { dossierApi, messageProbleme, type Dossier } from '../dossier/api'
 import FormulaireDossier, { Recapitulatif } from '../dossier/FormulaireDossier'
-import Alerte from '../ui/Alerte'
-import Info from '../ui/Info'
-import FondVivant from '../ui/FondVivant'
-import EnTetePage, { Chiffre } from '../ui/EnTetePage'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import Info from '@teamslot/ui/ui/Info'
+import FondVivant from '@teamslot/ui/ui/FondVivant'
+import EnTetePage, { Chiffre } from '@teamslot/ui/ui/EnTetePage'
 import Logo from '../ui/Logo'
 
 type Chargement =

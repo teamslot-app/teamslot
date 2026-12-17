@@ -1,10 +1,10 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEstAdmin } from '../auth/role'
-import { useAuth } from '../auth/useAuth'
+import { useAuth } from '@teamslot/ui/auth/useAuth'
 import { lireNotifications } from '../matchs/notifications'
-import FondVivant from '../ui/FondVivant'
-import Logo from '../ui/Logo'
+import FondVivant from '@teamslot/ui/ui/FondVivant'
+import Logo from '@teamslot/ui/ui/Logo'
 
 const lien = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center font-semibold ${isActive ? 'text-papier underline decoration-citron decoration-3 underline-offset-8' : 'text-sauge hover:text-papier'}`

@@ -1,5 +1,5 @@
 import type { VenueComponents } from '@teamslot/shared'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 
 type Venue = VenueComponents['schemas']['Venue']
 export type Montant = VenueComponents['schemas']['Money']

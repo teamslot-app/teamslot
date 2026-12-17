@@ -1,4 +1,5 @@
 import type { IdentityComponents } from '@teamslot/shared'
+import { roleDuJeton } from './role'
 
 type TokenPair = IdentityComponents['schemas']['TokenPair']
 
@@ -41,6 +42,7 @@ function refresh(): Promise<boolean> {
 
 export const session = {
   accessToken: (): string | null => tokens?.accessToken ?? null,
+  role: (): string | null => roleDuJeton(tokens?.accessToken ?? null),
   refreshToken: (): string | null => tokens?.refreshToken ?? null,
   estConnecte: (): boolean => tokens !== null,
   ouvrir(paire: Tokens) {

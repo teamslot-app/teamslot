@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 import { formatChiffre, formatHeure, formatJour, formatMontant } from '../format'
 import { trouverTerrain, type Montant, type Terrain } from '../terrains/donnees'
-import Alerte from '../ui/Alerte'
-import { animationsPermises } from '../ui/compteur'
-import EnTetePage from '../ui/EnTetePage'
-import FeteBut from '../ui/FeteBut'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import { animationsPermises } from '@teamslot/ui/ui/compteur'
+import EnTetePage from '@teamslot/ui/ui/EnTetePage'
+import FeteBut from '@teamslot/ui/ui/FeteBut'
 
 // statut 0 : le serveur n'a pas répondu
 type Prix = { cle: string; statut: number; total: Montant | null; supplement: Montant | null }

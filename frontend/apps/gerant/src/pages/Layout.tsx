@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { useAuth } from '../auth/useAuth'
-import FondVivant from '../ui/FondVivant'
+import { useAuth } from '@teamslot/ui/auth/useAuth'
+import FondVivant from '@teamslot/ui/ui/FondVivant'
 import Logo from '../ui/Logo'
 
 const lien = ({ isActive }: { isActive: boolean }) =>

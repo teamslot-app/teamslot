@@ -1,5 +1,5 @@
 import type { VenueComponents } from '@teamslot/shared'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 
 /**
  * SCRUM-162 : accès aux routes administrateur de venue-service (SCRUM-137, docs/api/venue.yaml).

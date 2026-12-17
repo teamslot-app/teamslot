@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 import { formatHeure, formatJour } from '../format'
 
 const FUSEAU = 'Africa/Casablanca'
@@ -9,8 +9,8 @@ const morceau = (iso: string, o: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: FUSEAU }).format(new Date(iso))
 
 import { STATUTS, useNomsTerrains, type Match } from '../matchs/commun'
-import Alerte from '../ui/Alerte'
-import EnTetePage, { Chiffre } from '../ui/EnTetePage'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import EnTetePage, { Chiffre } from '@teamslot/ui/ui/EnTetePage'
 
 /**
  * SCRUM-77, repris de apps/web (SCRUM-154), style « tableau d'affichage » : mes matchs à venir, comme organisateur ou participant avec compte ;

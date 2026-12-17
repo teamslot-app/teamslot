@@ -1,5 +1,5 @@
 import type { NotificationComponents } from '@teamslot/shared'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 
 export type Notification = NotificationComponents['schemas']['Notification']
 
