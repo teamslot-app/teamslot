@@ -17,6 +17,9 @@ spec:
       labels:
         app: siem-fluent-bit
     spec:
+      # SCRUM-161 : un collecteur par nœud. Sans priorité, le pod reste Pending sur un nœud plein (CPU demandé à 99 %)
+      # et les sources de ce nœud ne sont pas collectées. Kubernetes peut alors déplacer un pod applicatif moins prioritaire.
+      priorityClassName: system-node-critical
       serviceAccountName: fluent-bit
       automountServiceAccountToken: false
       # Exception du pilote : les fichiers CRI de la passerelle sont root:root 0640
