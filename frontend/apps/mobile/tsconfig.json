@@ -4,7 +4,15 @@
     "strict": true,
     "types": [
       "jest"
-    ]
+    ],
+    "paths": {
+      "@teamslot/shared": [
+        "../../packages/shared/src/index.ts"
+      ],
+      "openapi-fetch": [
+        "./node_modules/openapi-fetch"
+      ]
+    }
   },
   "include": [
     "**/*.ts",
