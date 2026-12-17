@@ -11,9 +11,11 @@
 # ni donner de droits) :
 #   az provider register -n Microsoft.Automation
 #   az provider register -n Microsoft.DevTestLab
-#   az role assignment create --assignee-object-id <output arret_nuit_principal_id> \
-#     --assignee-principal-type ServicePrincipal --role "TeamSlot marche-arret staging" \
+#   az role assignment create --assignee-principal-type ServicePrincipal --role "TeamSlot marche-arret staging" \
+#     --assignee-object-id $(az automation account show -g rg-teamslot-staging -n aa-teamslot-arret-nuit \
+#       --query identity.principalId -o tsv) \
 #     --scope $(az group show -n rg-teamslot-staging --query id -o tsv)
+# Pas d'output Terraform pour cet identifiant : il apparaîtrait dans le log public de l'apply (comme #369).
 # Heures en UTC (= heure du Maroc en décembre).
 
 locals {
@@ -140,9 +142,4 @@ resource "azurerm_automation_job_schedule" "demarrage_aks" {
   parameters = {
     action = "Start"
   }
-}
-
-output "arret_nuit_principal_id" {
-  description = "Identité managée du compte Automation : Aya lui donne le rôle « TeamSlot marche-arret staging » sur rg-teamslot-staging."
-  value       = azurerm_automation_account.arret_nuit.identity[0].principal_id
 }

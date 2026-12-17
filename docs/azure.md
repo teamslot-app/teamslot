@@ -242,8 +242,9 @@ horaires sont désormais tenus par Azure, décrits en Terraform dans `infra/azur
   les deux planifications lancent le runbook.
 - **Mise en place, une seule fois par Aya (propriétaire)** : les identités Terraform ne peuvent ni enregistrer un
   fournisseur ni donner de droits. Avant le premier apply : `az provider register -n Microsoft.Automation` et
-  `az provider register -n Microsoft.DevTestLab`. Après l'apply : donner le rôle à la sortie Terraform
-  `arret_nuit_principal_id` (commande en tête de `arret-nuit.tf`).
+  `az provider register -n Microsoft.DevTestLab`. Après l'apply : donner le rôle à l'identité du compte
+  Automation, lue par `az automation account show` (commande en tête de `arret-nuit.tf` ; pas d'output Terraform,
+  qui l'afficherait dans le log public de l'apply).
 - **Arrêter ou démarrer à la main, sans aucun droit Azure** : GitHub → **Actions → marche-arret → Run workflow** →
   branche `main` → `stop` ou `start`. Toute membre qui a l'accès en écriture au dépôt peut le faire. `stop` arrête le
   cluster **et** les VM `arret-nuit = oui`. Le workflow n'a plus d'horaires.
