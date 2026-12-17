@@ -54,10 +54,10 @@ images:
   name: ghcr.io/teamslot-app/service-template
   newName: ghcr.io/teamslot-app/service-template
   newTag: aed9c4fbe00f578f810a404bc961b13f82e4bdc6
-- digest: sha256:c66fd0e0e92b6f041c79e5fa3c62f8e91f035a7fd790443d6c06e6ed195dca0d
+- digest: sha256:7b0d8d245e97ca01f18cac6cd959c7f17d17f45f859fcc0cf93cace19c8d59eb
   name: ghcr.io/teamslot-app/teamslot
   newName: ghcr.io/teamslot-app/teamslot
-  newTag: 22211ac5a2145909e256b0deb8e1d74d0df7a5c0
+  newTag: 0824134c9104a11ac2accb8d5fb7909167778273
 - digest: sha256:02056472be31e20250f0eed2e18ecf4e7c6af4d59a73010b03d73627d2a95b21
   name: ghcr.io/teamslot-app/venue-service
   newName: ghcr.io/teamslot-app/venue-service
@@ -65,6 +65,9 @@ images:
 # SCRUM-99 : copie les tags d'image déployés dans le Job smoke-test (affichés dans ses logs)
 replacements:
 - path: smoke-test-versions.yaml
+# SCRUM-162 : les liens présignés (photos, patente) sont signés pour l'adresse que le navigateur ouvre, puis relayés
+# à Garage par le front (même origine, CSP inchangée). L'hôte fait partie de la signature : une adresse par cluster.
+# k3d (PC d'Amira) ici ; staging-aks remplace la valeur.
 patches:
 - patch: |-
     - op: add
@@ -75,9 +78,6 @@ patches:
   target:
     kind: Deployment
     name: venue-service
-# SCRUM-162 : les liens présignés (photos, patente) sont signés pour l'adresse que le navigateur ouvre, puis relayés
-# à Garage par le front (même origine, CSP inchangée). L'hôte fait partie de la signature : une adresse par cluster.
-# k3d (PC d'Amira) ici ; staging-aks remplace la valeur.
 - patch: |-
     - op: add
       path: /spec/template/spec/containers/0/env/-
