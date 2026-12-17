@@ -2,9 +2,10 @@
 import type { Api } from '@teamslot/shared'
 
 import { api } from '../api'
+import { INDISPONIBLE } from '../matchs/commun'
 import type { Montant } from './donnees'
 
-export const INDISPONIBLE = 'Service momentanément indisponible. Réessaie dans un instant.'
+export { INDISPONIBLE }
 
 /** Prix calculé par le serveur. statut 0 : le serveur n'a pas répondu. */
 export type Prix = { statut: number; total: Montant | null; supplement: Montant | null }

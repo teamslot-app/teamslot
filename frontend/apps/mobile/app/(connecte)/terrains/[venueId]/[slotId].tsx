@@ -272,6 +272,7 @@ export default function Reservation() {
               <Texte>Le paiement se prépare encore. Réessaie dans quelques secondes.</Texte>
             ) : null}
             {paiement.type === 'erreur' ? <Alerte>{paiement.message}</Alerte> : null}
+            <Lien libelle="Voir mon match →" onPress={() => router.push(`/matchs/${matchId}`)} />
             {paiement.type === 'ok' ? (
               <Lien
                 libelle="Réserver un autre créneau"

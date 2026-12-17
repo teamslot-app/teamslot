@@ -51,9 +51,6 @@ export default function Terrains() {
 
   const entete = (
     <View>
-      <View style={styles.haut}>
-        <Lien libelle="Mon profil" onPress={() => router.push('/profil')} />
-      </View>
       <EnTetePage
         surtitre="Étape 1 · Choisis ton terrain"
         titre="Terrains"
@@ -125,7 +122,6 @@ export default function Terrains() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: couleurs.nuit },
   liste: { padding: 24, paddingBottom: 48 },
-  haut: { alignItems: 'flex-end', marginBottom: 8 },
   etat: { marginTop: 32, gap: 16 },
   rangee: {
     flexDirection: 'row',

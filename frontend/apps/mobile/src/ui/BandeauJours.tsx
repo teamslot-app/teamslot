@@ -11,16 +11,18 @@ type Props = {
   aujourdhui: string
   date: string
   surChoix: (date: string) => void
+  /** Nom de la zone, lu par les lecteurs d'écran. */
+  libelle?: string
 }
 
 /** Choix du jour, style « tableau d'affichage » du web : une rangée de jours qui défile, le jour choisi en citron. */
-export function BandeauJours({ aujourdhui, date, surChoix }: Props) {
+export function BandeauJours({ aujourdhui, date, surChoix, libelle = 'Jour du match' }: Props) {
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.rangee}
-      accessibilityLabel="Jour du match"
+      accessibilityLabel={libelle}
     >
       {joursSuivants(aujourdhui, NB_JOURS).map((j) => {
         const actif = j.date === date

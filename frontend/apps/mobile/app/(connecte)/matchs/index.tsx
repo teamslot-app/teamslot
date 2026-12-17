@@ -1,0 +1,175 @@
+import { router } from 'expo-router'
+import { useEffect, useState } from 'react'
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+
+import { api } from '../../../src/api'
+import { formatHeure, formatJour } from '../../../src/format'
+import { STATUTS, useNomsTerrains, type Match } from '../../../src/matchs/commun'
+import { couleurs, polices } from '../../../src/theme/jetons'
+import { Alerte } from '../../../src/ui/Alerte'
+import { Bouton } from '../../../src/ui/Bouton'
+import { Chargement } from '../../../src/ui/Chargement'
+import { EnTetePage } from '../../../src/ui/EnTetePage'
+import { Lien } from '../../../src/ui/Lien'
+import { Texte } from '../../../src/ui/Texte'
+
+const FUSEAU = 'Africa/Casablanca'
+/** Morceaux de date à Marrakech, pour le bloc « calendrier » d'une rangée : jour de la semaine, numéro, mois. */
+const morceau = (iso: string, o: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: FUSEAU }).format(new Date(iso))
+
+/**
+ * Mes matchs, repris du web (pages/MesMatchs.tsx, SCRUM-77) : les matchs à venir que j'organise ou où je suis
+ * inscrit ; les annulés restent affichés, barrés. Aucun identifiant envoyé : le serveur lit le jeton.
+ */
+export default function MesMatchs() {
+  // undefined : chargement ; null : erreur
+  const [matchs, setMatchs] = useState<Match[] | null | undefined>(undefined)
+  const [essai, setEssai] = useState(0)
+  const noms = useNomsTerrains()
+
+  useEffect(() => {
+    let actif = true
+    api()
+      .match.GET('/api/v1/matches')
+      .then(({ data }) => {
+        if (actif) setMatchs(data ?? null)
+      })
+      .catch(() => {
+        if (actif) setMatchs(null)
+      })
+    return () => {
+      actif = false
+    }
+  }, [essai])
+
+  const actifs = matchs?.filter((m) => m.status !== 'CANCELLED') ?? []
+  const aRegler = actifs.filter((m) => m.status === 'PENDING_PAYMENT').length
+
+  const entete = (
+    <View>
+      <EnTetePage
+        surtitre="Ton calendrier"
+        titre="Mes matchs"
+        accroche="Les matchs à venir que tu organises ou où tu es inscrit."
+      />
+      {matchs && matchs.length > 0 ? (
+        <Texte style={styles.resume}>
+          {actifs.length} {actifs.length > 1 ? 'matchs à venir' : 'match à venir'} · {aRegler} en
+          attente de paiement
+        </Texte>
+      ) : null}
+      {matchs === undefined ? (
+        <View style={styles.etat}>
+          <Chargement texte="Chargement des matchs…" />
+        </View>
+      ) : null}
+      {matchs === null ? (
+        <View style={styles.etat}>
+          <Alerte>Impossible de charger tes matchs. Réessaie dans un instant.</Alerte>
+          <Lien
+            libelle="Réessayer"
+            onPress={() => {
+              setMatchs(undefined)
+              setEssai((n) => n + 1)
+            }}
+          />
+        </View>
+      ) : null}
+      {matchs?.length === 0 ? (
+        <View style={styles.etat}>
+          <Text style={styles.vide}>Aucun match à venir.</Text>
+          <Texte>Choisis un terrain et une heure : ton match apparaîtra ici.</Texte>
+          <Bouton libelle="Réserver un terrain" onPress={() => router.navigate('/terrains')} />
+        </View>
+      ) : null}
+    </View>
+  )
+
+  return (
+    <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
+      <FlatList
+        data={matchs ?? []}
+        keyExtractor={(m) => m.id}
+        ListHeaderComponent={entete}
+        contentContainerStyle={styles.liste}
+        renderItem={({ item: m }) => {
+          const annule = m.status === 'CANCELLED'
+          const quand = m.startsAt
+            ? `${formatJour(m.startsAt)} à ${formatHeure(m.startsAt)}`
+            : 'Match'
+          const ou = (m.venueId && noms.get(m.venueId)) ?? 'Terrain'
+          const statut = STATUTS[m.status] ?? m.status
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${quand}, ${ou}, ${statut}`}
+              accessibilityHint="Voir le match"
+              onPress={() => router.push(`/matchs/${m.id}`)}
+              style={({ pressed }) => [
+                styles.rangee,
+                pressed && styles.rangeePressee,
+                annule && styles.annule,
+              ]}
+            >
+              {m.startsAt ? (
+                <View style={styles.calendrier}>
+                  <Text style={styles.petitCal}>{morceau(m.startsAt, { weekday: 'short' })}</Text>
+                  <Text style={styles.numeroCal}>{morceau(m.startsAt, { day: 'numeric' })}</Text>
+                  <Text style={styles.petitCal}>{morceau(m.startsAt, { month: 'short' })}</Text>
+                </View>
+              ) : null}
+              <View style={styles.corps}>
+                <Text style={[styles.quand, annule && styles.barre]}>{quand}</Text>
+                <Texte style={styles.petit}>
+                  {ou} · {statut}
+                </Texte>
+                <Text style={styles.voir}>Voir le match →</Text>
+              </View>
+            </Pressable>
+          )
+        }}
+      />
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: couleurs.nuit },
+  liste: { padding: 24, paddingBottom: 48 },
+  resume: { marginTop: 16, fontSize: 14 },
+  etat: { marginTop: 32, gap: 16 },
+  vide: { color: couleurs.papier, fontFamily: polices.titre, fontSize: 26 },
+  rangee: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: couleurs.nuitClaire,
+  },
+  rangeePressee: { backgroundColor: couleurs.nuitClaire },
+  annule: { opacity: 0.6 },
+  calendrier: {
+    width: 64,
+    paddingVertical: 8,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: couleurs.nuitClaire,
+  },
+  petitCal: {
+    color: couleurs.sauge,
+    fontFamily: polices.texteGras,
+    fontSize: 11,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  numeroCal: { color: couleurs.papier, fontFamily: polices.titre, fontSize: 28, lineHeight: 32 },
+  corps: { flex: 1, gap: 4 },
+  quand: { color: couleurs.papier, fontFamily: polices.titre, fontSize: 18 },
+  barre: { textDecorationLine: 'line-through' },
+  petit: { fontSize: 14, lineHeight: 20 },
+  voir: { color: couleurs.papier, fontFamily: polices.texteGras, fontSize: 14 },
+})
