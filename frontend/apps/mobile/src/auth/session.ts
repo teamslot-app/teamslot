@@ -18,6 +18,10 @@ const OPTIONS_COFFRE: SecureStore.SecureStoreOptions = {
 let tokens: Tokens | null = null
 let refreshEnCours: Promise<boolean> | null = null
 let baseUrl = ''
+/** Vrai si le dernier rafraîchissement a échoué faute de réseau (serveur injoignable ou trop lent). */
+let echecReseau = false
+/** Au-delà, on abandonne : un écran vide qui attend sans fin est pire qu'un retour à l'accueil. */
+const DELAI_REFRESH_MS = 10_000
 const abonnes = new Set<() => void>()
 
 function notifier() {
@@ -27,19 +31,26 @@ function notifier() {
 async function demanderNouvelleSession(): Promise<boolean> {
   const refreshToken =
     tokens?.refreshToken ?? (await SecureStore.getItemAsync(CLE_REFRESH, OPTIONS_COFFRE))
+  echecReseau = false
   if (!refreshToken || !baseUrl) return false
+  const abandon = new AbortController()
+  const minuteur = setTimeout(() => abandon.abort(), DELAI_REFRESH_MS)
   try {
     const reponse = await globalThis.fetch(`${baseUrl}/api/v1/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refreshToken }),
+      signal: abandon.signal,
     })
     if (!reponse.ok) return false
     const paire = (await reponse.json()) as Tokens
     await session.ouvrir(paire)
     return true
   } catch {
+    echecReseau = true
     return false
+  } finally {
+    clearTimeout(minuteur)
   }
 }
 
@@ -77,7 +88,9 @@ export const session = {
     const present = await SecureStore.getItemAsync(CLE_REFRESH, OPTIONS_COFFRE)
     if (!present) return false
     if (await refresh()) return true
-    await session.fermer()
+    // Serveur injoignable : on garde le jeton dans le coffre pour réessayer au prochain lancement.
+    // Refus du serveur (jeton expiré ou révoqué) : on le supprime.
+    if (!echecReseau) await session.fermer()
     return false
   },
   abonner(abonne: () => void) {
