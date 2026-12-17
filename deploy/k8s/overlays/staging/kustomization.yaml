@@ -26,10 +26,10 @@ resources:
 - sealed-secrets/garage-auth.yaml
 - sealed-secrets/garage-venue-key.yaml
 images:
-- digest: sha256:174edc8edeeb6a5f676dfa6775c72b112c401668c2231a7555602f419994c8f6
+- digest: sha256:7236ae9836712420660b81b0f464f918237f0a8c8cb459892a4d8c0c6bae0140
   name: ghcr.io/teamslot-app/gateway
   newName: ghcr.io/teamslot-app/gateway
-  newTag: e6c13d13358279fb00fe27d996109bd0e0935dcb
+  newTag: 0403db8ae66c5d438a2a60690755dcd430f328a8
 - digest: sha256:eaeb98120aa0f5f284c80af65552b5c25c5695d3bbd13bdd081ee6773e0aab65
   name: ghcr.io/teamslot-app/gerant
   newName: ghcr.io/teamslot-app/gerant
