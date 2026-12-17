@@ -71,6 +71,12 @@ spring:
               predicates:
                 - Path=/api/v1/search/**
 
+            # SCRUM-166 : review-service, statistiques et fiabilité des joueurs (connexion obligatoire)
+            - id: review
+              uri: ${REVIEW_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/v1/players/**
+
             # payment-service : paiements
             - id: payment
               uri: ${PAYMENT_URL:http://localhost:8085}

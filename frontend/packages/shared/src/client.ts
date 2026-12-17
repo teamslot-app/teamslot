@@ -4,6 +4,7 @@ import type { paths as MatchPaths } from './generated/match';
 import type { paths as MessagingPaths } from './generated/messaging';
 import type { paths as NotificationPaths } from './generated/notification';
 import type { paths as PaymentPaths } from './generated/payment';
+import type { paths as ReviewPaths } from './generated/review';
 import type { paths as SearchPaths } from './generated/search';
 import type { paths as TeamPaths } from './generated/team';
 import type { paths as VenuePaths } from './generated/venue';
@@ -32,6 +33,8 @@ export function createApi({ baseUrl, getToken, fetch: baseFetch = (r) => fetch(r
     // SCRUM-154 : la cloche de la plateforme joueur (« Mes notifications », SCRUM-81)
     notification: client<NotificationPaths>(),
     payment: client<PaymentPaths>(),
+    // SCRUM-166 : statistiques et fiabilité des joueurs (review-service)
+    review: client<ReviewPaths>(),
     team: client<TeamPaths>(),
     search: client<SearchPaths>(),
     venue: client<VenuePaths>(),
