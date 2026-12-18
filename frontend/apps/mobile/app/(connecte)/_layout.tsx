@@ -11,7 +11,7 @@ const repere = (nom: NomIcone) =>
     return <IconeOnglet nom={nom} color={color} focused={focused} />
   }
 /**
- * Écrans réservés aux joueurs connectés, en cinq onglets : sans session, retour à la connexion. C'est un confort
+ * Écrans réservés aux joueurs connectés, en six onglets : sans session, retour à la connexion. C'est un confort
  * d'affichage : le serveur reste juge de chaque accès (401 sans jeton valide).
  */
 export default function GroupeConnecte() {
@@ -34,6 +34,7 @@ export default function GroupeConnecte() {
         options={{ title: 'Matchs ouverts', tabBarLabel: 'Ouverts', tabBarIcon: repere('ouverts') }}
       />
       <Tabs.Screen name="matchs" options={{ title: 'Mes matchs', tabBarIcon: repere('matchs') }} />
+      <Tabs.Screen name="equipes" options={{ title: 'Équipes', tabBarIcon: repere('equipes') }} />
       <Tabs.Screen
         name="notifications"
         options={{

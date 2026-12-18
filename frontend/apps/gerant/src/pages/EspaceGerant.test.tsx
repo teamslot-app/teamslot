@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
-import { AuthProvider } from '../auth/AuthContext'
-import { session } from '../auth/session'
+import { AuthProvider } from '@teamslot/ui/auth/AuthContext'
+import { session } from '@teamslot/ui/auth/session'
 import { aujourdhuiAuMaroc, heureLocale, heureLocaleVersUtc } from '../espace/heure'
 
 const jeton = `en-tete.${btoa(JSON.stringify({ sub: 'g1', role: 'VENUE_MANAGER' }))}.signature`

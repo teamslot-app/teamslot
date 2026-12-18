@@ -44,7 +44,13 @@ public class SecurityEventLogFilter implements WebFilter {
         if (!chemin.startsWith("/api/")) {
             return chain.filter(exchange);
         }
-        return chain.filter(exchange).doFinally(signal -> journaliser(exchange, chemin));
+        // Avant l'envoi de la réponse, et non après (doFinally) : le statut est déjà fixé, et la ligne est écrite
+        // avant que le client ne reçoive le refus. Avec doFinally, elle pouvait arriver après (tests instables).
+        exchange.getResponse().beforeCommit(() -> {
+            journaliser(exchange, chemin);
+            return Mono.empty();
+        });
+        return chain.filter(exchange);
     }
 
     private void journaliser(ServerWebExchange exchange, String chemin) {

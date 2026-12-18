@@ -3,9 +3,10 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
-import { AuthProvider } from '../auth/AuthContext'
-import { session } from '../auth/session'
+import { AuthProvider } from '@teamslot/ui/auth/AuthContext'
+import { session } from '@teamslot/ui/auth/session'
 import { oublierTerrains } from '../terrains/donnees'
+import { navigateur } from '../matchs/paiementEnLigne'
 
 /** SCRUM-153 : tests repris de apps/web (Reservation.test.tsx), plus le paiement juste après la réservation. */
 const CHEMIN = '/terrains/t1/creneaux/s1'
@@ -46,6 +47,7 @@ type Options = {
   prix?: () => Response
   reservation?: () => Response | Promise<Response>
   paiement?: (mode: string) => Response
+  checkout?: () => Response
 }
 
 function serveur(options: Options = {}) {
@@ -66,6 +68,11 @@ function serveur(options: Options = {}) {
     if (url.pathname === '/api/v1/matches' && requete.method === 'POST') {
       corps.push(await requete.clone().json())
       return options.reservation ? options.reservation() : json(MATCH, 201)
+    }
+    if (url.pathname === '/api/v1/payments/m1/checkout') {
+      return options.checkout
+        ? options.checkout()
+        : json({ type: 'https://teamslot.app/problems/checkout-not-available', title: 'Stripe', status: 409 }, 409)
     }
     if (url.pathname.startsWith('/api/v1/payments/m1/')) {
       const mode = url.pathname.endsWith('/online') ? 'online' : 'on-site'
@@ -240,6 +247,18 @@ describe('paiement juste après la réservation', () => {
     const { u } = await reserver()
     await u.click(screen.getByRole('button', { name: 'Payer en ligne' }))
     expect((await screen.findByRole('status')).textContent).toMatch(/ton match est confirmé/)
+  })
+
+  it('Stripe configuré : redirection vers la page Stripe, sans paiement simulé', async () => {
+    const aller = vi.spyOn(navigateur, 'aller').mockImplementation(() => {})
+    const { u, posts } = await reserver({
+      checkout: () => json({ checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_1' }),
+    })
+    await u.click(screen.getByRole('button', { name: 'Payer en ligne' }))
+
+    await waitFor(() => expect(aller).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1'))
+    expect(posts().some((a) => a.url.pathname.endsWith('/online'))).toBe(false)
+    expect(screen.getByRole('button', { name: 'Payer en ligne' }).hasAttribute('disabled')).toBe(true)
   })
 
   it('« BUT ! » quand le match est réglé : décoratif, caché aux lecteurs d’écran, retiré à la fin de l’animation', async () => {

@@ -286,7 +286,11 @@ paths:
     post:
       tags: [challenges]
       summary: Publier ou envoyer un défi (capitaine)
-      description: Défi direct à une équipe connue, ou défi public visible sur la carte. Publie match.challenge_posted.
+      description: |
+        Défi direct à une équipe connue, ou défi public visible sur la carte. Publie match.challenge_posted.
+        SCRUM-164 : l'appelant doit être l'organisateur du match ET le capitaine de teamId (d'après les
+        événements de team-service). 400 défi incohérent (PRIVATE sans opponentTeamId, PUBLIC avec, même équipe) ;
+        409 match commencé ou annulé, ou défi déjà publié.
       operationId: postChallenge
       requestBody:
         required: true
@@ -310,7 +314,10 @@ paths:
     post:
       tags: [challenges]
       summary: Accepter un défi (capitaine de l'équipe adverse)
-      description: Publie match.challenge_accepted ; le match devient TEAM_VS_TEAM.
+      description: |
+        Publie match.challenge_accepted ; le match devient TEAM_VS_TEAM.
+        SCRUM-164 : l'appelant doit être le capitaine de teamId ; défi direct : seule l'équipe désignée accepte
+        (403 sinon). 400 si teamId est l'équipe qui défie ; 409 sans défi en attente ou match commencé.
       operationId: acceptChallenge
       requestBody:
         required: true
@@ -379,6 +386,26 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/matches/{id}/competition:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    get:
+      tags: [results]
+      summary: État de l'après-match (score, vote du MVP, absents)
+      description: |
+        Lecture pour les écrans de la fiche du match : score retenu, fenêtre du vote, voix de l'appelant, élus une
+        fois le vote clos, absents signalés, et ce que l'appelant peut encore faire (can*). Ne révèle jamais qui a
+        voté pour qui. Organisateur et participants avec compte seulement (403 sinon).
+      operationId: getCompetition
+      responses:
+        '200':
+          description: État de l'après-match
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /api/v1/matches/{id}/result:
     parameters:
       - { $ref: '#/components/parameters/MatchId' }
@@ -388,6 +415,10 @@ paths:
       description: |
         Pour un match TEAM_VS_TEAM, le score doit être confirmé par les deux capitaines,
         sinon le match passe en DISPUTED. Publie match.result_submitted.
+        SCRUM-165 : match entre amis, seul l'organisateur saisit et le score est confirmé tout de suite.
+        Défi : chaque capitaine saisit (côté A = équipe qui défie) et peut corriger tant que le score n'est
+        pas confirmé. Le statut DISPUTED est celui du score (Result.status), le statut du match ne change pas.
+        409 avant le début du match, match annulé ou score déjà confirmé. Scores de 0 à 99.
       operationId: submitResult
       requestBody:
         required: true
@@ -414,6 +445,9 @@ paths:
       description: |
         Participants avec compte uniquement ; une seule voix, pas pour soi-même.
         Vote ouvert 24 h après le match. Un invité sans compte peut être élu mais ne vote pas.
+        SCRUM-165 : l'organisateur vote aussi. Le vote s'ouvre au début du match et se ferme 24 h après sa fin
+        (créneau d'une heure) ; ensuite match.mvp_elected est publié (ex æquo possibles). 403 non-participant,
+        400 candidat absent du match ou soi-même, 409 vote fermé ou déjà voté.
       operationId: voteMvp
       requestBody:
         required: true
@@ -423,6 +457,32 @@ paths:
       responses:
         '201':
           description: Vote enregistré
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/matches/{id}/no-shows:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    post:
+      tags: [results]
+      summary: Signaler les joueurs absents
+      description: |
+        SCRUM-166 : l'organisateur seul, une seule fois par match, entre le début du match et 24 h après sa fin,
+        et avant que le score ne soit confirmé (les absents ne comptent alors pas comme ayant joué).
+        Publie match.no_show (comptes des absents seulement ; un invité sans compte peut être signalé mais
+        n'a pas de statistiques). 403 pas l'organisateur, 400 liste vide ou participant inconnu,
+        409 hors fenêtre, score déjà confirmé ou absents déjà signalés.
+      operationId: reportNoShows
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoShowRequest' }
+      responses:
+        '204':
+          description: Absents enregistrés
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -618,6 +678,52 @@ components:
         scoreA: { type: integer }
         scoreB: { type: integer }
         status: { type: string, enum: [SUBMITTED, CONFIRMED, DISPUTED] }
+    CompetitionState:
+      type: object
+      required: [matchId, canSubmitResult, voteOpensAt, voteClosesAt, voteOpen, voteClosed, canVote,
+                 mvpParticipantIds, noShowParticipantIds, canReportNoShows]
+      properties:
+        matchId: { type: string, format: uuid }
+        result:
+          type: object
+          nullable: true
+          description: Score retenu, null tant qu'aucun score n'est saisi
+          required: [status]
+          properties:
+            scoreA: { type: integer, nullable: true, description: null quand le score est contesté }
+            scoreB: { type: integer, nullable: true, description: null quand le score est contesté }
+            status: { type: string, enum: [SUBMITTED, CONFIRMED, DISPUTED] }
+        canSubmitResult:
+          type: boolean
+          description: L'appelant peut saisir le score maintenant (organisateur, ou capitaine pour un défi)
+        voteOpensAt: { type: string, format: date-time, description: Début du match }
+        voteClosesAt: { type: string, format: date-time, description: 24 h après la fin du match }
+        voteOpen: { type: boolean }
+        voteClosed: { type: boolean, description: Vote clos et MVP publié }
+        myVoteParticipantId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Participant choisi par l'appelant, null s'il n'a pas voté
+        canVote: { type: boolean }
+        mvpParticipantIds:
+          type: array
+          description: Participants élus (ex æquo possibles), vide tant que le vote n'est pas clos
+          items: { type: string, format: uuid }
+        noShowParticipantIds:
+          type: array
+          items: { type: string, format: uuid }
+        canReportNoShows: { type: boolean, description: Organisateur, dans la fenêtre, avant le score, une seule fois }
+    NoShowRequest:
+      type: object
+      required: [participantIds]
+      properties:
+        participantIds:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { type: string, format: uuid }
+          description: Identifiants des participants absents (élément participants[].id du match)
     MvpVoteRequest:
       type: object
       required: [candidateParticipantId]

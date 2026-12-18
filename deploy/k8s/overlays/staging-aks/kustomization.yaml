@@ -52,11 +52,13 @@ patches:
         path: /spec/template/spec/containers/0/resources/requests/cpu
         value: 250m
 
+  # SCRUM-161 : service modèle, 4m mesurés le 17/12. 200m libèrent la place du collecteur Fluent Bit (25m) sur un
+  # nœud plein, sans priorité système ni coût Azure. La limite (1 CPU) reste inchangée pour le démarrage de la JVM.
   - target: {kind: Deployment, name: service-template}
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/resources/requests/cpu
-        value: 250m
+        value: 200m
 
 
   # SCRUM-161 : les trois autres services utilisent déjà le format logstash.
@@ -67,6 +69,23 @@ patches:
         value:
           name: LOGGING_STRUCTURED_FORMAT_CONSOLE
           value: logstash
+
+  # SCRUM-162 : adresse publique du staging AKS pour signer les liens des photos et de la patente
+  # (remplace celle de k3d posée par l'overlay staging ; fusion par le nom de la variable).
+  - target: {kind: Deployment, name: venue-service}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: venue-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: venue-service
+                env:
+                  - name: S3_PUBLIC_ENDPOINT
+                    value: https://teamslot-staging.tail764250.ts.net
 
 images:
   - name: curlimages/curl

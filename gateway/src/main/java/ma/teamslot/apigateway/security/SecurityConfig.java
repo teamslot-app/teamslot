@@ -37,6 +37,10 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/prometheus").permitAll()
                         // inscription, connexion, renouvellement : pas encore de jeton
                         .pathMatchers("/api/v1/auth/**").permitAll()
+                        // Webhook Stripe : sans jeton, payment-service vérifie la signature Stripe-Signature.
+                        .pathMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/payments/webhooks/stripe").permitAll()
+                        // Handshake seul ; l'authentification du protocole STOMP se fait dans messaging-service.
+                        .pathMatchers(org.springframework.http.HttpMethod.GET, "/ws", "/api/v1/search/venues", "/api/v1/search/matches/open").permitAll()
                         // service modèle de la démo du Sprint 0 (walking skeleton)
                         .pathMatchers("/api/v1/template/**").permitAll()
                         // endpoint interne de venue : jamais accessible depuis l'extérieur

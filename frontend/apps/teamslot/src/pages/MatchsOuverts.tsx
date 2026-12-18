@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { MatchComponents } from '@teamslot/shared'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 import { dateDuJour, formatHeure } from '../format'
 import { INDISPONIBLE, messageServeur, useNomsTerrains } from '../matchs/commun'
-import Alerte from '../ui/Alerte'
+import Alerte from '@teamslot/ui/ui/Alerte'
 import BandeauJours from '../ui/BandeauJours'
-import EnTetePage, { Chiffre } from '../ui/EnTetePage'
-import Info from '../ui/Info'
+import EnTetePage, { Chiffre } from '@teamslot/ui/ui/EnTetePage'
+import Info from '@teamslot/ui/ui/Info'
 
 type MatchOuvert = MatchComponents['schemas']['OpenMatch']
 type Resultat = { date: string; matchs: MatchOuvert[] | null }

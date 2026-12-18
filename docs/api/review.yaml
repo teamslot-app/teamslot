@@ -12,6 +12,9 @@ info:
     Le score de fiabilité compense le risque d'absence du groupe (ADR-006) : il aide l'organisateur
     à décider d'une demande de place (SCRUM-79).
     Contrat sommaire (SCRUM-71), écrit à partir de docs/events.md, de l'ADR-006 et de match.yaml.
+    SCRUM-166 (implémentation) : match joué = match.result_confirmed (champ userIds, SCRUM-165) ; MVP =
+    match.mvp_elected (userIds) ; absences = match.no_show (absentUserIds). Chaque fait n'est compté qu'une fois
+    par match. reliabilityScore = round(100 × matchs joués / (matchs joués + absences)), null sous 3.
     Conventions : préfixe /api/v1, erreurs Problem Details (RFC 9457), dates ISO 8601 UTC.
 
     Sécurité et vie privée (la fiabilité touche à la réputation d'une personne) :
@@ -25,7 +28,7 @@ info:
     - lecture seule : aucune route ne modifie un score ; il ne change que par les événements.
 servers:
   - url: http://localhost:8089
-    description: Développement local (port à confirmer avec le service modèle)
+    description: Développement local (profil docker-compose review)
 security:
   - bearerAuth: []
 tags:
@@ -141,10 +144,14 @@ components:
     PlayerStats:
       type: object
       description: Statistiques visibles par tout utilisateur connecté
-      required: [userId, matchesPlayed, mvpCount, reliabilityScore]
+      required: [userId, matchesPlayed, wins, mvpCount, reliabilityScore]
       properties:
         userId: { type: string, format: uuid }
         matchesPlayed: { type: integer, minimum: 0 }
+        wins:
+          type: integer
+          minimum: 0
+          description: Matchs gagnés (côté qui a marqué le plus de buts ; un match nul ne compte pas)
         mvpCount: { type: integer, minimum: 0 }
         reliabilityScore:
           type: integer

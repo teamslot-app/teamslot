@@ -1,30 +1,23 @@
 # SCRUM-152 : arrêt du staging Azure la nuit pour économiser les crédits.
-# 22 h 13 : désallocation des VM étiquetées arret-nuit = oui (le cluster reste allumé).
-# Nuit : arrêt du cluster AKS, et de nouveau les VM (au cas où le run de 22 h 13 aurait sauté).
-# Matin : redémarrage du cluster, et des seules VM étiquetées demarrage-matin = oui (le SIEM ne
-# l'a pas : il est démarré à la main). Heures en UTC (Maroc en UTC+0 en décembre).
-# GitHub ne garantit pas l'heure des workflows planifiés (retards de plusieurs heures, runs sautés,
-# surtout à l'heure pile) : plusieurs horaires, jamais à :00, et un garde-fou horaire qui ignore
-# un run parti trop tard (un arrêt retardé ne doit jamais couper le cluster en pleine journée).
+# SCRUM-160 : GitHub lançait les horaires fixes de ce workflow avec 16 à 21 h de retard, et le garde-fou les ignorait :
+# rien ne s'arrêtait. Azure Automation et l'arrêt automatique DevTestLab sont refusés sur l'abonnement étudiant (17/12).
+# Le workflow passe donc CHAQUE HEURE et décide selon l'heure réelle du run, pas selon l'horaire prévu : même retardés,
+# certains runs tombent la nuit, et arrêter ce qui est déjà arrêté ne fait rien.
+#   22 h UTC        : désallocation des VM étiquetées arret-nuit = oui (le cluster reste allumé pour l'équipe).
+#   23 h à 6 h 59   : arrêt du cluster AKS et des VM arret-nuit = oui.
+#   8 h à 9 h 59    : démarrage du cluster et des seules VM demarrage-matin = oui (le SIEM se démarre à la main).
+#   le reste du jour : rien (un run en retard ne coupe jamais le cluster en pleine journée).
+# Heures en UTC (= heure du Maroc en décembre). Report d'une nuit : variable de dépôt AKS_GARDER_ALLUME_JUSQUA = date
+# de la soirée (AAAA-MM-JJ). Arrêt et démarrage manuels : Actions -> marche-arret -> Run workflow.
 # Identité id-github-marche-arret : rôle personnalisé « TeamSlot marche-arret staging »
 # (lire, démarrer, arrêter, désallouer ; ni écriture ni suppression), environnement
 # azure-staging-marche-arret (main seulement, sans approbation).
-# Report d'une nuit : variable AKS_GARDER_ALLUME_JUSQUA = date de la soirée (AAAA-MM-JJ).
 name: marche-arret
 
 on:
   schedule:
-    # VM seulement (le cluster reste allumé pour l'équipe)
-    - cron: "13 22 * * *"
-    # Arrêt du cluster et des VM : il suffit qu'un seul de ces runs passe (arrêter un cluster
-    # arrêté ne fait rien).
-    - cron: "17 23 * * *"
-    - cron: "43 0 * * *"
-    - cron: "11 2 * * *"
-    - cron: "37 4 * * *"
-    # Démarrage
-    - cron: "13 8 * * *"
-    - cron: "41 8 * * *"
+    # Chaque heure, jamais à :00 (heure la plus chargée chez GitHub).
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       action:
@@ -55,42 +48,42 @@ jobs:
         id: choix
         env:
           ACTION_MANUELLE: ${{ inputs.action }}
-          HORAIRE: ${{ github.event.schedule }}
           GARDER: ${{ vars.AKS_GARDER_ALLUME_JUSQUA }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            action="$ACTION_MANUELLE"
-          else
-            case "$HORAIRE" in
-              "13 8 * * *" | "41 8 * * *") action=start ;;
-              "13 22 * * *") action=stop-vm ;;
-              *) action=stop ;;
+            case "$ACTION_MANUELLE" in
+              stop | start) action="$ACTION_MANUELLE" ;;
+              *) echo "::error::Action inconnue : $ACTION_MANUELLE" ; exit 1 ;;
             esac
-            # Garde-fou : un run planifié parti trop tard ne fait rien.
+          else
+            # Heure réelle du run (les runs planifiés partent souvent en retard).
             heure=$((10#$(date -u +%H)))
-            if [ "$action" != start ] && [ "$heure" -ge 7 ] && [ "$heure" -lt 22 ]; then
-              echo "::warning::Arrêt planifié parti en retard ($HORAIRE, il est ${heure} h UTC) : ignoré."
-              action=rien
-            elif [ "$action" = start ] && { [ "$heure" -lt 7 ] || [ "$heure" -ge 11 ]; }; then
-              echo "::warning::Démarrage planifié parti en retard ($HORAIRE, il est ${heure} h UTC) : ignoré, démarrage manuel."
-              action=rien
-            fi
-          fi
-          # Report d'une nuit : la soirée concernée est celle d'il y a 12 h (23 h 17 -> le jour même,
-          # 2 h 11 -> la veille).
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$action" != start ] && [ "$action" != rien ]; then
-            soiree=$(date -u -d '12 hours ago' +%F)
-            if [[ "$GARDER" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-              if [[ ! "$soiree" > "$GARDER" ]]; then
-                echo "::notice::Arrêt reporté : AKS_GARDER_ALLUME_JUSQUA=$GARDER (soirée du $soiree)."
-                action=rien
-              fi
+            if [ "$heure" -eq 22 ]; then
+              action=stop-vm
+            elif [ "$heure" -ge 23 ] || [ "$heure" -lt 7 ]; then
+              action=stop
+            elif [ "$heure" -ge 8 ] && [ "$heure" -lt 10 ]; then
+              action=start
             else
-              echo "::warning::AKS_GARDER_ALLUME_JUSQUA invalide ($GARDER) : ignorée, l'arrêt a lieu."
+              action=rien
+            fi
+            # Report d'une nuit : la soirée concernée est celle d'il y a 12 h (23 h -> le jour même, 3 h -> la veille).
+            if [ "$action" = stop ] || [ "$action" = stop-vm ]; then
+              soiree=$(date -u -d '12 hours ago' +%F)
+              if [ -z "$GARDER" ]; then
+                :
+              elif [[ "$GARDER" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+                if [[ ! "$soiree" > "$GARDER" ]]; then
+                  echo "::notice::Arrêt reporté : AKS_GARDER_ALLUME_JUSQUA=$GARDER (soirée du $soiree)."
+                  action=rien
+                fi
+              else
+                echo "::warning::AKS_GARDER_ALLUME_JUSQUA invalide ($GARDER) : ignorée, l'arrêt a lieu."
+              fi
             fi
           fi
-          echo "Action : $action"
+          echo "Action : $action (événement $GITHUB_EVENT_NAME, $(date -u +%H:%M) UTC)"
           echo "action=$action" >> "$GITHUB_OUTPUT"
 
       - name: Connexion à Azure par OIDC (identité marche-arret)

@@ -65,6 +65,11 @@ spec:
                 secretKeyRef:
                   name: garage-auth
                   key: GARAGE_ADMIN_TOKEN
+            # SCRUM-162 : Garage écrit chaque requête S3 avec son URL complète au niveau info (generic_server.rs),
+            # donc X-Amz-Signature des liens présignés. Les liens ne doivent jamais être dans les logs
+            # (docs/api/venue.yaml) : cette ligne passe en warn, le reste garde le niveau par défaut de Garage.
+            - name: RUST_LOG
+              value: "netapp=info,garage=info,garage_api_common::generic_server=warn"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

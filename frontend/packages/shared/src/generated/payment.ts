@@ -18,8 +18,55 @@ export interface paths {
         /**
          * Payer en ligne (simulé)
          * @description Réservé au responsable du paiement. Publie payment.completed, ou payment.failed en cas d'échec.
+         *     Quand Stripe est configuré, 409 checkout-required : passer par /checkout.
          */
         post: operations["payOnline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{matchId}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                matchId: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ouvrir une page de paiement Stripe Checkout (mode test)
+         * @description Réservé au responsable d'un paiement PENDING. Renvoie l'adresse de la page Stripe ; le paiement passe
+         *     en COMPLETED à la réception du webhook signé, jamais au retour du navigateur.
+         *     409 checkout-not-available quand Stripe n'est pas configuré (utiliser /online, simulé).
+         */
+        post: operations["createCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/webhooks/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Webhook Stripe (public, signé)
+         * @description Appelé par Stripe seulement. L'en-tête Stripe-Signature (HMAC-SHA256, 5 minutes de tolérance) est la seule
+         *     preuve acceptée. checkout.session.completed payé, au bon montant et dans la bonne devise, complète le
+         *     paiement une seule fois.
+         */
+        post: operations["stripeWebhook"];
         delete?: never;
         options?: never;
         head?: never;
@@ -134,6 +181,10 @@ export interface components {
             /** Format: date-time */
             collectedAt?: string | null;
         };
+        CheckoutSession: {
+            /** Format: uri */
+            checkoutUrl: string;
+        };
     };
     responses: {
         /** @description Requête invalide */
@@ -215,6 +266,59 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    createCheckout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                matchId: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Adresse de la page Stripe */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSession"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    stripeWebhook: {
+        parameters: {
+            query?: never;
+            header: {
+                "Stripe-Signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Événement reçu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
         };
     };
     payOnSite: {

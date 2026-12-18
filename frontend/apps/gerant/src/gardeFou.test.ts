@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
  * ceux qui seront ajoutés plus tard. Un fichier qui les enfreint fait échouer la CI.
  * import.meta.glob (Vite) lit le texte brut des fichiers, sans dépendre de Node.
  */
-const tous = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.{ts,tsx}'], {
+const tous = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.{ts,tsx}', '../../../packages/ui/src/**/*.{ts,tsx}'], {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -26,7 +26,7 @@ const regles: [string, RegExp][] = [
 
 describe('garde-fou', () => {
   it('trouve bien les fichiers à vérifier', () => {
-    expect(sources.length).toBeGreaterThan(3)
+    expect(sources.some((s) => s.chemin.includes('/packages/ui/src/'))).toBe(true)
   })
 
   it('OpenStreetMap n’apparaît que dans la carte du dossier (CarteOsm.tsx), seule source autorisée par la CSP', () => {

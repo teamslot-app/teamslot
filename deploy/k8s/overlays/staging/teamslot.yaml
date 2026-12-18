@@ -37,6 +37,9 @@ spec:
             # /api/ est renvoyé par nginx vers la passerelle (Service sur le port 80)
             - name: API_UPSTREAM
               value: "http://gateway"
+            # SCRUM-162 : /terrains-photos/ et /terrains-patentes/ sont relayés à Garage (liens présignés)
+            - name: STOCKAGE_UPSTREAM
+              value: "http://garage:3900"
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

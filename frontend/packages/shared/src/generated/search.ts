@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Matchs à venir avec des places ouvertes, à proximité
-         * @description Matchs publics, pas encore commencés, avec au moins une place ouverte, du plus proche
+         * @description Matchs ouverts aux joueurs extérieurs par leur organisateur, pas encore commencés, avec au moins une place ouverte, du plus proche
          *     au plus éloigné. Accessible sans compte ; pour demander une place, il faut un compte
          *     (POST /api/v1/matches/{id}/join, match-service). Index mis à jour avec quelques secondes de
          *     décalage : une place affichée peut déjà être prise (le join répond alors 409 no-open-spots).

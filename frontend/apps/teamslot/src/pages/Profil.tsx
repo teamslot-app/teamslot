@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from '../api'
-import Alerte from '../ui/Alerte'
-import EnTetePage from '../ui/EnTetePage'
-import Champ from '../ui/Champ'
-import Info from '../ui/Info'
-import { masquerTelephone } from '../telephone'
+import { api } from '@teamslot/ui/api'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import EnTetePage from '@teamslot/ui/ui/EnTetePage'
+import Champ from '@teamslot/ui/ui/Champ'
+import Info from '@teamslot/ui/ui/Info'
+import { masquerTelephone } from '@teamslot/ui/telephone'
 
 const lireProfil = () => api.identity.GET('/api/v1/users/me')
 type ProfilUtilisateur = NonNullable<Awaited<ReturnType<typeof lireProfil>>['data']>
+const lireStats = () => api.review.GET('/api/v1/players/me/stats')
+type MesStats = NonNullable<Awaited<ReturnType<typeof lireStats>>['data']>
 
 const SURNOM_MAX = 40
 
@@ -22,6 +24,8 @@ export default function Profil() {
   const [surnom, setSurnom] = useState('')
   const [etat, setEtat] = useState<'repos' | 'envoi' | 'enregistre' | 'erreur'>('repos')
   const [numeroVisible, setNumeroVisible] = useState(false)
+  // SCRUM-166 : null tant que review-service n'a pas répondu (ou s'il est absent) : la section reste cachée
+  const [stats, setStats] = useState<MesStats | null>(null)
 
   useEffect(() => {
     let annule = false // la page quittée avant la réponse ne doit plus rien afficher
@@ -33,6 +37,13 @@ export default function Profil() {
       })
       .catch(() => {
         if (!annule) setProfil(null)
+      })
+    lireStats()
+      .then(({ data }) => {
+        if (!annule) setStats(data ?? null)
+      })
+      .catch(() => {
+        // Statistiques indisponibles : le profil reste utilisable, sans la section.
       })
     return () => {
       annule = true
@@ -88,7 +99,30 @@ export default function Profil() {
             <p className="text-sm text-sauge">C’est tout ce que les autres voient de toi.</p>
           </section>
 
+
           <div className="flex flex-col gap-10">
+            {stats && (
+              <section aria-labelledby="titre-stats" className="flex flex-col gap-4">
+                <h2 id="titre-stats" className="text-sm font-semibold tracking-[0.2em] text-citron uppercase">
+                  Mes statistiques
+                </h2>
+                <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  <Statistique libelle="Matchs joués" valeur={stats.matchesPlayed} />
+                  <Statistique libelle="Victoires" valeur={stats.wins} />
+                  <Statistique libelle="Élu MVP" valeur={stats.mvpCount} />
+                  <Statistique
+                    libelle="Fiabilité"
+                    valeur={stats.reliabilityScore == null ? 'Nouveau' : `${stats.reliabilityScore} %`}
+                  />
+                  <Statistique libelle="Absences" valeur={stats.noShowCount} />
+                </dl>
+                <p className="max-w-xl text-sm text-sauge">
+                  Les autres joueurs voient tes matchs, tes titres de MVP et ta fiabilité, jamais le détail de tes
+                  absences. La fiabilité apparaît après 3 matchs.
+                </p>
+              </section>
+            )}
+
             <form onSubmit={enregistrer} noValidate className="flex flex-col gap-4">
               <Champ
                 libelle="Surnom"
@@ -142,5 +176,14 @@ export default function Profil() {
         </div>
       )}
     </main>
+  )
+}
+
+function Statistique({ libelle, valeur }: { libelle: string; valeur: string | number }) {
+  return (
+    <div className="border border-sauge/20 bg-nuit-claire/80 p-4">
+      <dt className="text-xs tracking-[0.2em] text-sauge uppercase">{libelle}</dt>
+      <dd className="mt-2 font-titre text-3xl font-extrabold text-papier tabular-nums">{valeur}</dd>
+    </div>
   )
 }

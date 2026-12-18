@@ -10,10 +10,10 @@ import {
   type Echec,
 } from '../admin/donnees'
 import { formatChiffre, formatJour, formatMontant } from '../format'
-import Alerte from '../ui/Alerte'
-import { CLASSE_SAISIE } from '../ui/Champ'
-import EnTetePage, { Chiffre } from '../ui/EnTetePage'
-import Info from '../ui/Info'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import { CLASSE_SAISIE } from '@teamslot/ui/ui/Champ'
+import EnTetePage, { Chiffre } from '@teamslot/ui/ui/EnTetePage'
+import Info from '@teamslot/ui/ui/Info'
 
 const MESSAGES: Record<Echec, string> = {
   interdit: 'Action refusée : réservée aux administrateurs, et personne ne juge son propre dossier.',

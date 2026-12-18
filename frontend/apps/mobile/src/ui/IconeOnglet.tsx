@@ -1,7 +1,7 @@
 import { StyleSheet, View, type ColorValue } from 'react-native'
 import { couleurs } from '../theme/jetons'
 
-export type NomIcone = 'terrain' | 'ouverts' | 'matchs' | 'notifications' | 'profil'
+export type NomIcone = 'terrain' | 'ouverts' | 'matchs' | 'equipes' | 'notifications' | 'profil'
 
 export function IconeOnglet({
   nom,
@@ -34,6 +34,11 @@ export function IconeOnglet({
         <View style={[styles.calendrier, contour]}>
           <View style={[styles.calLigne, plein]} />
           <View style={[styles.calPoint, plein]} />
+        </View>
+      ) : nom === 'equipes' ? (
+        <View style={styles.equipes}>
+          <View style={[styles.membre, contour]} />
+          <View style={[styles.membre, contour]} />
         </View>
       ) : nom === 'notifications' ? (
         <View style={styles.cloche}>
@@ -77,6 +82,8 @@ const styles = StyleSheet.create({
   calendrier: { height: 19, width: 21, borderWidth: 1.7, borderRadius: 4 },
   calLigne: { position: 'absolute', height: 1.5, left: 0, right: 0, top: 5 },
   calPoint: { width: 4, height: 4, borderRadius: 2, position: 'absolute', top: 9, left: 5 },
+  equipes: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  membre: { width: 10, height: 10, borderWidth: 1.7, borderRadius: 5 },
   cloche: { width: 22, height: 21, alignItems: 'center' },
   clocheCorps: {
     width: 15,

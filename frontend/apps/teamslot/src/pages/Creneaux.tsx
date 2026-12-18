@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { dateDuJour, formatChiffre, formatHeure, formatMontant } from '../format'
 import { listerCreneaux, trouverTerrain, type Creneau, type Terrain } from '../terrains/donnees'
-import Alerte from '../ui/Alerte'
+import Alerte from '@teamslot/ui/ui/Alerte'
 import BandeauJours from '../ui/BandeauJours'
-import EnTetePage, { Chiffre } from '../ui/EnTetePage'
+import EnTetePage, { Chiffre } from '@teamslot/ui/ui/EnTetePage'
 
 type Resultat = { cle: string; creneaux: Creneau[] | null }
 

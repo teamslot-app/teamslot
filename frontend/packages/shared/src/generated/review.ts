@@ -89,6 +89,8 @@ export interface components {
             /** Format: uuid */
             userId: string;
             matchesPlayed: number;
+            /** @description Matchs gagnés (côté qui a marqué le plus de buts ; un match nul ne compte pas) */
+            wins: number;
             mvpCount: number;
             /** @description 0 à 100 ; null pour un nouveau joueur (pas encore assez de matchs) */
             reliabilityScore: number | null;

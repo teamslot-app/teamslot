@@ -26,45 +26,48 @@ resources:
 - sealed-secrets/garage-auth.yaml
 - sealed-secrets/garage-venue-key.yaml
 images:
-- digest: sha256:174edc8edeeb6a5f676dfa6775c72b112c401668c2231a7555602f419994c8f6
+- digest: sha256:2a23797c4105999d5c28da8881a5c2107b985e90aef390d0bd4a1a629fa09594
   name: ghcr.io/teamslot-app/gateway
   newName: ghcr.io/teamslot-app/gateway
-  newTag: e6c13d13358279fb00fe27d996109bd0e0935dcb
-- digest: sha256:7e08a768919433081bb78c8d2ac3677f0ff2267423016a3e6de6b9b35bccb389
+  newTag: 41c40d3154cd71c7eec5a25d8488920f73a4adc5
+- digest: sha256:a23302baec10839c71762e692632411dbb23059694a1875a29bd586d1a93a620
   name: ghcr.io/teamslot-app/gerant
   newName: ghcr.io/teamslot-app/gerant
-  newTag: 67200f125180a913625b2cce6212cdd2e7f41aaf
-- digest: sha256:8cec841cf593a10a6a5f8338e930257c587e1ecbb1a54007267f36054bcada73
+  newTag: 41c40d3154cd71c7eec5a25d8488920f73a4adc5
+- digest: sha256:0ce0a9fcbd1b4f4a54d77e6156d1416a40c060358b5e194951cdb2ec56d0a97b
   name: ghcr.io/teamslot-app/identity-service
   newName: ghcr.io/teamslot-app/identity-service
-  newTag: 2654be6e34ab952be70b7a417ca0416778e080ac
-- digest: sha256:b329b93b0d96fac680f3af69fa6c4d26a2e5e5141efa4df7953d4c2dcc860b9c
+  newTag: 0403db8ae66c5d438a2a60690755dcd430f328a8
+- digest: sha256:dc14db0145ccabc72a70d24b3704c8efc71c66b920c6f4f275f2696e817aeed5
   name: ghcr.io/teamslot-app/match-service
   newName: ghcr.io/teamslot-app/match-service
-  newTag: 3fb760c1cf19ea5a95972b17cdf40fb91233fa70
-- digest: sha256:3ebe6b8309e32c7aabe46f03b777c42ab8a096d4fd6b5d8659cf1c10aa3e58fc
+  newTag: 701ab5f9f81b2d010db404c69ba3559d749908f4
+- digest: sha256:ea9637b267dca767cc6c90660134e5777122d96ca62f7d21795569ee0fd6abe6
   name: ghcr.io/teamslot-app/notification-service
   newName: ghcr.io/teamslot-app/notification-service
-  newTag: 708107ef00ab079df2fa836f1441af388a951475
-- digest: sha256:e589e0b26983901401be3b7c262fe9aee9fca1a963ffbba789be238cf34b75f1
+  newTag: 0403db8ae66c5d438a2a60690755dcd430f328a8
+- digest: sha256:1443ccea230a9729c9caff9b8ace99e7090e9645c4b37337a5c501d8b566ac7c
   name: ghcr.io/teamslot-app/payment-service
   newName: ghcr.io/teamslot-app/payment-service
-  newTag: e23dfa1074f6aa6f8162a9d37e477289f1f63386
-- digest: sha256:3bb62ad50acd9789666db23f3e87670e59fb05df9748aeebc43b637d3dd93ded
+  newTag: 41c40d3154cd71c7eec5a25d8488920f73a4adc5
+- digest: sha256:e93a1d6093230729891176ff5546117412a06389f09cafe525e2ef451abad022
   name: ghcr.io/teamslot-app/service-template
   newName: ghcr.io/teamslot-app/service-template
-  newTag: aed9c4fbe00f578f810a404bc961b13f82e4bdc6
-- digest: sha256:c66fd0e0e92b6f041c79e5fa3c62f8e91f035a7fd790443d6c06e6ed195dca0d
+  newTag: a3866d1e5c1438c6d8bdf4e4d9ea0330f01ec202
+- digest: sha256:d2856318e675d5f55dd267f31a080edda68c899197c2b4574e18392fe5cd717d
   name: ghcr.io/teamslot-app/teamslot
   newName: ghcr.io/teamslot-app/teamslot
-  newTag: 22211ac5a2145909e256b0deb8e1d74d0df7a5c0
-- digest: sha256:02056472be31e20250f0eed2e18ecf4e7c6af4d59a73010b03d73627d2a95b21
+  newTag: 19dd8fb37d67b4f4b2ef92bdbff974ace9d2010a
+- digest: sha256:96f5423f6e7ff8edd68a00940b318a7009be488436c4eb5af76e23ca48a1cc0a
   name: ghcr.io/teamslot-app/venue-service
   newName: ghcr.io/teamslot-app/venue-service
-  newTag: 5c31812cd51068c6cd355cde304a24aaecb74595
+  newTag: a3866d1e5c1438c6d8bdf4e4d9ea0330f01ec202
 # SCRUM-99 : copie les tags d'image déployés dans le Job smoke-test (affichés dans ses logs)
 replacements:
 - path: smoke-test-versions.yaml
+# SCRUM-162 : les liens présignés (photos, patente) sont signés pour l'adresse que le navigateur ouvre, puis relayés
+# à Garage par le front (même origine, CSP inchangée). L'hôte fait partie de la signature : une adresse par cluster.
+# k3d (PC d'Amira) ici ; staging-aks remplace la valeur.
 patches:
 - patch: |-
     - op: add
@@ -72,6 +75,15 @@ patches:
       value:
         name: SPRING_PROFILES_ACTIVE
         value: demo
+  target:
+    kind: Deployment
+    name: venue-service
+- patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value:
+        name: S3_PUBLIC_ENDPOINT
+        value: https://amira.tail764250.ts.net:8443
   target:
     kind: Deployment
     name: venue-service

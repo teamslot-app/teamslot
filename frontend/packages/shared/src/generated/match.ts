@@ -236,6 +236,9 @@ export interface paths {
         /**
          * Publier ou envoyer un défi (capitaine)
          * @description Défi direct à une équipe connue, ou défi public visible sur la carte. Publie match.challenge_posted.
+         *     SCRUM-164 : l'appelant doit être l'organisateur du match ET le capitaine de teamId (d'après les
+         *     événements de team-service). 400 défi incohérent (PRIVATE sans opponentTeamId, PUBLIC avec, même équipe) ;
+         *     409 match commencé ou annulé, ou défi déjà publié.
          */
         post: operations["postChallenge"];
         delete?: never;
@@ -259,6 +262,8 @@ export interface paths {
         /**
          * Accepter un défi (capitaine de l'équipe adverse)
          * @description Publie match.challenge_accepted ; le match devient TEAM_VS_TEAM.
+         *     SCRUM-164 : l'appelant doit être le capitaine de teamId ; défi direct : seule l'équipe désignée accepte
+         *     (403 sinon). 400 si teamId est l'équipe qui défie ; 409 sans défi en attente ou match commencé.
          */
         post: operations["acceptChallenge"];
         delete?: never;
@@ -323,6 +328,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/matches/{id}/competition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du match */
+                id: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * État de l'après-match (score, vote du MVP, absents)
+         * @description Lecture pour les écrans de la fiche du match : score retenu, fenêtre du vote, voix de l'appelant, élus une
+         *     fois le vote clos, absents signalés, et ce que l'appelant peut encore faire (can*). Ne révèle jamais qui a
+         *     voté pour qui. Organisateur et participants avec compte seulement (403 sinon).
+         */
+        get: operations["getCompetition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/matches/{id}/result": {
         parameters: {
             query?: never;
@@ -339,6 +369,10 @@ export interface paths {
          * Saisir le score (facultatif)
          * @description Pour un match TEAM_VS_TEAM, le score doit être confirmé par les deux capitaines,
          *     sinon le match passe en DISPUTED. Publie match.result_submitted.
+         *     SCRUM-165 : match entre amis, seul l'organisateur saisit et le score est confirmé tout de suite.
+         *     Défi : chaque capitaine saisit (côté A = équipe qui défie) et peut corriger tant que le score n'est
+         *     pas confirmé. Le statut DISPUTED est celui du score (Result.status), le statut du match ne change pas.
+         *     409 avant le début du match, match annulé ou score déjà confirmé. Scores de 0 à 99.
          */
         post: operations["submitResult"];
         delete?: never;
@@ -363,8 +397,38 @@ export interface paths {
          * Voter pour le joueur du match
          * @description Participants avec compte uniquement ; une seule voix, pas pour soi-même.
          *     Vote ouvert 24 h après le match. Un invité sans compte peut être élu mais ne vote pas.
+         *     SCRUM-165 : l'organisateur vote aussi. Le vote s'ouvre au début du match et se ferme 24 h après sa fin
+         *     (créneau d'une heure) ; ensuite match.mvp_elected est publié (ex æquo possibles). 403 non-participant,
+         *     400 candidat absent du match ou soi-même, 409 vote fermé ou déjà voté.
          */
         post: operations["voteMvp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/matches/{id}/no-shows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du match */
+                id: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signaler les joueurs absents
+         * @description SCRUM-166 : l'organisateur seul, une seule fois par match, entre le début du match et 24 h après sa fin,
+         *     et avant que le score ne soit confirmé (les absents ne comptent alors pas comme ayant joué).
+         *     Publie match.no_show (comptes des absents seulement ; un invité sans compte peut être signalé mais
+         *     n'a pas de statistiques). 403 pas l'organisateur, 400 liste vide ou participant inconnu,
+         *     409 hors fenêtre, score déjà confirmé ou absents déjà signalés.
+         */
+        post: operations["reportNoShows"];
         delete?: never;
         options?: never;
         head?: never;
@@ -534,6 +598,49 @@ export interface components {
             scoreB: number;
             /** @enum {string} */
             status: "SUBMITTED" | "CONFIRMED" | "DISPUTED";
+        };
+        CompetitionState: {
+            /** Format: uuid */
+            matchId: string;
+            /** @description Score retenu, null tant qu'aucun score n'est saisi */
+            result?: {
+                /** @description null quand le score est contesté */
+                scoreA?: number | null;
+                /** @description null quand le score est contesté */
+                scoreB?: number | null;
+                /** @enum {string} */
+                status: "SUBMITTED" | "CONFIRMED" | "DISPUTED";
+            } | null;
+            /** @description L'appelant peut saisir le score maintenant (organisateur, ou capitaine pour un défi) */
+            canSubmitResult: boolean;
+            /**
+             * Format: date-time
+             * @description Début du match
+             */
+            voteOpensAt: string;
+            /**
+             * Format: date-time
+             * @description 24 h après la fin du match
+             */
+            voteClosesAt: string;
+            voteOpen: boolean;
+            /** @description Vote clos et MVP publié */
+            voteClosed: boolean;
+            /**
+             * Format: uuid
+             * @description Participant choisi par l'appelant, null s'il n'a pas voté
+             */
+            myVoteParticipantId?: string | null;
+            canVote: boolean;
+            /** @description Participants élus (ex æquo possibles), vide tant que le vote n'est pas clos */
+            mvpParticipantIds: string[];
+            noShowParticipantIds: string[];
+            /** @description Organisateur */
+            canReportNoShows: boolean;
+        };
+        NoShowRequest: {
+            /** @description Identifiants des participants absents (élément participants[].id du match) */
+            participantIds: string[];
         };
         MvpVoteRequest: {
             /**
@@ -1007,6 +1114,32 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    getCompetition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du match */
+                id: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description État de l'après-match */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompetitionState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     submitResult: {
         parameters: {
             query?: never;
@@ -1057,6 +1190,36 @@ export interface operations {
         responses: {
             /** @description Vote enregistré */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    reportNoShows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du match */
+                id: components["parameters"]["MatchId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoShowRequest"];
+            };
+        };
+        responses: {
+            /** @description Absents enregistrés */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

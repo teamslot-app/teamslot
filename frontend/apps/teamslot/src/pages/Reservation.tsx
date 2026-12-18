@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 import { formatChiffre, formatHeure, formatJour, formatMontant } from '../format'
+import { payerEnLigne } from '../matchs/paiementEnLigne'
 import { trouverTerrain, type Montant, type Terrain } from '../terrains/donnees'
-import Alerte from '../ui/Alerte'
-import { animationsPermises } from '../ui/compteur'
-import EnTetePage from '../ui/EnTetePage'
-import FeteBut from '../ui/FeteBut'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import { animationsPermises } from '@teamslot/ui/ui/compteur'
+import EnTetePage from '@teamslot/ui/ui/EnTetePage'
+import FeteBut from '@teamslot/ui/ui/FeteBut'
 
 // statut 0 : le serveur n'a pas répondu
 type Prix = { cle: string; statut: number; total: Montant | null; supplement: Montant | null }
@@ -132,10 +133,13 @@ export default function Reservation() {
     setPaiement({ type: 'envoi' })
     try {
       // Aucun corps, donc aucun montant : le serveur connaît le prix.
-      const { data, response } =
+      const resultat =
         mode === 'online'
-          ? await api.payment.POST('/api/v1/payments/{matchId}/online', { params: { path: { matchId } } })
+          ? await payerEnLigne(matchId)
           : await api.payment.POST('/api/v1/payments/{matchId}/on-site', { params: { path: { matchId } } })
+      // Redirection vers la page Stripe : on reste « en cours » jusqu'au départ de la page.
+      if ('redirige' in resultat && resultat.redirige) return
+      const { data, response } = resultat
       if (data) {
         setPaiement({ type: 'ok', mode })
         if (animationsPermises()) setFete(true)

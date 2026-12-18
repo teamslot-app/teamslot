@@ -6,7 +6,7 @@ import GardeFou3D from '../accueil/GardeFou3D'
 import { useRalentiAuSurvol, useVisible } from '../accueil/crochets'
 import { Etiquette, Mots, Onglets, TitreSection, type Onglet } from '../accueil/morceaux'
 import { peutAfficher3D } from '../accueil/peutAfficher3D'
-import Logo from '../ui/Logo'
+import Logo from '@teamslot/ui/ui/Logo'
 import { useAimant } from '../ui/useAimant'
 
 // three.js ne se télécharge QUE sur l'accueil, et seulement si la sphère 3D peut s'afficher
@@ -403,6 +403,9 @@ export default function Accueil() {
             <Link to="/connexion" className="lien-secondaire">
               J'ai déjà un compte
             </Link>
+            {import.meta.env.VITE_SEARCH_ENABLED === 'true' && (
+              <Link to="/recherche" className="bouton-contour">Explorer les terrains</Link>
+            )}
           </div>
         </div>
 

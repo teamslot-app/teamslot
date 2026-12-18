@@ -1,10 +1,10 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEstAdmin } from '../auth/role'
-import { useAuth } from '../auth/useAuth'
+import { useAuth } from '@teamslot/ui/auth/useAuth'
 import { lireNotifications } from '../matchs/notifications'
-import FondVivant from '../ui/FondVivant'
-import Logo from '../ui/Logo'
+import FondVivant from '@teamslot/ui/ui/FondVivant'
+import Logo from '@teamslot/ui/ui/Logo'
 
 const lien = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center font-semibold ${isActive ? 'text-papier underline decoration-citron decoration-3 underline-offset-8' : 'text-sauge hover:text-papier'}`
@@ -80,15 +80,18 @@ export default function Layout() {
               menuOuvert ? 'flex' : 'hidden'
             }`}
           >
+            {import.meta.env.VITE_SEARCH_ENABLED === "true" && <NavLink to="/recherche" className={lien}>Recherche</NavLink>}
             <NavLink to="/terrains" className={lien}>
               Terrains
             </NavLink>
             <NavLink to="/matchs-ouverts" className={lien}>
               Matchs ouverts
             </NavLink>
+            {import.meta.env.VITE_CHAT_ENABLED === 'true' && <NavLink to="/discussions" className={lien}>Discussions</NavLink>}
             <NavLink to="/mes-matchs" className={lien}>
               Mes matchs
             </NavLink>
+            {import.meta.env.VITE_TEAMS_ENABLED === "true" && <NavLink to="/equipes" className={lien}>Équipes</NavLink>}
             <NavLink to="/profil" className={lien}>
               Profil
             </NavLink>

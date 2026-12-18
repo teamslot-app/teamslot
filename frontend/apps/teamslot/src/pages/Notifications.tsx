@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api } from '../api'
+import { api } from '@teamslot/ui/api'
 import { formatHeure, formatJour } from '../format'
 import { lireNotifications, TEXTES, type Notification } from '../matchs/notifications'
-import Alerte from '../ui/Alerte'
-import EnTetePage, { Chiffre } from '../ui/EnTetePage'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import EnTetePage, { Chiffre } from '@teamslot/ui/ui/EnTetePage'
 
 /**
  * SCRUM-81, côté plateforme joueur (SCRUM-154) : « Mes notifications », en fil daté (non lues marquées d'un carré

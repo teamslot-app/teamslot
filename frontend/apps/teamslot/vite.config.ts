@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 const frontend = fileURLToPath(new URL('../..', import.meta.url))
+const ui = fileURLToPath(new URL('../../packages/ui/src', import.meta.url))
 const shared = fileURLToPath(new URL('../../packages/shared/src/index.ts', import.meta.url))
 
 // Plateforme joueur TeamSlot (remplace apps/web, SCRUM-154) : client d'API généré par alias,
@@ -12,7 +13,8 @@ const shared = fileURLToPath(new URL('../../packages/shared/src/index.ts', impor
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { '@teamslot/shared': shared },
+    alias: { '@teamslot/shared': shared, '@teamslot/ui': ui },
+    dedupe: ['react', 'react-dom', 'react-router-dom'],
   },
   server: {
     port: 5174, // 5175 : plateforme gérant ; les deux fronts peuvent tourner en même temps
@@ -21,6 +23,7 @@ export default defineConfig({
       // Par défaut la passerelle locale (docker compose). Pour tester contre le staging via Tailscale :
       //   API_CIBLE=http://100.89.116.27:8080 npm run dev
       '/api': process.env.API_CIBLE ?? 'http://localhost:8080',
+      '/ws': { target: process.env.API_CIBLE ?? 'http://localhost:8080', ws: true },
     },
   },
   build: {

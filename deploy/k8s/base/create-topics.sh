@@ -7,6 +7,12 @@ KAFKA_TOPICS="/opt/kafka/bin/kafka-topics.sh"
 # Topics du Sprint 1 (docs/events.md, colonne S1)
 TOPICS=(
   user.registered
+  # SCRUM-80 : équipes permanentes
+  team.created
+  team.invitation_sent
+  team.member_joined
+  team.member_left
+  team.captain_changed
   slot.reserved
   slot.released
   match.created
@@ -27,6 +33,17 @@ TOPICS=(
   # SCRUM-79 : un joueur demande une place, l'organisateur accepte
   match.join_requested
   match.join_accepted
+  # SCRUM-164 : défis entre équipes
+  match.challenge_posted
+  match.challenge_accepted
+  # SCRUM-165 : score et vote du MVP
+  match.result_submitted
+  match.result_confirmed
+  match.result_disputed
+  match.mvp_elected
+  # SCRUM-166 : review-service (match.no_show sera produit par match-service)
+  match.no_show
+  player.stats_updated
   # SCRUM-133 : code de vérification de l'e-mail (consommé par notification-service, SCRUM-134)
   identity.email_verification_requested
   # SCRUM-144 : un propriétaire envoie son dossier de terrain (consommé par identity-service)

@@ -28,6 +28,10 @@
 		<module>services/match-service</module>
 		<module>services/venue-service</module>
 		<module>services/notification-service</module>
+		<module>services/team-service</module>
+		<module>services/messaging-service</module>
+        <module>services/search-service</module>
+        <module>services/review-service</module>
 	</modules>
 
 	<properties>

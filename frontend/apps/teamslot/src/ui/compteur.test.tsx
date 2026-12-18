@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import { decouper } from './compteur'
-import { Chiffre } from './EnTetePage'
+import { decouper } from '@teamslot/ui/ui/compteur'
+import { Chiffre } from '@teamslot/ui/ui/EnTetePage'
 
 afterEach(() => {
   cleanup()

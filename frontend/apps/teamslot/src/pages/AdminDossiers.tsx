@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listerDossiers, type Echec, type ResumeDossier } from '../admin/donnees'
 import { formatHeure, formatJour } from '../format'
-import Alerte from '../ui/Alerte'
-import EnTetePage, { Chiffre } from '../ui/EnTetePage'
+import Alerte from '@teamslot/ui/ui/Alerte'
+import EnTetePage, { Chiffre } from '@teamslot/ui/ui/EnTetePage'
 
 const numero = (i: number) => String(i + 1).padStart(2, '0')
 

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
 import { formatHeure } from '../format'
-import { AuthProvider } from '../auth/AuthContext'
-import { session } from '../auth/session'
+import { AuthProvider } from '@teamslot/ui/auth/AuthContext'
+import { session } from '@teamslot/ui/auth/session'
 import { oublierTerrains } from '../terrains/donnees'
 
 /** SCRUM-154 : seconde moitié de la plateforme joueur (reprise de apps/web), avec les cas de refus du serveur. */
@@ -275,6 +275,8 @@ describe('Page d’un match', () => {
 
   it('organisateur : paiement sans montant envoyé ; annulation seulement après confirmation', async () => {
     const appels = organisateur({
+      'POST /api/v1/payments/m1/checkout': () =>
+        json({ type: 'https://teamslot.app/problems/checkout-not-available', title: 'Stripe', status: 409 }, 409),
       'POST /api/v1/payments/m1/online': () =>
         json({ id: 'pay1', matchId: 'm1', payerId: 'u1', mode: 'ONLINE', totalAmount: mad(30000), status: 'COMPLETED' }),
       'POST /api/v1/matches/m1/cancel': () => json({ ...MATCH, status: 'CANCELLED' }),
@@ -283,6 +285,8 @@ describe('Page d’un match', () => {
     rendre('/matchs/m1')
 
     await u.click(await screen.findByRole('button', { name: 'Payer en ligne' }))
+    // Stripe non configuré : repli sur le paiement simulé, toujours sans montant.
+    await waitFor(() => expect(appels.some((a) => a.cle === 'POST /api/v1/payments/m1/online')).toBe(true))
     expect(appels.find((a) => a.cle === 'POST /api/v1/payments/m1/online')?.corps).toBeUndefined()
 
     await u.click(screen.getByRole('button', { name: 'Annuler le match' }))

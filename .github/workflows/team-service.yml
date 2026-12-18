@@ -1,0 +1,40 @@
+name: team-service
+# SCRUM-80 : build, tests, Trivy, image signée et SBOM. Activation AKS distincte.
+on:
+  pull_request:
+    paths:
+      - 'services/team-service/**'
+      - 'libs/**'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.dockerignore'
+      - '.github/workflows/java-service.yml'
+      - '.github/workflows/team-service.yml'
+  push:
+    branches: [main]
+    # Build Maven unique (ADR-015) : un changement des modules ou du parent reconstruit et redéploie le service
+    paths:
+      - 'services/team-service/**'
+      - 'libs/**'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - '.dockerignore'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+  # SCRUM-104 : plafond nécessaire pour que java-service.yml signe avec cosign sans clé.
+  # Un workflow appelé ne peut pas dépasser les permissions de l'appelant ; dans java-service.yml,
+  # seul le job « image » demande id-token: write.
+  id-token: write
+jobs:
+  ci:
+    uses: ./.github/workflows/java-service.yml
+    with:
+      service: services/team-service
+      name: team-service
+      deploy_staging: false
+      racine: true
+    secrets: inherit
