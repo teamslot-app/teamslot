@@ -34,6 +34,8 @@ security:
 tags:
   - name: players
     description: Statistiques et fiabilité des joueurs
+  - name: teams
+    description: Bilan des équipes (SCRUM-169)
 paths:
   /api/v1/players/me/stats:
     get:
@@ -109,6 +111,29 @@ paths:
                     items: { $ref: "#/components/schemas/PlayerStats" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/team-stats/{teamId}:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [teams]
+      summary: Bilan d'une équipe (SCRUM-169)
+      description: |
+        Calculé à partir de match.result_confirmed quand le match oppose deux équipes (défi relevé,
+        champs teamA et teamB). Équipe inconnue ou sans match : 200 avec des zéros, jamais 404.
+      operationId: getTeamStats
+      responses:
+        "200":
+          description: Bilan de l'équipe
+          headers:
+            Cache-Control: { $ref: "#/components/headers/NoStore" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamStats" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
 components:
   securitySchemes:
     bearerAuth:
@@ -168,3 +193,15 @@ components:
           properties:
             noShowCount: { type: integer, minimum: 0 }
             lastNoShowAt: { type: string, format: date-time, nullable: true }
+    TeamStats:
+      type: object
+      description: Bilan d'une équipe sur ses matchs entre équipes
+      required: [teamId, matchesPlayed, wins, draws, losses, goalsFor, goalsAgainst]
+      properties:
+        teamId: { type: string, format: uuid }
+        matchesPlayed: { type: integer, minimum: 0 }
+        wins: { type: integer, minimum: 0 }
+        draws: { type: integer, minimum: 0 }
+        losses: { type: integer, minimum: 0 }
+        goalsFor: { type: integer, minimum: 0 }
+        goalsAgainst: { type: integer, minimum: 0 }

@@ -215,6 +215,9 @@ class CompetitionTests {
         score(capitaineB, match, 2, 1).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CONFIRMED"));
         assertThat(types(match)).contains("match.result_disputed", "match.result_confirmed");
         assertThat(donnees(match, "match.result_confirmed").get("kind").asText()).isEqualTo("TEAM_VS_TEAM");
+        // SCRUM-169 : les deux équipes, pour leurs statistiques.
+        assertThat(donnees(match, "match.result_confirmed").get("teamA").asText()).isEqualTo(equipeA.toString());
+        assertThat(donnees(match, "match.result_confirmed").get("teamB").asText()).isEqualTo(equipeB.toString());
     }
 
     // SCRUM-165 : vote du MVP

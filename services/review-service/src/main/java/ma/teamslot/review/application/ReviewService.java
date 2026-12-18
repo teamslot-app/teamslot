@@ -24,22 +24,45 @@ public class ReviewService {
     public static final int JOUEURS_MAX = 20;
 
     private final PlayerStatsStore store;
+    private final TeamStatsStore equipes;
     private final Outbox outbox;
 
-    public ReviewService(PlayerStatsStore store, Outbox outbox) {
+    public ReviewService(PlayerStatsStore store, TeamStatsStore equipes, Outbox outbox) {
         this.store = store;
+        this.equipes = equipes;
         this.outbox = outbox;
     }
 
     /** gagnants : comptes du côté vainqueur (vide pour un match nul ou sans côtés), seulement parmi les joueurs. */
     @Transactional
     public void surMatchJoue(UUID matchId, List<UUID> joueurs, List<UUID> gagnants) {
+        surMatchJoue(matchId, joueurs, gagnants, null);
+    }
+
+    /**
+     * SCRUM-169 : score d'un match entre équipes (teamA côté A, teamB côté B), compté dans le même « match joué »
+     * que les joueurs, donc une seule fois. null pour un match entre amis.
+     */
+    @Transactional
+    public void surMatchJoue(UUID matchId, List<UUID> joueurs, List<UUID> gagnants, ScoreEquipes score) {
         if (store.marquerCompte(matchId, MATCH_JOUE)) {
             List<UUID> uniques = uniques(joueurs);
             store.ajouterMatchJoue(uniques);
             store.ajouterVictoire(uniques(gagnants).stream().filter(uniques::contains).toList());
+            if (score != null && !score.teamA().equals(score.teamB())) {
+                equipes.ajouterMatch(score.teamA(), score.scoreA(), score.scoreB());
+                equipes.ajouterMatch(score.teamB(), score.scoreB(), score.scoreA());
+            }
             publier(uniques);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public StatistiquesEquipe lireEquipe(UUID equipe) {
+        return equipes.lire(equipe);
+    }
+
+    public record ScoreEquipes(UUID teamA, UUID teamB, int scoreA, int scoreB) {
     }
 
     @Transactional

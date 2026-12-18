@@ -109,13 +109,16 @@ public class ResultService {
     /**
      * matchId, scoreA, scoreB (catalogue) ; ajoutés pour review-service (SCRUM-166) : kind, userIds (comptes qui
      * ont joué : l'organisateur et les participants INVITED ou CONFIRMED), sideA et sideB (comptes de chaque côté
-     * d'après le tirage SCRUM-61), sans les absents signalés. Jamais les surnoms des invités.
+     * d'après le tirage SCRUM-61), sans les absents signalés. Jamais les surnoms des invités. SCRUM-169 : teamA
+     * (équipe qui a lancé le défi) et teamB (équipe qui l'a accepté) pour un match entre équipes, null sinon.
      */
     public record ResultConfirmedData(UUID matchId, int scoreA, int scoreB, String kind, List<UUID> userIds,
-                                      List<UUID> sideA, List<UUID> sideB) {
+                                      List<UUID> sideA, List<UUID> sideB, UUID teamA, UUID teamB) {
         static ResultConfirmedData de(MatchCompetition match, Resultat r) {
+            boolean equipes = match.entreEquipes();
             return new ResultConfirmedData(match.id(), r.scoreA(), r.scoreB(), match.kind(), joueurs(match),
-                    comptes(match, "A"), comptes(match, "B"));
+                    comptes(match, "A"), comptes(match, "B"), equipes ? match.defi().teamId() : null,
+                    equipes ? match.defi().opponentTeamId() : null);
         }
 
         private static List<UUID> joueurs(MatchCompetition match) {

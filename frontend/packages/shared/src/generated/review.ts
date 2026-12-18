@@ -68,6 +68,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/team-stats/{teamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Bilan d'une équipe (SCRUM-169)
+         * @description Calculé à partir de match.result_confirmed quand le match oppose deux équipes (défi relevé,
+         *     champs teamA et teamB). Équipe inconnue ou sans match : 200 avec des zéros, jamais 404.
+         */
+        get: operations["getTeamStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -100,6 +123,17 @@ export interface components {
             noShowCount: number;
             /** Format: date-time */
             lastNoShowAt?: string | null;
+        };
+        /** @description Bilan d'une équipe sur ses matchs entre équipes */
+        TeamStats: {
+            /** Format: uuid */
+            teamId: string;
+            matchesPlayed: number;
+            wins: number;
+            draws: number;
+            losses: number;
+            goalsFor: number;
+            goalsAgainst: number;
         };
     };
     responses: {
@@ -201,6 +235,31 @@ export interface operations {
                     "application/json": {
                         items: components["schemas"]["PlayerStats"][];
                     };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getTeamStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bilan de l'équipe */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["NoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamStats"];
                 };
             };
             400: components["responses"]["BadRequest"];

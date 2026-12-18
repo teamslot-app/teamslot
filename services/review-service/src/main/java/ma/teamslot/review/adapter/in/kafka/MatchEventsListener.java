@@ -16,7 +16,8 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * SCRUM-166 : match.result_confirmed (userIds : match joué ; sideA, sideB et score : victoires), match.mvp_elected (userIds : MVP) et match.no_show
+ * SCRUM-166 : match.result_confirmed (userIds : match joué ; sideA, sideB et score : victoires ; SCRUM-169 : teamA,
+ * teamB et score : bilan des équipes), match.mvp_elected (userIds : MVP) et match.no_show
  * (absentUserIds), produits par match-service. Une seule fois par événement, puis une seule fois par match.
  */
 @Component
@@ -48,7 +49,7 @@ public class MatchEventsListener {
         JsonNode data = e.data();
         UUID match = UUID.fromString(data.get("matchId").asText());
         Runnable traitement = switch (e.type()) {
-            case RESULTAT -> () -> service.surMatchJoue(match, ids(data, "userIds"), gagnants(data));
+            case RESULTAT -> () -> service.surMatchJoue(match, ids(data, "userIds"), gagnants(data), equipes(data));
             case MVP -> () -> service.surMvp(match, ids(data, "userIds"));
             case ABSENCES -> () -> service.surAbsences(match, ids(data, "absentUserIds"), e.occurredAt());
             default -> null;
@@ -68,6 +69,17 @@ public class MatchEventsListener {
             return List.of();
         }
         return ids(data, a > b ? "sideA" : "sideB");
+    }
+
+    /** SCRUM-169 : teamA et teamB d'un match entre équipes ; null si l'un manque (match entre amis, ancien événement). */
+    static ReviewService.ScoreEquipes equipes(JsonNode data) {
+        JsonNode a = data.get("teamA");
+        JsonNode b = data.get("teamB");
+        if (a == null || b == null || !a.isString() || !b.isString()) {
+            return null;
+        }
+        return new ReviewService.ScoreEquipes(UUID.fromString(a.asText()), UUID.fromString(b.asText()),
+                data.path("scoreA").asInt(0), data.path("scoreB").asInt(0));
     }
 
     /** Champ absent (événement écrit avant SCRUM-165) : liste vide, rien n'est compté. */

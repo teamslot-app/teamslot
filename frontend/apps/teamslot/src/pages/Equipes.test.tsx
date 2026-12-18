@@ -34,6 +34,16 @@ describe("Mes équipes", () => {
       if (route === "GET /api/v1/teams") return json(cree ? [equipe] : []);
       if (route === "GET /api/v1/invitations") return json([]);
       if (route === "GET /api/v1/users/me") return json({ id: "moi" });
+      if (route === "GET /api/v1/team-stats/e1")
+        return json({
+          teamId: "e1",
+          matchesPlayed: 3,
+          wins: 2,
+          draws: 0,
+          losses: 1,
+          goalsFor: 9,
+          goalsAgainst: 5,
+        });
       if (route === "GET /api/v1/users")
         return json([{ id: "joueur", displayName: "Amir" }]);
       if (route === "POST /api/v1/teams") {
@@ -55,6 +65,9 @@ describe("Mes équipes", () => {
     );
     await user.click(screen.getByRole("button", { name: "Créer mon équipe" }));
     await screen.findByRole("heading", { name: "Les Lions" });
+    const bilan = await screen.findByLabelText("Bilan de l’équipe");
+    expect(bilan.textContent).toContain("Victoires2");
+    expect(bilan.textContent).toContain("Buts contre5");
     await user.type(
       screen.getByRole("textbox", { name: "Surnom du joueur" }),
       "Ami",

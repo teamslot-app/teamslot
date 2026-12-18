@@ -75,7 +75,7 @@ spring:
             - id: review
               uri: ${REVIEW_URL:http://localhost:8089}
               predicates:
-                - Path=/api/v1/players/**
+                - Path=/api/v1/players/**,/api/v1/team-stats/**
 
             # payment-service : paiements
             - id: payment
