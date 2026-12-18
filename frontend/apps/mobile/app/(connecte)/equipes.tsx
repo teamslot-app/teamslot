@@ -12,6 +12,7 @@ import {
   type Equipe,
   type Joueur,
 } from '../../src/equipes/donnees'
+import { BilanEquipe } from '../../src/equipes/BilanEquipe'
 import { DefisARelever } from '../../src/equipes/DefisARelever'
 import { couleurs, polices } from '../../src/theme/jetons'
 import { Alerte } from '../../src/ui/Alerte'
@@ -263,6 +264,7 @@ function CarteEquipe({
       {equipe.city ? <Texte>{equipe.city}</Texte> : null}
       {equipe.bio ? <Texte>{equipe.bio}</Texte> : null}
       <Texte>{equipe.members?.length ?? 0} membre(s)</Texte>
+      {equipe.id ? <BilanEquipe teamId={equipe.id} /> : null}
 
       {peutInviter ? (
         <View style={styles.inviter}>

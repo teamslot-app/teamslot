@@ -51,6 +51,7 @@ class ReviewApiTests {
     void preparer() {
         jdbc.update("DELETE FROM player_stats");
         jdbc.update("DELETE FROM review_counted");
+        jdbc.update("DELETE FROM team_stats");
         jdbc.update("DELETE FROM outbox_event");
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         listener = new MatchEventsListener(reader, processor, service);
@@ -174,5 +175,43 @@ class ReviewApiTests {
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/players/{id}/stats", "pas-un-uuid").with(appelant(ali)))
                 .andExpect(status().isBadRequest());
+    }
+
+    // SCRUM-169 : statistiques des équipes
+
+    @Test
+    void bilan_des_equipes_victoire_nul_defaite_compte_une_fois() throws Exception {
+        UUID lions = UUID.randomUUID();
+        UUID atlas = UUID.randomUUID();
+        UUID match1 = UUID.randomUUID();
+        String gagne = evenement("match.result_confirmed", "match-service", Map.of("matchId", match1,
+                "scoreA", 3, "scoreB", 1, "kind", "TEAM_VS_TEAM", "userIds", List.of(ali, sara),
+                "teamA", lions, "teamB", atlas));
+        listener.recevoir(gagne);
+        listener.recevoir(gagne.replace(match1.toString(), match1.toString())); // rejoué : même eventId
+        listener.recevoir(evenement("match.result_confirmed", "match-service", Map.of("matchId", match1,
+                "scoreA", 3, "scoreB", 1, "kind", "TEAM_VS_TEAM", "userIds", List.of(ali, sara),
+                "teamA", lions, "teamB", atlas))); // autre eventId, même match : compté une fois
+        listener.recevoir(evenement("match.result_confirmed", "match-service", Map.of("matchId", UUID.randomUUID(),
+                "scoreA", 2, "scoreB", 2, "kind", "TEAM_VS_TEAM", "userIds", List.of(ali),
+                "teamA", atlas, "teamB", lions)));
+        // Match entre amis : aucune équipe touchée.
+        matchJoue(UUID.randomUUID(), ali);
+
+        mvc.perform(get("/api/v1/team-stats/{id}", lions).with(appelant(ali))).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.matchesPlayed").value(2))
+                .andExpect(jsonPath("$.wins").value(1))
+                .andExpect(jsonPath("$.draws").value(1))
+                .andExpect(jsonPath("$.losses").value(0))
+                .andExpect(jsonPath("$.goalsFor").value(5))
+                .andExpect(jsonPath("$.goalsAgainst").value(3));
+        mvc.perform(get("/api/v1/team-stats/{id}", atlas).with(appelant(ali)))
+                .andExpect(jsonPath("$.wins").value(0))
+                .andExpect(jsonPath("$.losses").value(1))
+                .andExpect(jsonPath("$.draws").value(1));
+        mvc.perform(get("/api/v1/team-stats/{id}", UUID.randomUUID()).with(appelant(ali)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.matchesPlayed").value(0));
+        mvc.perform(get("/api/v1/team-stats/{id}", lions)).andExpect(status().isUnauthorized());
     }
 }

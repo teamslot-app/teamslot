@@ -3,7 +3,11 @@ import { api } from "@teamslot/ui/api";
 import Alerte from "@teamslot/ui/ui/Alerte";
 import Champ from "@teamslot/ui/ui/Champ";
 import EnTetePage, { Chiffre } from "@teamslot/ui/ui/EnTetePage";
-import type { TeamComponents, IdentityComponents } from "@teamslot/shared";
+import type {
+  TeamComponents,
+  IdentityComponents,
+  ReviewComponents,
+} from "@teamslot/shared";
 import DefisARelever from "../matchs/DefisARelever";
 
 type Team = TeamComponents["schemas"]["Team"];
@@ -309,6 +313,54 @@ type Action = (
   confirmation: string,
 ) => Promise<boolean>;
 
+type TeamStats = ReviewComponents["schemas"]["TeamStats"];
+
+// SCRUM-169 : bilan de l'équipe dans ses matchs entre équipes (review-service).
+function BilanEquipe({ teamId }: { teamId: string }) {
+  const [bilan, setBilan] = useState<TeamStats | null>(null);
+  useEffect(() => {
+    let actif = true;
+    api.review
+      .GET("/api/v1/team-stats/{teamId}", { params: { path: { teamId } } })
+      .then(({ data }) => {
+        if (actif && data) setBilan(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      actif = false;
+    };
+  }, [teamId]);
+  if (!bilan) return null;
+  if (!bilan.matchesPlayed)
+    return (
+      <p className="text-sauge">Pas encore de match contre une autre équipe.</p>
+    );
+  return (
+    <dl
+      aria-label="Bilan de l’équipe"
+      className="grid grid-cols-3 gap-3 text-center sm:grid-cols-6"
+    >
+      {(
+        [
+          ["Matchs", bilan.matchesPlayed],
+          ["Victoires", bilan.wins],
+          ["Nuls", bilan.draws],
+          ["Défaites", bilan.losses],
+          ["Buts pour", bilan.goalsFor],
+          ["Buts contre", bilan.goalsAgainst],
+        ] as const
+      ).map(([libelle, valeur]) => (
+        <div key={libelle} className="border border-sauge/20 p-2">
+          <dt className="text-xs text-sauge">{libelle}</dt>
+          <dd className="font-titre text-2xl font-extrabold text-papier">
+            {valeur}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function CarteEquipe({
   team,
   me,
@@ -370,6 +422,7 @@ function CarteEquipe({
       </div>
       {team.bio && <p className="text-sauge">{team.bio}</p>}
       <p className="text-sauge">{team.members?.length ?? 0} membre(s)</p>
+      {team.id && <BilanEquipe teamId={team.id} />}
       {peutInviter && (
         <div className="space-y-3 border-t border-sauge/20 pt-5">
           <h4 className="font-semibold text-papier">Inviter un joueur</h4>

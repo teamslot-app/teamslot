@@ -164,3 +164,25 @@ it('capitaine : relever un défi public d’une autre équipe', async () => {
   const acceptation = requetes.find((r) => r.method === 'POST' && r.url.endsWith('/accept'))
   expect(await acceptation?.clone().json()).toEqual({ teamId: 't1' })
 })
+
+it('montre le bilan de l’équipe dans ses matchs entre équipes (SCRUM-169)', async () => {
+  equipes = [EQUIPE]
+  routes.push(
+    chemin('GET', '/api/v1/team-stats/t1', () =>
+      json({
+        teamId: 't1',
+        matchesPlayed: 3,
+        wins: 2,
+        draws: 0,
+        losses: 1,
+        goalsFor: 9,
+        goalsAgainst: 5,
+      }),
+    ),
+  )
+  await render(<Equipes />)
+
+  expect(await screen.findByLabelText('Bilan de l’équipe')).toBeOnTheScreen()
+  expect(screen.getByText('Victoires')).toBeOnTheScreen()
+  expect(screen.getByText('9')).toBeOnTheScreen()
+})
