@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.UUID;
 import ma.teamslot.match.application.MvpService;
 import ma.teamslot.match.application.TeamCaptains;
+import ma.teamslot.match.application.TeamCaptainsProjection;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,7 @@ class CompetitionTests {
     @Autowired MongoTemplate mongo;
     @Autowired TeamCaptains capitaines;
     @Autowired MvpService mvp;
+    @Autowired TeamCaptainsProjection projection;
 
     private UUID organisateur;
     private UUID equipeA;
@@ -451,5 +453,22 @@ class CompetitionTests {
         accepter(capitaineB, directB, equipeB).andExpect(status().isOk());
         mvc.perform(get("/api/v1/matches/challenges").with(appelant(capitaineB)))
                 .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void membres_des_equipes_suivent_les_evenements_team() {
+        UUID equipe = UUID.randomUUID();
+        UUID capitaine = UUID.randomUUID();
+        UUID joueur = UUID.randomUUID();
+        assertThat(capitaines.membres(equipe)).isEmpty();
+
+        projection.surCapitaine(equipe, capitaine);
+        projection.surMembreArrive(equipe, joueur);
+        projection.surMembreArrive(equipe, joueur);
+        assertThat(capitaines.membres(equipe)).containsExactlyInAnyOrder(capitaine, joueur);
+
+        projection.surMembreParti(equipe, joueur);
+        assertThat(capitaines.membres(equipe)).containsExactly(capitaine);
+        assertThat(capitaines.capitaine(equipe)).contains(capitaine);
     }
 }

@@ -63,4 +63,11 @@ class TeamEventsListenerTests {
                 "{\"teamId\":\"%s\",\"userId\":\"%s\"}".formatted(equipe, joueur)));
         verifyNoInteractions(projection);
     }
+
+    @Test
+    void changement_de_capitaine() {
+        ecouteur.recevoir(evenement("team.captain_changed", "team-service",
+                "{\"teamId\":\"%s\",\"newCaptainId\":\"%s\"}".formatted(equipe, joueur)));
+        verify(projection).surCapitaine(equipe, joueur);
+    }
 }
