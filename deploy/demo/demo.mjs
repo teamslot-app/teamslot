@@ -3,7 +3,7 @@
 // des invitations, plusieurs matchs (amis, places ouvertes, demandes, défi entre équipes), un match joué en direct
 // (score, MVP, absents), le chat, les notifications et les statistiques, puis affiche un bilan OK / KO.
 //
-//   cd deploy && node demo/demo.mjs            (API par défaut : http://localhost:8080)
+//   cd deploy && node demo/demo.mjs            (API par défaut : http://127.0.0.1:8080)
 //   API=http://autre-hote:8080 node demo/demo.mjs
 //
 // Rejouable : les comptes existent déjà au 2e passage, le script se connecte simplement avec.
@@ -15,7 +15,8 @@ import { randomUUID } from 'node:crypto'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const API = (process.env.API ?? 'http://localhost:8080').replace(/\/+$/, '')
+// 127.0.0.1 et pas localhost : sous Windows, Node essaie d'abord ::1 (IPv6), où la passerelle peut ne pas écouter.
+const API = (process.env.API ?? 'http://127.0.0.1:8080').replace(/\/+$/, '')
 const DEPLOY = dirname(dirname(fileURLToPath(import.meta.url))) // dossier deploy/
 const MOT_DE_PASSE = 'Terrain-Vert-Demo!'
 const MASSIRA = 'a1000000-0000-4000-8000-000000000003' // terrain de démo qui accepte le paiement sur place
@@ -83,7 +84,7 @@ async function appel(methode, chemin, jeton, corps) {
       }
       return { code: r.status, data, retryAfter: Number(r.headers.get('Retry-After') ?? 0) }
     } catch (e) {
-      if (essai >= 3) return { code: 0, data: String(e) }
+      if (essai >= 3) return { code: 0, data: String(e?.cause?.code ?? e?.cause ?? e) }
       await pause(2000)
     }
   }
@@ -108,7 +109,8 @@ titre('0. Plateforme joignable')
 {
   const r = await appel('GET', '/api/v1/venues')
   if (r.code === 0) {
-    console.log(`  La passerelle ${API} ne répond pas. Lance d'abord : cd deploy && docker compose up -d`)
+    console.log(`  La passerelle ${API} ne répond pas (${r.data}).`)
+    console.log('  Lance d’abord : cd deploy && docker compose up -d, puis attends 1 à 2 minutes que la passerelle démarre.')
     process.exit(1)
   }
   verifie(r.code === 401, `passerelle ${API} en ligne, routes protégées (${r.code})`)
