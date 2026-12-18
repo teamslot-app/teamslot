@@ -346,6 +346,9 @@ services:
     build:
       context: ../frontend
       dockerfile: apps/teamslot/Dockerfile
+      args:
+        # Page Équipes : TEAMS_ENABLED=true avec COMPOSE_PROFILES=teams (voir deploy/.env.example).
+        VITE_TEAMS_ENABLED: ${TEAMS_ENABLED:-false}
     ports:
       - "127.0.0.1:3000:8080"
     # SCRUM-162 : nginx relaie /terrains-photos/ et /terrains-patentes/ à Garage (STOCKAGE_UPSTREAM, valeur par
