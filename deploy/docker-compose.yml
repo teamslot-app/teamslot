@@ -349,6 +349,9 @@ services:
       args:
         # Page Équipes : TEAMS_ENABLED=true avec COMPOSE_PROFILES=teams (voir deploy/.env.example).
         VITE_TEAMS_ENABLED: ${TEAMS_ENABLED:-false}
+        # Pages Discussions et Recherche : avec les profils chat et search (voir deploy/.env.example).
+        VITE_CHAT_ENABLED: ${CHAT_ENABLED:-false}
+        VITE_SEARCH_ENABLED: ${SEARCH_ENABLED:-false}
     ports:
       - "127.0.0.1:3000:8080"
     # SCRUM-162 : nginx relaie /terrains-photos/ et /terrains-patentes/ à Garage (STOCKAGE_UPSTREAM, valeur par
