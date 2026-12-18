@@ -101,6 +101,7 @@ async function attendre(fn, test, secondes = 60) {
   return r
 }
 
+const liste = (d) => (Array.isArray(d) ? d : [])
 const court = (d) => (typeof d === 'string' ? d : JSON.stringify(d ?? '')).slice(0, 160)
 const attendu = (r, code, m) => verifie(r.code === code, `${m} (${r.code})`, `${code} attendu, ${court(r.data)}`)
 
@@ -110,7 +111,9 @@ titre('0. Plateforme joignable')
   const r = await appel('GET', '/api/v1/venues')
   if (r.code === 0) {
     console.log(`  La passerelle ${API} ne répond pas (${r.data}).`)
-    console.log('  Lance d’abord : cd deploy && docker compose up -d, puis attends 1 à 2 minutes que la passerelle démarre.')
+    console.log(
+      '  Lance d’abord : cd deploy && docker compose up -d, puis attends 1 à 2 minutes que la passerelle démarre.',
+    )
     process.exit(1)
   }
   verifie(r.code === 401, `passerelle ${API} en ligne, routes protégées (${r.code})`)
@@ -167,9 +170,22 @@ const J = Object.fromEntries(joueurs.map((j) => [j.nom, j]))
 
 // ---------------------------------------------------------------------------------------------------------------
 titre('2. Équipes : création, invitations, réponses')
+{
+  // team-service ne tourne qu'avec le profil teams : sans lui, la suite n'a pas de sens.
+  const r = await appel('GET', '/api/v1/teams', J.Laila.jeton)
+  if (r.code !== 200 || !Array.isArray(r.data)) {
+    console.log(`  Le service des équipes ne répond pas (${r.code}). Dans deploy/.env :`)
+    console.log(
+      '    COMPOSE_PROFILES=teams,chat,search,review et TEAMS_ENABLED=true, CHAT_ENABLED=true, SEARCH_ENABLED=true',
+    )
+    console.log('    (avec TEAM_DB_PASSWORD, MESSAGING_DB_PASSWORD, SEARCH_DB_PASSWORD, REVIEW_DB_PASSWORD remplis)')
+    console.log('  puis : docker compose up -d --build, attendre 2 minutes et relancer la démo.')
+    process.exit(1)
+  }
+}
 async function equipeDe(capitaine, nom, ville, bio) {
   const mes = await appel('GET', '/api/v1/teams', capitaine.jeton)
-  const existante = (mes.data ?? []).find((t) => t.name === nom)
+  const existante = liste(mes.data).find((t) => t.name === nom)
   if (existante) {
     reussi(`${capitaine.nom} a déjà l’équipe « ${nom} »`)
     return existante
@@ -197,7 +213,7 @@ async function inviterEtRepondre(capitaine, equipe, membres, refuse) {
     const r = await appel('POST', `/api/v1/teams/${equipe.id}/invitations`, capitaine.jeton, { userId: m.id })
     if (r.code !== 201 && r.code !== 409) echoue(`${capitaine.nom} invite ${m.nom} (${r.code}) ${court(r.data)}`)
     const invits = await appel('GET', '/api/v1/invitations', m.jeton)
-    const invit = (invits.data ?? []).find((x) => x.teamId === equipe.id)
+    const invit = liste(invits.data).find((x) => x.teamId === equipe.id)
     if (!invit) {
       echoue(`${m.nom} ne voit pas l’invitation de « ${equipe.name} »`)
       continue
@@ -331,7 +347,7 @@ let matchAmis
   )
   const mes = await appel('GET', '/api/v1/matches', J.Anas.jeton)
   verifie(
-    (mes.data ?? []).some?.((x) => x.id === matchAmis),
+    liste(mes.data).some?.((x) => x.id === matchAmis),
     'le match apparaît dans « Mes matchs » d’Anas',
   )
 }
