@@ -19,6 +19,9 @@ ARG VITE_CHAT_ENABLED=false
 ENV VITE_CHAT_ENABLED=$VITE_CHAT_ENABLED
 ARG VITE_SEARCH_ENABLED=false
 ENV VITE_SEARCH_ENABLED=$VITE_SEARCH_ENABLED
+# Page Équipes : à activer avec le profil compose « teams » (team-service), sinon la page n'a pas de serveur.
+ARG VITE_TEAMS_ENABLED=false
+ENV VITE_TEAMS_ENABLED=$VITE_TEAMS_ENABLED
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:alpine@sha256:378d0c32f6562f7fd9629170797f57d2b953aa09be983b3daaf4809bb039ca00
