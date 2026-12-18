@@ -378,7 +378,9 @@ describe('vérification de l’e-mail (SCRUM-135)', () => {
 
   it('après l’inscription, « Renvoyer le code » attend 60 s (comme le serveur)', () => {
     rendreVerification({ email: 'yassir@gmail.com' })
-    const bouton = screen.getByRole('button', { name: /Renvoyer le code/ }) as HTMLButtonElement
+    const bouton = screen.getByRole('button', {
+      name: /Renvoyer le code/,
+    }) as HTMLButtonElement
     expect(bouton.disabled).toBe(true)
     expect(bouton.textContent).toContain('60 s')
   })
@@ -406,6 +408,39 @@ describe('vérification de l’e-mail (SCRUM-135)', () => {
 })
 
 describe('accès et déconnexion', () => {
+  it('retour de Stripe sans session : après la connexion, on revient sur la fiche du match (SCRUM-167)', async () => {
+    const reseau = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (entree) =>
+        cheminDe(entree as RequestInfo) === '/api/v1/auth/login' ? reponse(PAIRE) : reponse({}, 404),
+      )
+    const u = userEvent.setup()
+    rendre('/matchs/m1?paiement=ok')
+
+    await connecter(u)
+
+    // on est bien sur la fiche du match m1 (le faux serveur répond 404, d'où ce message)
+    expect(await screen.findByText(/Match introuvable/)).toBeTruthy()
+    expect(reseau.mock.calls.some(([r]) => cheminDe(r as RequestInfo) === '/api/v1/matches/m1')).toBe(true)
+    expect(screen.queryByRole('heading', { name: 'Terrains' })).toBeNull()
+  })
+
+  it('un retour vers une autre origine est ignoré', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => reponse(PAIRE))
+    const u = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/connexion', state: { depuis: '//pirate.exemple' } }]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+
+    await connecter(u)
+
+    expect(await screen.findByRole('heading', { name: 'Terrains' })).toBeTruthy()
+  })
+
   it('sans session, une page réservée renvoie vers la connexion', () => {
     rendre('/terrains')
     expect(screen.getByRole('heading', { name: 'Connexion' })).toBeTruthy()
