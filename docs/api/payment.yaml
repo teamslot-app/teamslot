@@ -22,7 +22,9 @@ paths:
     post:
       tags: [payments]
       summary: Payer en ligne (simulé)
-      description: Réservé au responsable du paiement. Publie payment.completed, ou payment.failed en cas d'échec.
+      description: |
+        Réservé au responsable du paiement. Publie payment.completed, ou payment.failed en cas d'échec.
+        Quand Stripe est configuré, 409 checkout-required : passer par /checkout.
       operationId: payOnline
       responses:
         "200":
@@ -34,6 +36,47 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/payments/{matchId}/checkout:
+    parameters:
+      - { $ref: "#/components/parameters/MatchId" }
+    post:
+      tags: [payments]
+      summary: Ouvrir une page de paiement Stripe Checkout (mode test)
+      description: |
+        Réservé au responsable d'un paiement PENDING. Renvoie l'adresse de la page Stripe ; le paiement passe
+        en COMPLETED à la réception du webhook signé, jamais au retour du navigateur.
+        409 checkout-not-available quand Stripe n'est pas configuré (utiliser /online, simulé).
+      operationId: createCheckout
+      responses:
+        "200":
+          description: Adresse de la page Stripe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CheckoutSession" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/v1/payments/webhooks/stripe:
+    post:
+      tags: [payments]
+      summary: Webhook Stripe (public, signé)
+      description: |
+        Appelé par Stripe seulement. L'en-tête Stripe-Signature (HMAC-SHA256, 5 minutes de tolérance) est la seule
+        preuve acceptée. checkout.session.completed payé, au bon montant et dans la bonne devise, complète le
+        paiement une seule fois.
+      operationId: stripeWebhook
+      security: []
+      parameters:
+        - { name: Stripe-Signature, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: Événement reçu }
+        "400": { $ref: "#/components/responses/BadRequest" }
   /api/v1/payments/{matchId}/on-site:
     parameters:
       - { $ref: "#/components/parameters/MatchId" }
@@ -161,3 +204,8 @@ components:
         status: { $ref: "#/components/schemas/PaymentStatus" }
         collectedBy: { type: string, format: uuid, nullable: true }
         collectedAt: { type: string, format: date-time, nullable: true }
+    CheckoutSession:
+      type: object
+      required: [checkoutUrl]
+      properties:
+        checkoutUrl: { type: string, format: uri }

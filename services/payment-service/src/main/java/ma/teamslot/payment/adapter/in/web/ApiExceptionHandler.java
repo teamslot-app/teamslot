@@ -13,6 +13,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import ma.teamslot.payment.application.CheckoutNotAvailableException;
+import ma.teamslot.payment.application.CheckoutRequiredException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -62,6 +64,18 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail surPlaceRefuse(OnSitePaymentNotAcceptedException ex) {
         return problem(HttpStatus.CONFLICT, "on-site-payment-not-accepted", "Paiement sur place refusé",
                 "Ce terrain n'accepte pas le paiement sur place.");
+    }
+
+    @ExceptionHandler(CheckoutNotAvailableException.class)
+    ProblemDetail checkoutIndisponible(CheckoutNotAvailableException ex) {
+        return problem(HttpStatus.CONFLICT, "checkout-not-available", "Paiement Stripe non configuré",
+                "Le paiement en ligne est simulé sur cet environnement.");
+    }
+
+    @ExceptionHandler(CheckoutRequiredException.class)
+    ProblemDetail checkoutObligatoire(CheckoutRequiredException ex) {
+        return problem(HttpStatus.CONFLICT, "checkout-required", "Paiement par Stripe",
+                "Le paiement en ligne passe par la page de paiement Stripe.");
     }
 
     @ExceptionHandler(Exception.class)

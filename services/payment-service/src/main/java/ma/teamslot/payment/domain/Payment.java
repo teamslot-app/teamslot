@@ -42,6 +42,22 @@ public record Payment(UUID id, UUID matchId, UUID payerId, long totalAmountCents
         return avec(PaymentMode.ONLINE, PaymentStatus.COMPLETED);
     }
 
+    /** Paiement en ligne par Stripe : avant d'ouvrir la page de paiement, seul le payeur et seulement en attente. */
+    public void verifierPaiementEnLigne(UUID appelant) {
+        verifierPayeurEtAttente(appelant);
+    }
+
+    /**
+     * Paiement en ligne confirmé par Stripe (webhook signé) : pas d'appelant, la signature fait foi.
+     * Seulement depuis PENDING ; le montant reste celui enregistré.
+     */
+    public Payment confirmerPaiementEnLigne() {
+        if (status != PaymentStatus.PENDING) {
+            throw new PaymentNotPendingException(status);
+        }
+        return avec(PaymentMode.ONLINE, PaymentStatus.COMPLETED);
+    }
+
     /** Paiement sur place : seul le payeur, une seule fois, et seulement si le terrain l'accepte. */
     public Payment choisirSurPlace(UUID appelant) {
         verifierPayeurEtAttente(appelant);

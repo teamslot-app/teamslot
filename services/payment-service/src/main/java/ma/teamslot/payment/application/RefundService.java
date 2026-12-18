@@ -21,10 +21,15 @@ public class RefundService {
 
     private final PaymentRepository payments;
     private final Outbox outbox;
+    private final StripeCheckoutRepository sessions;
+    private final OnlinePaymentGateway passerelle;
 
-    public RefundService(PaymentRepository payments, Outbox outbox) {
+    public RefundService(PaymentRepository payments, Outbox outbox, StripeCheckoutRepository sessions,
+                         OnlinePaymentGateway passerelle) {
         this.payments = payments;
         this.outbox = outbox;
+        this.sessions = sessions;
+        this.passerelle = passerelle;
     }
 
     public void surMatchAnnule(UUID matchId) {
@@ -40,6 +45,9 @@ public class RefundService {
                     matchId, payment.id(), payment.status());
             return;
         }
+        // Payé par Stripe : remboursement réel d'abord ; s'il échoue, l'exception annule la transaction et
+        // l'événement match.cancelled sera retraité.
+        sessions.paiementStripe(matchId).ifPresent(passerelle::rembourser);
         Payment rembourse = payment.rembourser();
         payments.mettreAJour(rembourse);
         outbox.record(matchId, PAYMENT_REFUNDED, new PaymentEventData.Refunded(matchId, rembourse.id(),

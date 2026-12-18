@@ -1,10 +1,11 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import type { MatchComponents, PaymentComponents } from '@teamslot/shared'
 import { api } from '@teamslot/ui/api'
 import { formatChiffre, formatHeure, formatJour } from '../format'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../matchs/commun'
 import ApresMatch from '../matchs/ApresMatch'
+import { lireRetourStripe, payerEnLigne } from '../matchs/paiementEnLigne'
 import { trouverTerrain, type Terrain } from '../terrains/donnees'
 import Alerte from '@teamslot/ui/ui/Alerte'
 import Champ, { CLASSE_SAISIE } from '@teamslot/ui/ui/Champ'
@@ -47,6 +48,7 @@ async function charger<T>(appel: () => Promise<{ data?: T; response: Response }>
  */
 export default function PageMatch() {
   const { matchId = '' } = useParams()
+  const retourStripe = lireRetourStripe(useLocation().search)
   const [match, setMatch] = useState<Chargement<Match> | null>(null)
   const [terrain, setTerrain] = useState<Terrain | null>(null)
   const [rechargement, setRechargement] = useState(0)
@@ -87,6 +89,14 @@ export default function PageMatch() {
       annule = true
     }
   }, [matchId, rechargement])
+
+  // Retour de Stripe : le webhook confirme le paiement en quelques secondes, on relit jusqu'à 5 fois.
+  const enAttenteStripe = retourStripe === 'ok' && paiement?.donnees?.status === 'PENDING'
+  useEffect(() => {
+    if (!enAttenteStripe || rechargement >= 5) return
+    const minuteur = setTimeout(() => setRechargement((n) => n + 1), 2000)
+    return () => clearTimeout(minuteur)
+  }, [enAttenteStripe, rechargement])
 
   if (match === null) return <Cadre accroche="Chargement du match…" />
   if (!match.donnees)
@@ -169,7 +179,7 @@ export default function PageMatch() {
       setReglement,
       () =>
         mode === 'online'
-          ? api.payment.POST('/api/v1/payments/{matchId}/online', p)
+          ? payerEnLigne(matchId)
           : api.payment.POST('/api/v1/payments/{matchId}/on-site', p),
       recharger,
     )
@@ -335,6 +345,10 @@ export default function PageMatch() {
                   Paiement : {LIBELLES[paiement.donnees.status]}
                 </p>
               )}
+              {retourStripe === 'ok' && !confirme && (
+                <Info>Paiement envoyé à Stripe : la confirmation arrive dans quelques secondes.</Info>
+              )}
+              {retourStripe === 'annule' && !confirme && <Info>Paiement Stripe annulé : rien n’a été débité.</Info>}
               {paiement.statut === 404 && (
                 <p className="text-sauge">
                   Le paiement se prépare…{' '}
