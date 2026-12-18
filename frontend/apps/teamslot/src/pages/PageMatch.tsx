@@ -5,6 +5,7 @@ import { api } from '@teamslot/ui/api'
 import { formatChiffre, formatHeure, formatJour } from '../format'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../matchs/commun'
 import ApresMatch from '../matchs/ApresMatch'
+import Defi from '../matchs/Defi'
 import { lireRetourStripe, payerEnLigne } from '../matchs/paiementEnLigne'
 import { trouverTerrain, type Terrain } from '../terrains/donnees'
 import Alerte from '@teamslot/ui/ui/Alerte'
@@ -276,6 +277,14 @@ export default function PageMatch() {
               </form>
             )}
           </Section>
+
+          {!annule && organisateur && (
+            <Defi
+              matchId={matchId}
+              rechargement={rechargement}
+              section={(titre, contenu) => <Section titre={titre}>{contenu}</Section>}
+            />
+          )}
 
           {!annule && (
             <ApresMatch

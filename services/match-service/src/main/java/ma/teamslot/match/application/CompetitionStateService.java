@@ -63,7 +63,10 @@ public class CompetitionStateService {
                 voteOuvert && maVoix == null,
                 match.mvpElu() ? elus(match.votes()) : List.of(),
                 match.absents(),
-                organisateur && dansLaFenetre && !scoreConfirme && match.absents().isEmpty());
+                organisateur && dansLaFenetre && !scoreConfirme && match.absents().isEmpty(),
+                match.defi(),
+                organisateur && !commence && !match.annule() && match.defi() == null
+                        && !capitaines.equipesDe(appelant).isEmpty());
     }
 
     private boolean peutSaisir(MatchCompetition match, UUID appelant) {
@@ -87,11 +90,12 @@ public class CompetitionStateService {
 
     /**
      * resultat : null tant qu'aucun score n'est saisi. maVoix : participant choisi par l'appelant, ou null.
-     * mvp : participants élus, vide tant que le vote n'est pas clos.
+     * mvp : participants élus, vide tant que le vote n'est pas clos. defi : null sans défi. peutDefier : organisateur,
+     * capitaine d'au moins une équipe, match à venir et sans défi.
      */
     public record EtatCompetition(Resultat resultat, boolean peutSaisirScore, Instant ouvertureVote,
                                   Instant fermetureVote, boolean voteOuvert, boolean voteClos, UUID maVoix,
                                   boolean peutVoter, List<UUID> mvp, List<UUID> absents,
-                                  boolean peutSignalerAbsents) {
+                                  boolean peutSignalerAbsents, Defi defi, boolean peutDefier) {
     }
 }

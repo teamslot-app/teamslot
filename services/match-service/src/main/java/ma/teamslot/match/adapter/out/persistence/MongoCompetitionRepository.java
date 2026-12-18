@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.UUID;
 import ma.teamslot.match.application.CompetitionRepository;
 import ma.teamslot.match.application.Defi;
+import ma.teamslot.match.application.DefiOuvert;
 import ma.teamslot.match.application.MatchCompetition;
 import ma.teamslot.match.application.ParticipantAvecCote;
 import ma.teamslot.match.application.Resultat;
@@ -82,6 +83,25 @@ public class MongoCompetitionRepository implements CompetitionRepository {
                 .set(DEFI + ".status", Defi.ACCEPTE)
                 .set(DEFI + ".acceptedAt", new Date())
                 .set("kind", "TEAM_VS_TEAM"), COLLECTION);
+    }
+
+    @Override
+    public List<DefiOuvert> defisOuverts(java.util.Collection<UUID> equipes, Instant apres, int limite) {
+        List<String> ids = equipes.stream().map(UUID::toString).toList();
+        Criteria pourMoi = new Criteria().orOperator(
+                Criteria.where(DEFI + ".visibility").is("PUBLIC"),
+                Criteria.where(DEFI + ".opponentTeamId").in(ids));
+        Query query = Query.query(new Criteria().andOperator(
+                        Criteria.where(DEFI + ".status").is(Defi.EN_ATTENTE),
+                        Criteria.where(STATUT).ne("CANCELLED"),
+                        Criteria.where(DEBUT).gt(Date.from(apres)),
+                        pourMoi))
+                .with(Sort.by(DEBUT)).limit(limite);
+        return mongo.find(query, Document.class, COLLECTION).stream().map(d -> {
+            Defi defi = defi(d.get(DEFI, Document.class));
+            return new DefiOuvert(UUID.fromString(d.getString("_id")), defi.teamId(), defi.opponentTeamId(),
+                    defi.visibility(), d.getDate(DEBUT).toInstant(), MatchDocuments.uuid(d.getString("venueId")));
+        }).toList();
     }
 
     @Override

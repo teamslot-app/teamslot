@@ -29,6 +29,12 @@ public class MongoTeamCaptains implements TeamCaptains {
     }
 
     @Override
+    public java.util.List<UUID> equipesDe(UUID capitaine) {
+        return mongo.find(Query.query(Criteria.where("captainId").is(capitaine.toString())), Document.class, COLLECTION)
+                .stream().map(d -> UUID.fromString(d.getString("_id"))).toList();
+    }
+
+    @Override
     public void definir(UUID teamId, UUID capitaine) {
         mongo.upsert(Query.query(Criteria.where("_id").is(teamId.toString())),
                 new Update().set("captainId", capitaine.toString()), COLLECTION);

@@ -115,6 +115,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/matches/challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Défis que je peux relever (capitaine)
+         * @description SCRUM-168. Défis en attente de matchs à venir et non annulés : tous les défis publics, et les défis
+         *     directs adressés à l'une des équipes dont l'appelant est capitaine. Jamais les défis de ses propres
+         *     équipes. Vide s'il n'est capitaine d'aucune équipe. Par date du match, 50 au plus.
+         */
+        get: operations["listOpenChallenges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/matches/{id}/open-spots": {
         parameters: {
             query?: never;
@@ -637,6 +659,43 @@ export interface components {
             noShowParticipantIds: string[];
             /** @description Organisateur */
             canReportNoShows: boolean;
+            /** @description Défi du match (SCRUM-168), null sans défi */
+            challenge?: {
+                /**
+                 * Format: uuid
+                 * @description Équipe qui défie
+                 */
+                teamId: string;
+                /**
+                 * Format: uuid
+                 * @description Équipe adverse ; null pour un défi public pas encore accepté
+                 */
+                opponentTeamId?: string | null;
+                visibility: components["schemas"]["MatchVisibility"];
+                /** @enum {string} */
+                status: "POSTED" | "ACCEPTED";
+            } | null;
+            /** @description Organisateur capitaine d'au moins une équipe, match à venir et sans défi */
+            canChallenge: boolean;
+        };
+        OpenChallenge: {
+            /** Format: uuid */
+            matchId: string;
+            /**
+             * Format: uuid
+             * @description Équipe qui défie
+             */
+            teamId: string;
+            /**
+             * Format: uuid
+             * @description Mon équipe pour un défi direct ; null pour un défi public
+             */
+            opponentTeamId?: string | null;
+            visibility: components["schemas"]["MatchVisibility"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: uuid */
+            venueId?: string;
         };
         NoShowRequest: {
             /** @description Identifiants des participants absents (élément participants[].id du match) */
@@ -879,6 +938,27 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    listOpenChallenges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Défis à relever */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenChallenge"][];
+                };
+            };
             401: components["responses"]["Unauthorized"];
         };
     };

@@ -386,4 +386,54 @@ class CompetitionTests {
                 .andExpect(jsonPath("$.canReportNoShows").value(false))
                 .andExpect(jsonPath("$.voteOpensAt").exists());
     }
+
+    // SCRUM-168 : écrans des défis
+
+    @Test
+    void etat_donne_le_defi_et_si_l_organisateur_capitaine_peut_defier() throws Exception {
+        UUID match = matchDans(Duration.ofHours(2));
+        etat(organisateur, match).andExpect(status().isOk())
+                .andExpect(jsonPath("$.canChallenge").value(true))
+                .andExpect(jsonPath("$.challenge").doesNotExist());
+
+        defier(organisateur, match, "{\"teamId\":\"" + equipeA + "\",\"visibility\":\"PUBLIC\"}")
+                .andExpect(status().isOk());
+
+        etat(organisateur, match).andExpect(status().isOk())
+                .andExpect(jsonPath("$.canChallenge").value(false))
+                .andExpect(jsonPath("$.challenge.teamId").value(equipeA.toString()))
+                .andExpect(jsonPath("$.challenge.visibility").value("PUBLIC"))
+                .andExpect(jsonPath("$.challenge.status").value("POSTED"));
+    }
+
+    @Test
+    void defis_a_relever_publics_et_directs_pour_mes_equipes_jamais_les_miens() throws Exception {
+        UUID publicA = matchDans(Duration.ofHours(3));
+        UUID directB = matchDans(Duration.ofHours(2));
+        UUID equipeC = UUID.randomUUID();
+        UUID directC = matchDans(Duration.ofHours(4));
+        defier(organisateur, publicA, "{\"teamId\":\"" + equipeA + "\",\"visibility\":\"PUBLIC\"}")
+                .andExpect(status().isOk());
+        defier(organisateur, directB, defiDirect()).andExpect(status().isOk());
+        defier(organisateur, directC, "{\"teamId\":\"" + equipeA + "\",\"visibility\":\"PRIVATE\",\"opponentTeamId\":\""
+                + equipeC + "\"}").andExpect(status().isOk());
+
+        // Capitaine B : le défi public et le défi direct adressé à B, par date ; pas celui adressé à C.
+        mvc.perform(get("/api/v1/matches/challenges").with(appelant(capitaineB))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].matchId").value(directB.toString()))
+                .andExpect(jsonPath("$[0].opponentTeamId").value(equipeB.toString()))
+                .andExpect(jsonPath("$[1].matchId").value(publicA.toString()))
+                .andExpect(jsonPath("$[1].visibility").value("PUBLIC"));
+        // L'organisateur ne voit pas ses propres défis ; un joueur sans équipe ne voit rien.
+        mvc.perform(get("/api/v1/matches/challenges").with(appelant(organisateur)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/matches/challenges").with(appelant(UUID.randomUUID())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+
+        // Un défi accepté n'est plus à relever.
+        accepter(capitaineB, directB, equipeB).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/matches/challenges").with(appelant(capitaineB)))
+                .andExpect(jsonPath("$.length()").value(1));
+    }
 }

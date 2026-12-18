@@ -4,6 +4,7 @@ import Alerte from "@teamslot/ui/ui/Alerte";
 import Champ from "@teamslot/ui/ui/Champ";
 import EnTetePage, { Chiffre } from "@teamslot/ui/ui/EnTetePage";
 import type { TeamComponents, IdentityComponents } from "@teamslot/shared";
+import DefisARelever from "../matchs/DefisARelever";
 
 type Team = TeamComponents["schemas"]["Team"];
 type Invitation = TeamComponents["schemas"]["Invitation"];
@@ -173,6 +174,13 @@ export default function Equipes() {
       {donnees && (
         <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
           <div className="space-y-10">
+            <DefisARelever
+              equipes={donnees.teams}
+              me={donnees.me}
+              occupe={occupe}
+              agir={agir}
+              essai={essai}
+            />
             {donnees.invitations.length > 0 && (
               <section className="space-y-4">
                 <h2 className="font-titre text-2xl font-bold text-papier">

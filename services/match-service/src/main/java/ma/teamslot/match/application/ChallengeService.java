@@ -17,6 +17,7 @@ public class ChallengeService {
     static final String DEFI_ACCEPTE = "match.challenge_accepted";
     static final String PRIVE = "PRIVATE";
     static final String PUBLIC = "PUBLIC";
+    static final int LIMITE = 50;
 
     private final CompetitionRepository matches;
     private final TeamCaptains capitaines;
@@ -79,6 +80,19 @@ public class ChallengeService {
             outbox.record(matchId, DEFI_ACCEPTE, new ChallengeAcceptedData(matchId, defi.teamId(), equipe));
             return matches.match(matchId).orElseThrow(() -> new MatchNotFoundException(matchId));
         });
+    }
+
+    /**
+     * Défis que l'appelant peut relever : publics ou adressés à l'une des équipes dont il est capitaine, jamais ceux
+     * de ses propres équipes. Vide s'il n'est capitaine d'aucune équipe.
+     */
+    public java.util.List<DefiOuvert> aRelever(UUID appelant) {
+        java.util.List<UUID> equipes = capitaines.equipesDe(appelant);
+        if (equipes.isEmpty()) {
+            return java.util.List.of();
+        }
+        return matches.defisOuverts(equipes, horloge.instant(), LIMITE).stream()
+                .filter(d -> !equipes.contains(d.teamId())).toList();
     }
 
     private static void verifierCoherence(UUID equipe, String visibilite, UUID adversaire) {

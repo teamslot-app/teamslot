@@ -12,4 +12,7 @@ public interface TeamCaptains {
     Optional<UUID> capitaine(UUID teamId);
 
     void definir(UUID teamId, UUID capitaine);
+
+    /** Équipes dont ce joueur est capitaine (projection des événements de team-service). */
+    java.util.List<UUID> equipesDe(UUID capitaine);
 }
