@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.UUID;
 import ma.teamslot.match.application.MvpService;
 import ma.teamslot.match.application.TeamCaptains;
+import ma.teamslot.match.application.TeamCaptainsProjection;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,7 @@ class CompetitionTests {
     @Autowired MongoTemplate mongo;
     @Autowired TeamCaptains capitaines;
     @Autowired MvpService mvp;
+    @Autowired TeamCaptainsProjection projection;
 
     private UUID organisateur;
     private UUID equipeA;
@@ -202,6 +204,14 @@ class CompetitionTests {
     @Test
     void defi_les_deux_capitaines_confirment_ou_contestent() throws Exception {
         UUID match = matchDans(Duration.ofDays(1));
+        UUID joueurA = UUID.randomUUID();
+        UUID joueurB = UUID.randomUUID();
+        capitaines.ajouterMembre(equipeA, joueurA);
+        capitaines.ajouterMembre(equipeB, joueurB);
+        capitaines.ajouterMembre(equipeB, capitaineB);
+        donnees().ajouterParticipant(match, joueurA, null, "CONFIRMED", organisateur);
+        donnees().ajouterParticipant(match, joueurB, null, "CONFIRMED", organisateur);
+        donnees().ajouterParticipant(match, capitaineB, null, "CONFIRMED", organisateur);
         defier(organisateur, match, defiDirect()).andExpect(status().isOk());
         accepter(capitaineB, match, equipeB).andExpect(status().isOk());
         mongo.updateFirst(Query.query(org.springframework.data.mongodb.core.query.Criteria.where("_id").is(match.toString())),
@@ -218,6 +228,11 @@ class CompetitionTests {
         // SCRUM-169 : les deux équipes, pour leurs statistiques.
         assertThat(donnees(match, "match.result_confirmed").get("teamA").asText()).isEqualTo(equipeA.toString());
         assertThat(donnees(match, "match.result_confirmed").get("teamB").asText()).isEqualTo(equipeB.toString());
+        // Victoires des joueurs : chaque côté réunit les membres de l'équipe, pas le tirage au sort.
+        assertThat(donnees(match, "match.result_confirmed").get("sideA").toString())
+                .contains(organisateur.toString(), joueurA.toString()).doesNotContain(joueurB.toString());
+        assertThat(donnees(match, "match.result_confirmed").get("sideB").toString())
+                .contains(capitaineB.toString(), joueurB.toString()).doesNotContain(joueurA.toString());
     }
 
     // SCRUM-165 : vote du MVP
@@ -438,5 +453,22 @@ class CompetitionTests {
         accepter(capitaineB, directB, equipeB).andExpect(status().isOk());
         mvc.perform(get("/api/v1/matches/challenges").with(appelant(capitaineB)))
                 .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void membres_des_equipes_suivent_les_evenements_team() {
+        UUID equipe = UUID.randomUUID();
+        UUID capitaine = UUID.randomUUID();
+        UUID joueur = UUID.randomUUID();
+        assertThat(capitaines.membres(equipe)).isEmpty();
+
+        projection.surCapitaine(equipe, capitaine);
+        projection.surMembreArrive(equipe, joueur);
+        projection.surMembreArrive(equipe, joueur);
+        assertThat(capitaines.membres(equipe)).containsExactlyInAnyOrder(capitaine, joueur);
+
+        projection.surMembreParti(equipe, joueur);
+        assertThat(capitaines.membres(equipe)).containsExactly(capitaine);
+        assertThat(capitaines.capitaine(equipe)).contains(capitaine);
     }
 }

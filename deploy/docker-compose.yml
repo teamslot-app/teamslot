@@ -269,6 +269,7 @@ services:
       DB_USER: search_user
       DB_PASSWORD: ${SEARCH_DB_PASSWORD:-}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      MATCH_URL: http://match-service:8082
       JWT_JWK_SET_URI: http://identity-service:8083/.well-known/jwks.json
     depends_on:
       search-db:

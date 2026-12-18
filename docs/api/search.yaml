@@ -172,11 +172,13 @@ components:
     OpenMatchResult:
       type: object
       description: Résumé public d'un match aux places ouvertes, sans organisateur ni participant
-      required: [matchId, venueId, venueName, startsAt, openSpots, maxPlayers, distanceMeters]
+      required: [matchId, venueId, venueName, latitude, longitude, startsAt, openSpots, maxPlayers, distanceMeters]
       properties:
         matchId: { type: string, format: uuid }
         venueId: { type: string, format: uuid }
         venueName: { type: string }
+        latitude: { type: number, format: double, description: "Celle du terrain, pour la carte" }
+        longitude: { type: number, format: double, description: "Celle du terrain, pour la carte" }
         startsAt: { type: string, format: date-time, example: "2026-11-20T18:00:00Z" }
         openSpots: { type: integer, minimum: 1 }
         maxPlayers: { type: integer, minimum: 2 }

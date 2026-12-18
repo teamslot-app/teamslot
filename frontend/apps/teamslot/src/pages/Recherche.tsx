@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@teamslot/ui/api";
 import { useAuth } from "@teamslot/ui/auth/useAuth";
@@ -9,6 +9,10 @@ import Logo from "@teamslot/ui/ui/Logo";
 import FondVivant from "@teamslot/ui/ui/FondVivant";
 import { formatHeure, formatJour } from "../format";
 import type { SearchComponents } from "@teamslot/shared";
+import type { PointCarte } from "../recherche/CarteTerrains";
+
+// Leaflet (~150 ko) n'est chargé que sur cette page.
+const CarteTerrains = lazy(() => import("../recherche/CarteTerrains"));
 
 type Mode = "terrains" | "matchs";
 type Terrain = SearchComponents["schemas"]["VenueResult"];
@@ -42,6 +46,14 @@ const VILLES = [
   { nom: "Casablanca", lat: 33.573, lon: -7.59 },
   { nom: "Rabat", lat: 34.02, lon: -6.841 },
   { nom: "Agadir", lat: 30.427, lon: -9.598 },
+  { nom: "Fès", lat: 34.033, lon: -5.0 },
+  { nom: "Tanger", lat: 35.759, lon: -5.834 },
+  { nom: "Meknès", lat: 33.895, lon: -5.555 },
+  { nom: "Oujda", lat: 34.681, lon: -1.908 },
+  { nom: "Kénitra", lat: 34.261, lon: -6.58 },
+  { nom: "Tétouan", lat: 35.578, lon: -5.368 },
+  { nom: "El Jadida", lat: 33.231, lon: -8.5 },
+  { nom: "Laâyoune", lat: 27.125, lon: -13.162 },
 ];
 const arrondir = (n: number) => Math.round(n * 1000) / 1000;
 const distance = (metres: number) =>
@@ -129,6 +141,10 @@ export default function Recherche() {
       setErreur("Saisis une position valide.");
       return;
     }
+    lancer(x, y);
+  }
+
+  function lancer(x: number, y: number) {
     setResultats(null);
     void chercher({
       mode,
@@ -142,6 +158,63 @@ export default function Recherche() {
       },
     });
   }
+
+  /** Clic sur la carte ou « Ma position » : nouveau centre, arrondi, et recherche aussitôt. */
+  function choisirPosition(x: number, y: number) {
+    setLat(String(arrondir(x)));
+    setLon(String(arrondir(y)));
+    setVille("");
+    setErreur("");
+    lancer(x, y);
+  }
+
+  function maPosition() {
+    if (!navigator.geolocation) {
+      setErreur(
+        "Ton navigateur ne donne pas ta position. Choisis une ville ou clique sur la carte.",
+      );
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (p) => choisirPosition(p.coords.latitude, p.coords.longitude),
+      () =>
+        setErreur(
+          "Position refusée. Choisis une ville ou clique sur la carte.",
+        ),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
+    );
+  }
+
+  const centre = { lat: Number(lat), lon: Number(lon) };
+  const centreValide =
+    lat.trim() !== "" &&
+    lon.trim() !== "" &&
+    Number.isFinite(centre.lat) &&
+    Number.isFinite(centre.lon) &&
+    Math.abs(centre.lat) <= 90 &&
+    Math.abs(centre.lon) <= 180;
+  const points: PointCarte[] =
+    resultats?.mode === "terrains"
+      ? resultats.content.map((t) => ({
+          id: t.venueId,
+          lat: t.latitude,
+          lon: t.longitude,
+          titre: t.name,
+          detail: `${distance(t.distanceMeters)} · ${(t.pricePerHour.amount / 100).toLocaleString("fr-MA")} ${t.pricePerHour.currency}/h`,
+          lien: { vers: "/terrains/" + t.venueId, texte: "Voir les créneaux" },
+        }))
+      : resultats?.mode === "matchs"
+        ? resultats.content.map((m) => ({
+            id: m.matchId,
+            lat: m.latitude,
+            lon: m.longitude,
+            titre: m.venueName,
+            detail: `${formatJour(m.startsAt)} · ${formatHeure(m.startsAt)} · ${m.openSpots} place(s)`,
+          }))
+        : [];
+  const pointsPlacables = points.filter(
+    (p) => Number.isFinite(p.lat) && Number.isFinite(p.lon),
+  );
 
   function selectionner(nom: string) {
     setVille(nom);
@@ -311,6 +384,13 @@ export default function Recherche() {
                 aide="Sans date, les sept prochains jours."
               />
             )}
+            <button
+              type="button"
+              className="bouton-contour w-full"
+              onClick={maPosition}
+            >
+              Autour de moi
+            </button>
             <p className="text-xs text-sauge">
               Les coordonnées sont arrondies avant la recherche. Elles ne sont
               pas enregistrées dans ton navigateur.
@@ -324,6 +404,24 @@ export default function Recherche() {
             </button>
           </form>
           <section aria-live="polite" className="min-w-0 space-y-4">
+            {centreValide && (
+              <Suspense
+                fallback={
+                  <div className="h-80 border border-sauge/20 sm:h-[26rem]" />
+                }
+              >
+                <CarteTerrains
+                  centre={centre}
+                  rayon={Number(radius)}
+                  points={pointsPlacables}
+                  onChoisir={choisirPosition}
+                />
+              </Suspense>
+            )}
+            <p className="text-xs text-sauge">
+              Clique sur la carte pour chercher autour de ce point. Fond de
+              carte © OpenStreetMap.
+            </p>
             {erreur && <Alerte>{erreur}</Alerte>}
             {!resultats && !occupe && !erreur && (
               <p className="text-sauge">

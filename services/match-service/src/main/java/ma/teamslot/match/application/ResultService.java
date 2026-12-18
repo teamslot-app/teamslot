@@ -56,7 +56,7 @@ public class ResultService {
             matches.enregistrerResultat(matchId, apres);
             outbox.record(matchId, SAISI, new ResultSubmittedData(matchId, scoreA, scoreB, appelant));
             if (apres.confirme()) {
-                outbox.record(matchId, CONFIRME, ResultConfirmedData.de(match, apres));
+                outbox.record(matchId, CONFIRME, ResultConfirmedData.de(match, apres, capitaines));
             } else if (Resultat.CONTESTE.equals(apres.statut())) {
                 outbox.record(matchId, CONTESTE, new ResultDisputedData(matchId));
             }
@@ -109,16 +109,26 @@ public class ResultService {
     /**
      * matchId, scoreA, scoreB (catalogue) ; ajoutés pour review-service (SCRUM-166) : kind, userIds (comptes qui
      * ont joué : l'organisateur et les participants INVITED ou CONFIRMED), sideA et sideB (comptes de chaque côté
-     * d'après le tirage SCRUM-61), sans les absents signalés. Jamais les surnoms des invités. SCRUM-169 : teamA
+     * d'après le tirage SCRUM-61 ; dans un défi, d'après l'équipe dont chacun est membre), sans les absents signalés. Jamais les surnoms des invités. SCRUM-169 : teamA
      * (équipe qui a lancé le défi) et teamB (équipe qui l'a accepté) pour un match entre équipes, null sinon.
      */
     public record ResultConfirmedData(UUID matchId, int scoreA, int scoreB, String kind, List<UUID> userIds,
                                       List<UUID> sideA, List<UUID> sideB, UUID teamA, UUID teamB) {
-        static ResultConfirmedData de(MatchCompetition match, Resultat r) {
-            boolean equipes = match.entreEquipes();
-            return new ResultConfirmedData(match.id(), r.scoreA(), r.scoreB(), match.kind(), joueurs(match),
-                    comptes(match, "A"), comptes(match, "B"), equipes ? match.defi().teamId() : null,
-                    equipes ? match.defi().opponentTeamId() : null);
+        static ResultConfirmedData de(MatchCompetition match, Resultat r, TeamCaptains equipes) {
+            if (!match.entreEquipes()) {
+                return new ResultConfirmedData(match.id(), r.scoreA(), r.scoreB(), match.kind(), joueurs(match),
+                        comptes(match, "A"), comptes(match, "B"), null, null);
+            }
+            // Défi : le côté A est l'équipe qui a lancé le défi (score A), le côté B celle qui l'a relevé. Chaque
+            // joueur du match est rangé d'après l'équipe dont il est membre, pas d'après le tirage au sort.
+            UUID teamA = match.defi().teamId();
+            UUID teamB = match.defi().opponentTeamId();
+            List<UUID> joueurs = joueurs(match);
+            java.util.Set<UUID> membresA = equipes.membres(teamA);
+            java.util.Set<UUID> membresB = equipes.membres(teamB);
+            return new ResultConfirmedData(match.id(), r.scoreA(), r.scoreB(), match.kind(), joueurs,
+                    joueurs.stream().filter(membresA::contains).toList(),
+                    joueurs.stream().filter(membresB::contains).toList(), teamA, teamB);
         }
 
         private static List<UUID> joueurs(MatchCompetition match) {

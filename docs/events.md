@@ -132,7 +132,7 @@ Publié via l'outbox, dans la même transaction que la création du compte ou le
 | `match.cancelled` | matchId | venue, payment, notification, search | matchId, reason, cancelledBy | |
 | `match.no_show` | matchId | review, notification | matchId, absentUserIds | Produit depuis SCRUM-166 : l'organisateur signale les absents (POST /matches/{id}/no-shows) |
 | `match.result_submitted` | matchId | notification | matchId, scoreA, scoreB, submittedBy — produit depuis SCRUM-165 | |
-| `match.result_confirmed` | matchId | team, review, notification | matchId, scoreA, scoreB ; ajoutés par SCRUM-165 : kind, userIds (comptes qui ont joué : organisateur et participants INVITED/CONFIRMED), sideA et sideB (comptes de chaque côté d'après le tirage), jamais de surnom ; ajoutés par SCRUM-169 : teamA et teamB (équipe qui défie, équipe qui a accepté) pour un match TEAM_VS_TEAM, null sinon | |
+| `match.result_confirmed` | matchId | team, review, notification | matchId, scoreA, scoreB ; ajoutés par SCRUM-165 : kind, userIds (comptes qui ont joué : organisateur et participants INVITED/CONFIRMED), sideA et sideB (comptes de chaque côté d’après le tirage ; pour un défi, d’après l’équipe dont chacun est membre, projetée par match depuis team.member_joined et team.member_left), jamais de surnom ; ajoutés par SCRUM-169 : teamA et teamB (équipe qui défie, équipe qui a accepté) pour un match TEAM_VS_TEAM, null sinon | |
 | `match.result_disputed` | matchId | notification | matchId — produit depuis SCRUM-165 | |
 | `match.mvp_elected` | matchId | team, review, notification | matchId, participantIds (ex æquo possibles) ; ajouté par SCRUM-165 : userIds (comptes des élus, sans les invités) | |
 

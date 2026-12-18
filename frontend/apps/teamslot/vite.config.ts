@@ -24,6 +24,13 @@ export default defineConfig({
       //   API_CIBLE=http://100.89.116.27:8080 npm run dev
       '/api': process.env.API_CIBLE ?? 'http://localhost:8080',
       '/ws': { target: process.env.API_CIBLE ?? 'http://localhost:8080', ws: true },
+      // Fond de carte de la recherche (comme nginx.conf.template) : tuiles OpenStreetMap relayées par la même origine
+      '/tuiles': {
+        target: 'https://tile.openstreetmap.org',
+        changeOrigin: true,
+        rewrite: (chemin) => chemin.replace(/^\/tuiles/, ''),
+        headers: { 'User-Agent': 'TeamSlot-dev (projet etudiant)' },
+      },
     },
   },
   build: {

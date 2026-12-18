@@ -255,7 +255,12 @@ titre('3. Terrains, créneaux et recherche')
     20,
   )
   if (s.code === 404 || s.code === 503 || s.code === 0) console.log(`  --  recherche non démarrée (${s.code}), ignorée`)
-  else verifie(s.code === 200, `recherche des terrains à moins de 5 km de Guéliz (${s.code})`, court(s.data))
+  else
+    verifie(
+      s.code === 200 && JSON.stringify(s.data).includes('Démo'),
+      `recherche des terrains à moins de 5 km de Guéliz, carte comprise (${s.code})`,
+      court(s.data),
+    )
 }
 
 const creneauxPris = new Set()
@@ -552,14 +557,14 @@ titre('8. Statistiques des joueurs et des équipes')
 if (matchDirect) {
   const statsAmira = await attendre(
     () => appel('GET', '/api/v1/players/me/stats', J.Amira.jeton),
-    (r) => r.code === 200 && r.data?.matchesPlayed >= 1,
+    (r) => r.code === 200 && r.data?.wins >= 1,
   )
   if (statsAmira.code === 404 || statsAmira.code === 503 || statsAmira.code === 0) {
     console.log(`  --  statistiques non démarrées (profil review absent, ${statsAmira.code}), ignorées`)
   } else {
     verifie(
-      statsAmira.data?.matchesPlayed >= 1,
-      `Amira : ${statsAmira.data?.matchesPlayed} match(s), ${statsAmira.data?.wins} victoire(s)`,
+      statsAmira.data?.wins >= 1,
+      `Amira (Lions, vainqueurs 3-2) : ${statsAmira.data?.matchesPlayed} match(s), ${statsAmira.data?.wins} victoire(s)`,
       court(statsAmira.data),
     )
     const lionsStats = await attendre(

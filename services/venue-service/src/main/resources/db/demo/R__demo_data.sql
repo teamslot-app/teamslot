@@ -34,3 +34,34 @@ WHERE v.id IN ('a1000000-0000-4000-8000-000000000001',
                'a1000000-0000-4000-8000-000000000002',
                'a1000000-0000-4000-8000-000000000003')
 ON CONFLICT DO NOTHING;
+
+-- Les terrains insérés ci-dessus ne passent pas par l'application : on publie aussi leur
+-- « venue.created » via l'outbox, sinon la recherche par proximité et la carte ne les voient pas.
+-- Identifiant d'événement fixe par terrain : un rejeu ne crée pas de doublon (ON CONFLICT DO NOTHING),
+-- et la projection de search-service ignore un événement déjà traité.
+INSERT INTO outbox_event (id, aggregate_id, event_type, payload, occurred_at)
+SELECT e.event_id,
+       v.id,
+       'venue.created',
+       jsonb_build_object(
+         'eventId', e.event_id,
+         'type', 'venue.created',
+         'version', 1,
+         'occurredAt', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+         'producer', 'venue-service',
+         'data', jsonb_build_object(
+           'venueId', v.id,
+           'ownerId', v.owner_id,
+           'name', v.name,
+           'latitude', v.latitude,
+           'longitude', v.longitude,
+           'pricePerHour', jsonb_build_object('amount', v.price_per_hour_cents, 'currency', v.currency),
+           'acceptsOnSitePayment', v.accepts_on_site_payment)),
+       now()
+FROM venue v
+JOIN (VALUES
+  ('a1000000-0000-4000-8000-000000000001'::uuid, 'e1000000-0000-4000-8000-000000000001'::uuid),
+  ('a1000000-0000-4000-8000-000000000002'::uuid, 'e1000000-0000-4000-8000-000000000002'::uuid),
+  ('a1000000-0000-4000-8000-000000000003'::uuid, 'e1000000-0000-4000-8000-000000000003'::uuid)
+) AS e(venue_id, event_id) ON e.venue_id = v.id
+ON CONFLICT DO NOTHING;
