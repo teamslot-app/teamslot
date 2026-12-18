@@ -22,10 +22,12 @@ import { Texte } from '../../src/ui/Texte'
  * retour sur l'onglet. Le serveur ne renvoie que mes notifications (sub du JWT).
  */
 export default function Notifications() {
+  const [essai, setEssai] = useState(0)
   const [liste, setListe] = useState<Notification[] | null | undefined>(undefined)
 
   useFocusEffect(
     useCallback(() => {
+      if (essai > 0) setListe(undefined)
       let actif = true
       lireNotifications().then((l) => {
         if (actif) setListe(l)
@@ -33,7 +35,7 @@ export default function Notifications() {
       return () => {
         actif = false
       }
-    }, []),
+    }, [essai]),
   )
 
   async function ouvrir(n: Notification) {
@@ -79,6 +81,11 @@ export default function Notifications() {
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <FlatList
         data={liste ?? []}
+        refreshing={essai > 0 && liste === undefined}
+        onRefresh={() => {
+          setListe(undefined)
+          setEssai((n) => n + 1)
+        }}
         keyExtractor={(n) => n.id}
         ListHeaderComponent={entete}
         contentContainerStyle={styles.liste}
@@ -117,9 +124,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
     paddingVertical: 18,
-    paddingHorizontal: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: couleurs.nuitClaire,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 13,
+    marginTop: 12,
+    backgroundColor: couleurs.surface,
+    borderColor: couleurs.ligne,
   },
   rangeePressee: { backgroundColor: couleurs.nuitClaire },
   carre: { width: 12, height: 12 },

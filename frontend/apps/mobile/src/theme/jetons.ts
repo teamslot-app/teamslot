@@ -13,6 +13,8 @@ export const couleurs = {
   gazonTonte: '#145530',
   craie: '#e6ebdc',
   ciel: '#23414c',
+  ligne: '#263b30',
+  surface: '#11251b',
 } as const
 
 /** Polices chargées dans app/_layout.tsx (@expo-google-fonts, licence OFL) : Manrope pour les titres, DM Sans pour le texte. */
@@ -24,8 +26,8 @@ export const polices = {
   texteGras: 'DMSans_600SemiBold',
 } as const
 
-/** Rayons repris du web : 13 px pour les boutons (.bouton-principal), 3 px pour les champs. Pas de cartes arrondies. */
-export const rayons = { bouton: 13, champ: 3 } as const
+/** Rayons repris du web : 13 px pour les boutons (.bouton-principal), 10 px pour les champs, adaptés à la prise en main mobile. */
+export const rayons = { bouton: 13, champ: 10 } as const
 
 /** Hauteurs minimales pour le doigt (web : min-h-14 pour les boutons, min-h-12 pour les champs). */
 export const hauteurs = { bouton: 56, champ: 48 } as const

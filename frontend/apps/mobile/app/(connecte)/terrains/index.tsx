@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { formatChiffre, formatMontant } from '../../../src/format'
@@ -11,8 +11,6 @@ import { Chargement } from '../../../src/ui/Chargement'
 import { EnTetePage } from '../../../src/ui/EnTetePage'
 import { Lien } from '../../../src/ui/Lien'
 import { Texte } from '../../../src/ui/Texte'
-
-const numero = (i: number) => String(i + 1).padStart(2, '0')
 
 /** Description lue par les lecteurs d'écran pour une rangée entière. */
 function description(t: Terrain): string {
@@ -33,6 +31,7 @@ export default function Terrains() {
   // undefined : chargement ; null : erreur
   const [terrains, setTerrains] = useState<Terrain[] | null | undefined>(undefined)
   const [essai, setEssai] = useState(0)
+  const [recherche, setRecherche] = useState('')
 
   useEffect(() => {
     let actif = true // l'écran quitté avant la réponse ne doit plus rien afficher
@@ -49,6 +48,10 @@ export default function Terrains() {
     setEssai((n) => n + 1)
   }
 
+  const visibles =
+    terrains?.filter((t) =>
+      t.name.toLocaleLowerCase('fr').includes(recherche.trim().toLocaleLowerCase('fr')),
+    ) ?? []
   const entete = (
     <View>
       <EnTetePage
@@ -56,6 +59,26 @@ export default function Terrains() {
         titre="Terrains"
         accroche="Choisis un terrain pour voir ses créneaux libres."
       />
+      {terrains ? (
+        <View style={styles.recherche}>
+          <TextInput
+            accessibilityLabel="Rechercher un terrain"
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="Rechercher un terrain"
+            placeholderTextColor={couleurs.sauge}
+            value={recherche}
+            onChangeText={setRecherche}
+            style={styles.saisie}
+          />
+          <Texte style={styles.nombre}>
+            {visibles.length} {visibles.length === 1 ? 'terrain' : 'terrains'}
+          </Texte>
+        </View>
+      ) : null}
+      {terrains && terrains.length > 0 && visibles.length === 0 ? (
+        <Texte style={styles.etat}>Aucun terrain ne correspond à ta recherche.</Texte>
+      ) : null}
       {terrains === undefined ? (
         <View style={styles.etat}>
           <Chargement texte="Chargement des terrains…" />
@@ -76,11 +99,13 @@ export default function Terrains() {
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <FlatList
-        data={terrains ?? []}
+        data={visibles}
+        refreshing={essai > 0 && terrains === undefined}
+        onRefresh={reessayer}
         keyExtractor={(t) => t.id}
         ListHeaderComponent={entete}
         contentContainerStyle={styles.liste}
-        renderItem={({ item: terrain, index }) => (
+        renderItem={({ item: terrain }) => (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={description(terrain)}
@@ -88,7 +113,12 @@ export default function Terrains() {
             onPress={() => router.push(`/terrains/${terrain.id}`)}
             style={({ pressed }) => [styles.rangee, pressed && styles.rangeePressee]}
           >
-            <Text style={styles.numero}>{numero(index)}</Text>
+            <View style={styles.vignette} accessible={false}>
+              <View style={styles.terrain}>
+                <View style={styles.ligneTerrain} />
+                <View style={styles.cercleTerrain} />
+              </View>
+            </View>
             <View style={styles.corps}>
               <Text style={styles.nom}>{terrain.name}</Text>
               {terrain.acceptsOnSitePayment ? (
@@ -125,14 +155,54 @@ const styles = StyleSheet.create({
   etat: { marginTop: 32, gap: 16 },
   rangee: {
     flexDirection: 'row',
-    gap: 16,
-    paddingVertical: 24,
-    paddingHorizontal: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: couleurs.nuitClaire,
+    gap: 14,
+    paddingVertical: 18,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 13,
+    marginTop: 12,
+    backgroundColor: couleurs.surface,
+    borderColor: couleurs.ligne,
   },
   rangeePressee: { backgroundColor: couleurs.nuitClaire },
-  numero: { color: couleurs.sauge, opacity: 0.5, fontFamily: polices.titre, fontSize: 32 },
+  recherche: { marginTop: 16, marginBottom: 4, gap: 8 },
+  saisie: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    backgroundColor: couleurs.surface,
+    borderColor: couleurs.ligne,
+    borderWidth: 1,
+    borderRadius: 10,
+    color: couleurs.papier,
+    fontFamily: polices.texte,
+    fontSize: 15,
+  },
+  nombre: { fontSize: 13, lineHeight: 18 },
+  vignette: {
+    width: 54,
+    height: 54,
+    borderRadius: 9,
+    backgroundColor: couleurs.gazon,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  terrain: {
+    width: 40,
+    height: 29,
+    borderWidth: 1,
+    borderColor: couleurs.craie,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 3,
+  },
+  ligneTerrain: { position: 'absolute', width: 1, height: '100%', backgroundColor: couleurs.craie },
+  cercleTerrain: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: couleurs.craie,
+  },
   corps: { flex: 1, gap: 6 },
   nom: {
     color: couleurs.papier,
@@ -149,7 +219,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
   },
-  prix: { color: couleurs.papier, fontFamily: polices.titre, fontSize: 36, lineHeight: 40 },
+  prix: { color: couleurs.papier, fontFamily: polices.titre, fontSize: 30, lineHeight: 36 },
   unite: { color: couleurs.sauge, fontFamily: polices.texte, fontSize: 12, letterSpacing: 1.5 },
-  voir: { color: couleurs.papier, fontFamily: polices.texteGras, fontSize: 14 },
+  voir: { color: couleurs.citron, fontFamily: polices.texteGras, fontSize: 14 },
 })

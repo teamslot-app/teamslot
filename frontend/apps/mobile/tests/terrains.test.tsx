@@ -119,6 +119,16 @@ describe('écrans terrains, créneaux et réservation', () => {
     expect(router.push).toHaveBeenCalledWith('/terrains/v1')
   })
 
+  it('terrains : recherche locale puis retour à la liste', async () => {
+    routes = [terrainsOk]
+    await render(<Terrains />)
+    expect(await screen.findByRole('button', { name: /Terrain Atlas/ })).toBeOnTheScreen()
+    await fireEvent.changeText(screen.getByLabelText('Rechercher un terrain'), 'inconnu')
+    expect(screen.queryByRole('button', { name: /Terrain Atlas/ })).toBeNull()
+    expect(screen.getByText('Aucun terrain ne correspond à ta recherche.')).toBeOnTheScreen()
+    await fireEvent.changeText(screen.getByLabelText('Rechercher un terrain'), 'atlas')
+    expect(screen.getByRole('button', { name: /Terrain Atlas/ })).toBeOnTheScreen()
+  })
   it('terrains : erreur réseau puis Réessayer', async () => {
     routes = [() => json({}, 503)]
     await render(<Terrains />)
