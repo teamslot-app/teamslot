@@ -4,6 +4,38 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AuthContext } from "@teamslot/ui/auth/useAuth";
 import Recherche from "./Recherche";
+import type { PointCarte } from "../recherche/CarteTerrains";
+
+// Leaflet a besoin d'un vrai navigateur : la carte est remplacée par un double qui expose ses points et le clic.
+vi.mock("../recherche/CarteTerrains", () => ({
+  default: ({
+    centre,
+    rayon,
+    points,
+    onChoisir,
+  }: {
+    centre: { lat: number; lon: number };
+    rayon: number;
+    points: PointCarte[];
+    onChoisir: (lat: number, lon: number) => void;
+  }) => (
+    <div aria-label="Carte des terrains">
+      <p>
+        Centre {centre.lat},{centre.lon} rayon {rayon}
+      </p>
+      <ul>
+        {points.map((p) => (
+          <li key={p.id}>
+            Point {p.titre} ({p.lat},{p.lon})
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => onChoisir(31.64567, -7.99912)}>
+        Cliquer sur la carte
+      </button>
+    </div>
+  ),
+}));
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -89,6 +121,8 @@ describe("Recherche à proximité", () => {
             matchId: "m1",
             venueId: "t1",
             venueName: "Terrain Atlas",
+            latitude: 31.631,
+            longitude: -8.009,
             startsAt: "2026-12-18T18:00:00Z",
             openSpots: 3,
             maxPlayers: 10,
@@ -109,5 +143,72 @@ describe("Recherche à proximité", () => {
       "GET /api/v1/search/matches/open",
       "POST /api/v1/matches/m1/join",
     ]);
+  });
+
+  it("affiche les terrains sur la carte et cherche autour du point cliqué", async () => {
+    const requetes: URL[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      requetes.push(new URL((input as Request).url));
+      return json({
+        page: 0,
+        size: 12,
+        totalElements: 1,
+        content: [
+          {
+            venueId: "t1",
+            name: "Terrain Atlas",
+            latitude: 31.646,
+            longitude: -7.999,
+            distanceMeters: 40,
+            pricePerHour: { amount: 15000, currency: "MAD" },
+            acceptsOnSitePayment: false,
+          },
+        ],
+      });
+    });
+    rendre();
+    const user = userEvent.setup();
+    expect(
+      await screen.findByText("Centre 31.63,-8.008 rayon 5000"),
+    ).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: "Cliquer sur la carte" }),
+    );
+    expect(
+      await screen.findByText("Point Terrain Atlas (31.646,-7.999)"),
+    ).toBeTruthy();
+    expect(requetes[0].searchParams.get("lat")).toBe("31.646");
+    expect(requetes[0].searchParams.get("lon")).toBe("-7.999");
+    expect(
+      (screen.getByRole("spinbutton", { name: "Latitude" }) as HTMLInputElement)
+        .value,
+    ).toBe("31.646");
+    expect(
+      (screen.getByRole("combobox", { name: "Ville" }) as HTMLSelectElement)
+        .value,
+    ).toBe("");
+  });
+
+  it("« Autour de moi » utilise la position du navigateur, arrondie", async () => {
+    const requetes: URL[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      requetes.push(new URL((input as Request).url));
+      return json({ page: 0, size: 12, totalElements: 0, content: [] });
+    });
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (
+          ok: (p: { coords: { latitude: number; longitude: number } }) => void,
+        ) => ok({ coords: { latitude: 33.5731234, longitude: -7.5898765 } }),
+      },
+    });
+    rendre();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Autour de moi" }));
+    await screen.findByText(/Aucun résultat/);
+    expect(requetes[0].searchParams.get("lat")).toBe("33.573");
+    expect(requetes[0].searchParams.get("lon")).toBe("-7.59");
   });
 });

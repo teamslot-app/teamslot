@@ -15,4 +15,11 @@ public interface TeamCaptains {
 
     /** Équipes dont ce joueur est capitaine (projection des événements de team-service). */
     java.util.List<UUID> equipesDe(UUID capitaine);
+
+    /** Membres connus de l'équipe, capitaine compris (team.member_joined / team.member_left), pour les victoires. */
+    java.util.Set<UUID> membres(UUID teamId);
+
+    void ajouterMembre(UUID teamId, UUID joueur);
+
+    void retirerMembre(UUID teamId, UUID joueur);
 }

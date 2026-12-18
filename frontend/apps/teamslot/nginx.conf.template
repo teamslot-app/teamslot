@@ -19,8 +19,9 @@ server {
   add_header X-Content-Type-Options "nosniff" always;
   add_header X-Frame-Options "DENY" always;
   add_header Referrer-Policy "no-referrer" always;
+  # Géolocalisation permise à la page seule (bouton « Autour de moi » de la recherche), refusée à tout cadre.
   # SCRUM-120 : fonctions du navigateur dont TeamSlot n'a pas besoin, refusées à la page et à tout cadre (alerte ZAP Low)
-  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()" always;
   # SCRUM-120 : isolation contre Spectre (alerte ZAP Low). Tout est servi par la même origine (front, /api, polices,
   # textures 3D) : aucune ressource d'une autre origine n'est chargée, require-corp ne bloque donc rien.
   add_header Cross-Origin-Opener-Policy "same-origin" always;
@@ -72,6 +73,25 @@ server {
     proxy_set_header Host $http_host;
     proxy_set_header Authorization "";
     proxy_set_header Cookie "";
+  }
+
+  # Fond de carte de la recherche : tuiles OpenStreetMap relayées par la même origine. La CSP reste « img-src 'self' »
+  # et OpenStreetMap ne voit ni l'adresse IP du joueur ni ses cookies. Les coordonnées des tuiles disent quelle zone
+  # est regardée : pas d'access_log. Politique d'usage OSM : User-Agent identifiable, cache côté navigateur.
+  # L'hôte est résolu au démarrage de nginx (comme Garage) : il faut un DNS sortant.
+  location ^~ /tuiles/ {
+    limit_except GET { deny all; }
+    access_log off;
+    error_log /dev/stderr crit;
+    proxy_pass https://tile.openstreetmap.org/;
+    proxy_ssl_server_name on;
+    proxy_set_header Host tile.openstreetmap.org;
+    proxy_set_header User-Agent "TeamSlot (projet etudiant)";
+    proxy_set_header Referer "";
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_hide_header Set-Cookie;
+    expires 1d;
   }
 
   location / {

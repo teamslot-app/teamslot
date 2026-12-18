@@ -202,6 +202,14 @@ class CompetitionTests {
     @Test
     void defi_les_deux_capitaines_confirment_ou_contestent() throws Exception {
         UUID match = matchDans(Duration.ofDays(1));
+        UUID joueurA = UUID.randomUUID();
+        UUID joueurB = UUID.randomUUID();
+        capitaines.ajouterMembre(equipeA, joueurA);
+        capitaines.ajouterMembre(equipeB, joueurB);
+        capitaines.ajouterMembre(equipeB, capitaineB);
+        donnees().ajouterParticipant(match, joueurA, null, "CONFIRMED", organisateur);
+        donnees().ajouterParticipant(match, joueurB, null, "CONFIRMED", organisateur);
+        donnees().ajouterParticipant(match, capitaineB, null, "CONFIRMED", organisateur);
         defier(organisateur, match, defiDirect()).andExpect(status().isOk());
         accepter(capitaineB, match, equipeB).andExpect(status().isOk());
         mongo.updateFirst(Query.query(org.springframework.data.mongodb.core.query.Criteria.where("_id").is(match.toString())),
@@ -218,6 +226,11 @@ class CompetitionTests {
         // SCRUM-169 : les deux équipes, pour leurs statistiques.
         assertThat(donnees(match, "match.result_confirmed").get("teamA").asText()).isEqualTo(equipeA.toString());
         assertThat(donnees(match, "match.result_confirmed").get("teamB").asText()).isEqualTo(equipeB.toString());
+        // Victoires des joueurs : chaque côté réunit les membres de l'équipe, pas le tirage au sort.
+        assertThat(donnees(match, "match.result_confirmed").get("sideA").toString())
+                .contains(organisateur.toString(), joueurA.toString()).doesNotContain(joueurB.toString());
+        assertThat(donnees(match, "match.result_confirmed").get("sideB").toString())
+                .contains(capitaineB.toString(), joueurB.toString()).doesNotContain(joueurA.toString());
     }
 
     // SCRUM-165 : vote du MVP

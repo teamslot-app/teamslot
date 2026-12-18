@@ -86,7 +86,9 @@ class SearchApiTests {
         String result=mvc.perform(get("/api/v1/search/matches/open").param("lat","31.63").param("lon","-8"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].matchId").value(open.toString()))
-                .andExpect(jsonPath("$.content[0].openSpots").value(2)).andReturn().getResponse().getContentAsString();
+                .andExpect(jsonPath("$.content[0].openSpots").value(2))
+                .andExpect(jsonPath("$.content[0].latitude").value(31.63))
+                .andExpect(jsonPath("$.content[0].longitude").value(-8.0)).andReturn().getResponse().getContentAsString();
         assertThat(result).doesNotContain("ownerId","userId","participants","visibility");
         index.project(new MatchSnapshot(open,3,false,null,null,0,0));
         mvc.perform(get("/api/v1/search/matches/open").param("lat","31.63").param("lon","-8"))

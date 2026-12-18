@@ -54,11 +54,11 @@ public class JdbcNearbySearch implements NearbySearch {
         long count = jdbc.sql(VENUES + "SELECT count(*) " + MATCHES)
                 .params(params).query(Long.class).single();
         var results = jdbc.sql(VENUES + """
-                SELECT m.match_id,m.venue_id,v.name,m.starts_at,m.open_spots,m.max_players,v.distance
+                SELECT m.match_id,m.venue_id,v.name,v.latitude,v.longitude,m.starts_at,m.open_spots,m.max_players,v.distance
                 """ + MATCHES + " ORDER BY v.distance,m.starts_at,m.match_id LIMIT :size OFFSET :offset")
                 .params(params).query((r,n) -> new OpenMatchResult(
                 r.getObject("match_id",UUID.class),r.getObject("venue_id",UUID.class),r.getString("name"),
-                r.getTimestamp("starts_at").toInstant(),r.getInt("open_spots"),r.getInt("max_players"),
+                r.getDouble("latitude"),r.getDouble("longitude"),r.getTimestamp("starts_at").toInstant(),r.getInt("open_spots"),r.getInt("max_players"),
                 (int)Math.round(r.getDouble("distance")))).list();
         return new Page<>(results,query.page(),query.size(),count);
     }

@@ -91,6 +91,16 @@ export interface components {
             venueId: string;
             venueName: string;
             /**
+             * Format: double
+             * @description Celle du terrain, pour la carte
+             */
+            latitude: number;
+            /**
+             * Format: double
+             * @description Celle du terrain, pour la carte
+             */
+            longitude: number;
+            /**
              * Format: date-time
              * @example 2026-11-20T18:00:00Z
              */
