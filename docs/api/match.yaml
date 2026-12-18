@@ -182,6 +182,25 @@ paths:
                 items: { $ref: '#/components/schemas/OpenMatch' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/matches/challenges:
+    get:
+      tags: [challenges]
+      summary: Défis que je peux relever (capitaine)
+      description: |
+        SCRUM-168. Défis en attente de matchs à venir et non annulés : tous les défis publics, et les défis
+        directs adressés à l'une des équipes dont l'appelant est capitaine. Jamais les défis de ses propres
+        équipes. Vide s'il n'est capitaine d'aucune équipe. Par date du match, 50 au plus.
+      operationId: listOpenChallenges
+      responses:
+        '200':
+          description: Défis à relever
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items: { $ref: '#/components/schemas/OpenChallenge' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/matches/{id}/open-spots:
     parameters:
       - { $ref: '#/components/parameters/MatchId' }
@@ -681,7 +700,7 @@ components:
     CompetitionState:
       type: object
       required: [matchId, canSubmitResult, voteOpensAt, voteClosesAt, voteOpen, voteClosed, canVote,
-                 mvpParticipantIds, noShowParticipantIds, canReportNoShows]
+                 mvpParticipantIds, noShowParticipantIds, canReportNoShows, canChallenge]
       properties:
         matchId: { type: string, format: uuid }
         result:
@@ -714,6 +733,37 @@ components:
           type: array
           items: { type: string, format: uuid }
         canReportNoShows: { type: boolean, description: Organisateur, dans la fenêtre, avant le score, une seule fois }
+        challenge:
+          type: object
+          nullable: true
+          description: Défi du match (SCRUM-168), null sans défi
+          required: [teamId, visibility, status]
+          properties:
+            teamId: { type: string, format: uuid, description: Équipe qui défie }
+            opponentTeamId:
+              type: string
+              format: uuid
+              nullable: true
+              description: Équipe adverse ; null pour un défi public pas encore accepté
+            visibility: { $ref: '#/components/schemas/MatchVisibility' }
+            status: { type: string, enum: [POSTED, ACCEPTED] }
+        canChallenge:
+          type: boolean
+          description: Organisateur capitaine d'au moins une équipe, match à venir et sans défi
+    OpenChallenge:
+      type: object
+      required: [matchId, teamId, visibility, startsAt]
+      properties:
+        matchId: { type: string, format: uuid }
+        teamId: { type: string, format: uuid, description: Équipe qui défie }
+        opponentTeamId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Mon équipe pour un défi direct ; null pour un défi public
+        visibility: { $ref: '#/components/schemas/MatchVisibility' }
+        startsAt: { type: string, format: date-time }
+        venueId: { type: string, format: uuid }
     NoShowRequest:
       type: object
       required: [participantIds]

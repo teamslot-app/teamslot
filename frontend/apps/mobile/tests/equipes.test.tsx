@@ -127,3 +127,40 @@ it('serveur indisponible : message et Réessayer', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(/Impossible de charger les équipes/)
   expect(screen.getByRole('link', { name: 'Réessayer' })).toBeOnTheScreen()
 })
+
+it('capitaine : relever un défi public d’une autre équipe', async () => {
+  equipes = [EQUIPE]
+  let accepte = false
+  routes.unshift(
+    chemin('GET', '/api/v1/matches/challenges', () =>
+      json(
+        accepte
+          ? []
+          : [
+              {
+                matchId: 'm9',
+                teamId: 't2',
+                opponentTeamId: null,
+                visibility: 'PUBLIC',
+                startsAt: '2026-12-20T18:00:00Z',
+              },
+            ],
+      ),
+    ),
+    chemin('GET', '/api/v1/teams/t2', () => json({ id: 't2', name: 'Atlas FC' })),
+    chemin('POST', '/api/v1/matches/m9/challenge/accept', () => {
+      accepte = true
+      return json({})
+    }),
+  )
+  await render(<Equipes />)
+
+  expect(await screen.findByText('Défis à relever')).toBeOnTheScreen()
+  await fireEvent.press(screen.getByRole('button', { name: 'Accepter le défi' }))
+
+  expect(
+    await screen.findByText('Défi accepté : Les Lions jouera contre Atlas FC.'),
+  ).toBeOnTheScreen()
+  const acceptation = requetes.find((r) => r.method === 'POST' && r.url.endsWith('/accept'))
+  expect(await acceptation?.clone().json()).toEqual({ teamId: 't1' })
+})

@@ -23,6 +23,12 @@ public interface CompetitionRepository {
     /** Défi accepté : opponentTeamId posé, statut ACCEPTED, match TEAM_VS_TEAM. */
     void accepterDefi(UUID matchId, UUID equipeAdverse);
 
+    /**
+     * Défis en attente (POSTED) de matchs non annulés qui commencent après {@code apres} : tous les défis publics,
+     * et les défis directs adressés à l'une des {@code equipes}. Triés par date du match ; au plus limite.
+     */
+    List<DefiOuvert> defisOuverts(java.util.Collection<UUID> equipes, Instant apres, int limite);
+
     void enregistrerResultat(UUID matchId, Resultat resultat);
 
     void ajouterVote(UUID matchId, UUID votant, UUID candidat);

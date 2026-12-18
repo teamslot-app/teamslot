@@ -114,6 +114,10 @@ public class CompetitionController {
     public record ResultResponse(UUID matchId, int scoreA, int scoreB, String status) {
     }
 
+    /** Défi du match : status POSTED (en attente) ou ACCEPTED ; opponentTeamId null pour un défi public en attente. */
+    public record CompetitionChallenge(UUID teamId, UUID opponentTeamId, String visibility, String status) {
+    }
+
     /** Score retenu : scoreA et scoreB sont null quand le score est contesté (DISPUTED). */
     public record CompetitionResult(Integer scoreA, Integer scoreB, String status) {
     }
@@ -122,13 +126,16 @@ public class CompetitionController {
                                       Instant voteOpensAt, Instant voteClosesAt, boolean voteOpen,
                                       boolean voteClosed, UUID myVoteParticipantId, boolean canVote,
                                       List<UUID> mvpParticipantIds, List<UUID> noShowParticipantIds,
-                                      boolean canReportNoShows) {
+                                      boolean canReportNoShows, CompetitionChallenge challenge,
+                                      boolean canChallenge) {
         static CompetitionResponse de(UUID matchId, EtatCompetition e) {
             CompetitionResult r = e.resultat() == null ? null
                     : new CompetitionResult(e.resultat().scoreA(), e.resultat().scoreB(), e.resultat().statut());
+            CompetitionChallenge d = e.defi() == null ? null : new CompetitionChallenge(e.defi().teamId(),
+                    e.defi().opponentTeamId(), e.defi().visibility(), e.defi().statut());
             return new CompetitionResponse(matchId, r, e.peutSaisirScore(), e.ouvertureVote(), e.fermetureVote(),
                     e.voteOuvert(), e.voteClos(), e.maVoix(), e.peutVoter(), e.mvp(), e.absents(),
-                    e.peutSignalerAbsents());
+                    e.peutSignalerAbsents(), d, e.peutDefier());
         }
     }
 }

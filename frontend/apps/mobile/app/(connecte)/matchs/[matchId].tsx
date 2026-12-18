@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../../src/api'
 import { formatChiffre, formatHeure, formatJour } from '../../../src/format'
 import { ApresMatch } from '../../../src/matchs/ApresMatch'
+import { Defi } from '../../../src/matchs/Defi'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../../../src/matchs/commun'
 import { payerEnLigne } from '../../../src/matchs/paiementEnLigne'
 import { trouverTerrain, type Terrain } from '../../../src/terrains/donnees'
@@ -328,6 +329,14 @@ export default function PageMatch() {
           {acceptation.type === 'erreur' ? <Alerte>{acceptation.message}</Alerte> : null}
           {acceptation.type === 'ok' ? <Info>Joueur ajouté au match.</Info> : null}
         </Rubrique>
+      ) : null}
+
+      {!annule && organisateur ? (
+        <Defi
+          matchId={matchId}
+          rechargement={rechargement}
+          rubrique={(titre, contenu) => <Rubrique titre={titre}>{contenu}</Rubrique>}
+        />
       ) : null}
 
       {!annule ? (

@@ -12,6 +12,7 @@ import {
   type Equipe,
   type Joueur,
 } from '../../src/equipes/donnees'
+import { DefisARelever } from '../../src/equipes/DefisARelever'
 import { couleurs, polices } from '../../src/theme/jetons'
 import { Alerte } from '../../src/ui/Alerte'
 import { Bouton } from '../../src/ui/Bouton'
@@ -36,6 +37,8 @@ export default function Equipes() {
   const [message, setMessage] = useState('')
   const [erreur, setErreur] = useState('')
   const [occupe, setOccupe] = useState(false)
+  // Compte les actions réussies : les défis à relever sont relus après chacune.
+  const [actions, setActions] = useState(0)
 
   useFocusEffect(
     useCallback(() => {
@@ -62,6 +65,7 @@ export default function Equipes() {
         return false
       }
       setMessage(confirmation)
+      setActions((n) => n + 1)
       void recharger()
       return true
     } catch {
@@ -123,6 +127,14 @@ export default function Equipes() {
 
         {donnees ? (
           <>
+            <DefisARelever
+              equipes={donnees.equipes}
+              moi={donnees.moi}
+              occupe={occupe}
+              agir={agir}
+              essai={actions}
+            />
+
             {donnees.invitations.length > 0 ? (
               <Rubrique titre="Invitations à traiter">
                 {donnees.invitations.map((i) => (

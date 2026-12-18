@@ -243,3 +243,42 @@ it('payer en ligne : Stripe configuré, la page Stripe s’ouvre dans le navigat
   expect(requetes.some((r) => r.url.endsWith('/online'))).toBe(false)
   expect(await screen.findByText(/la confirmation arrive/)).toBeOnTheScreen()
 })
+
+it('défi : l’organisateur capitaine lance un défi public', async () => {
+  let defi: unknown = null
+  mockParametres = { matchId: 'm1' }
+  routes.push(
+    chemin('GET', '/api/v1/matches/m1', () => json(MATCH)),
+    chemin('GET', '/api/v1/matches/m1/participants', () => json([])),
+    chemin('GET', '/api/v1/matches/m1/join-requests', () => json([])),
+    chemin('GET', '/api/v1/payments/m1', () => json({ id: 'pay1', status: 'PENDING' })),
+    chemin('GET', '/api/v1/users/me', () => json({ id: 'u1' })),
+    chemin('GET', '/api/v1/teams', () =>
+      json([{ id: 't1', name: 'Les Lions', members: [{ userId: 'u1', role: 'CAPTAIN' }] }]),
+    ),
+    chemin('GET', '/api/v1/matches/m1/competition', () =>
+      json({
+        ...COMPETITION,
+        voteOpensAt: '2030-01-01T18:00:00Z',
+        voteOpen: false,
+        canVote: false,
+        canSubmitResult: false,
+        challenge: defi,
+        canChallenge: defi === null,
+      }),
+    ),
+    chemin('POST', '/api/v1/matches/m1/challenge', () => {
+      defi = { teamId: 't1', opponentTeamId: null, visibility: 'PUBLIC', status: 'POSTED' }
+      return json(MATCH)
+    }),
+  )
+  await render(<PageMatch />)
+
+  await fireEvent.press(
+    await screen.findByRole('button', { name: 'Lancer un défi public avec Les Lions' }),
+  )
+
+  expect(await screen.findByText(/Défi public de Les Lions/)).toBeOnTheScreen()
+  const envoi = requetes.find((r) => r.method === 'POST' && r.url.endsWith('/challenge'))
+  expect(await envoi?.clone().json()).toEqual({ teamId: 't1', visibility: 'PUBLIC' })
+})
