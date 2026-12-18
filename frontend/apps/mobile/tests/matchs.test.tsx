@@ -1,6 +1,7 @@
 import { createApi } from '@teamslot/shared'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { router } from 'expo-router'
+import { Linking } from 'react-native'
 
 import PageMatch from '../app/(connecte)/matchs/[matchId]'
 import MesMatchs from '../app/(connecte)/matchs/index'
@@ -149,4 +150,96 @@ it('page d’un match : l’organisateur annule après confirmation', async () =
 
   expect(await screen.findByText(/Match annulé/)).toBeOnTheScreen()
   expect(requetes.some((r) => r.method === 'POST' && r.url.endsWith('/cancel'))).toBe(true)
+})
+
+const COMPETITION = {
+  matchId: 'm1',
+  result: null,
+  canSubmitResult: true,
+  voteOpensAt: '2026-12-01T18:00:00Z',
+  voteClosesAt: '2026-12-02T18:00:00Z',
+  voteOpen: true,
+  voteClosed: false,
+  myVoteParticipantId: null,
+  canVote: true,
+  mvpParticipantIds: [],
+  noShowParticipantIds: [],
+  canReportNoShows: false,
+}
+
+function matchJoue(competition: object) {
+  mockParametres = { matchId: 'm1' }
+  routes.push(
+    chemin('GET', '/api/v1/matches/m1', () => json({ ...MATCH, status: 'CONFIRMED' })),
+    chemin('GET', '/api/v1/matches/m1/participants', () =>
+      json([
+        { id: 'p1', userId: 'u1', status: 'CONFIRMED' },
+        { id: 'p2', guestName: 'Yassir', status: 'CONFIRMED' },
+      ]),
+    ),
+    chemin('GET', '/api/v1/matches/m1/join-requests', () => json([])),
+    chemin('GET', '/api/v1/payments/m1', () => json({ id: 'pay1', status: 'COMPLETED' })),
+    chemin('GET', '/api/v1/users/me', () => json({ id: 'u1' })),
+    chemin('GET', '/api/v1/matches/m1/competition', () => json(competition)),
+  )
+}
+
+it('après le match : saisir le score puis voter pour un autre joueur', async () => {
+  matchJoue(COMPETITION)
+  routes.push(
+    chemin('POST', '/api/v1/matches/m1/result', () => json({ scoreA: 3, scoreB: 2 })),
+    chemin('POST', '/api/v1/matches/m1/mvp-votes', () => json({})),
+  )
+  await render(<PageMatch />)
+
+  await fireEvent.changeText(await screen.findByLabelText('Côté A'), '3')
+  await fireEvent.changeText(screen.getByLabelText('Côté B'), '2')
+  await fireEvent.press(screen.getByRole('button', { name: 'Enregistrer le score' }))
+  const score = requetes.find((r) => r.method === 'POST' && r.url.endsWith('/result'))
+  expect(await score?.clone().json()).toEqual({ scoreA: 3, scoreB: 2 })
+
+  // Pas de vote pour soi-même : seul l'invité est proposé.
+  expect(await screen.findByRole('radio', { name: 'Yassir' })).toBeOnTheScreen()
+  expect(screen.queryByRole('radio', { name: 'Toi' })).toBeNull()
+  await fireEvent.press(screen.getByRole('radio', { name: 'Yassir' }))
+  await fireEvent.press(screen.getByRole('button', { name: 'Voter' }))
+  const vote = requetes.find((r) => r.method === 'POST' && r.url.endsWith('/mvp-votes'))
+  expect(await vote?.clone().json()).toEqual({ candidateParticipantId: 'p2' })
+})
+
+it('après le match : score confirmé et MVP élu affichés', async () => {
+  matchJoue({
+    ...COMPETITION,
+    result: { scoreA: 4, scoreB: 1, status: 'CONFIRMED' },
+    canSubmitResult: false,
+    voteOpen: false,
+    voteClosed: true,
+    canVote: false,
+    mvpParticipantIds: ['p2'],
+  })
+  await render(<PageMatch />)
+
+  expect(await screen.findByText(/4 – 1/)).toBeOnTheScreen()
+  expect(await screen.findByText(/MVP : Yassir/)).toBeOnTheScreen()
+})
+
+it('payer en ligne : Stripe configuré, la page Stripe s’ouvre dans le navigateur', async () => {
+  const ouvrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+  mockParametres = { matchId: 'm1' }
+  routes.push(
+    chemin('GET', '/api/v1/matches/m1', () => json(MATCH)),
+    chemin('GET', '/api/v1/matches/m1/participants', () => json([])),
+    chemin('GET', '/api/v1/matches/m1/join-requests', () => json([])),
+    chemin('GET', '/api/v1/payments/m1', () => json({ id: 'pay1', status: 'PENDING' })),
+    chemin('POST', '/api/v1/payments/m1/checkout', () =>
+      json({ checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_1' }),
+    ),
+  )
+  await render(<PageMatch />)
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Payer en ligne' }))
+
+  expect(ouvrir).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1')
+  expect(requetes.some((r) => r.url.endsWith('/online'))).toBe(false)
+  expect(await screen.findByText(/la confirmation arrive/)).toBeOnTheScreen()
 })

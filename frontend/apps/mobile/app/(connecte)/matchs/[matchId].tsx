@@ -6,7 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { api } from '../../../src/api'
 import { formatChiffre, formatHeure, formatJour } from '../../../src/format'
+import { ApresMatch } from '../../../src/matchs/ApresMatch'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../../../src/matchs/commun'
+import { payerEnLigne } from '../../../src/matchs/paiementEnLigne'
 import { trouverTerrain, type Terrain } from '../../../src/terrains/donnees'
 import { couleurs, polices } from '../../../src/theme/jetons'
 import { Alerte } from '../../../src/ui/Alerte'
@@ -198,7 +200,7 @@ export default function PageMatch() {
       setReglement,
       () =>
         mode === 'online'
-          ? client.payment.POST('/api/v1/payments/{matchId}/online', p)
+          ? payerEnLigne(matchId)
           : client.payment.POST('/api/v1/payments/{matchId}/on-site', p),
       recharger,
     )
@@ -328,6 +330,15 @@ export default function PageMatch() {
         </Rubrique>
       ) : null}
 
+      {!annule ? (
+        <ApresMatch
+          matchId={matchId}
+          participants={joueurs}
+          rechargement={rechargement}
+          rubrique={(titre, contenu) => <Rubrique titre={titre}>{contenu}</Rubrique>}
+        />
+      ) : null}
+
       {paiement && paiement.statut !== 403 ? (
         <Rubrique titre="Paiement">
           {paiement.donnees ? (
@@ -359,6 +370,15 @@ export default function PageMatch() {
                   onPress={() => regler('on-site')}
                 />
               ) : null}
+            </>
+          ) : null}
+          {reglement.type === 'ok' && !confirme ? (
+            <>
+              <Info>
+                Après le paiement sur la page Stripe, reviens ici : la confirmation arrive en
+                quelques secondes.
+              </Info>
+              <Lien libelle="Actualiser" onPress={recharger} />
             </>
           ) : null}
           {reglement.type === 'erreur' ? <Alerte>{reglement.message}</Alerte> : null}
