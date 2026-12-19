@@ -8,6 +8,13 @@ spring:
     gateway:
       server:
         webflux:
+          # Connexions vers les services : Tomcat ferme une connexion inactive au bout de 60 s. Sans limite ici,
+          # la passerelle pouvait réutiliser une connexion que le service venait de fermer : erreur 500 sur la
+          # première requête après une minute de calme (vu sur la démo, après la pause de 60 s du limiteur).
+          httpclient:
+            pool:
+              max-idle-time: 20s
+              eviction-interval: 10s
           # Appliqué à toutes les routes : on supprime toute identité envoyée
           # par le client. L'identité vient uniquement du JWT (SCRUM-67).
           default-filters:
