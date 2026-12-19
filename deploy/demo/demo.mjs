@@ -124,8 +124,16 @@ titre('1. 16 joueurs : inscription ou connexion')
 // La passerelle limite les connexions (5 par minute et par adresse, SCRUM-67) : on attend quand elle le demande.
 let limiteVue = false
 async function connexion(phone) {
+  let erreursServeur = 0
   for (;;) {
     const r = await appel('POST', '/api/v1/auth/login', null, { phone, password: MOT_DE_PASSE })
+    // Erreur serveur passagère (service qui redémarre, base occupée) : deux nouveaux essais avant d'abandonner.
+    if (r.code >= 500 && erreursServeur < 2) {
+      erreursServeur++
+      console.log(`  ..  erreur ${r.code} du serveur, nouvel essai dans 5 s (${erreursServeur}/2)`)
+      await pause(5000)
+      continue
+    }
     if (r.code !== 429) return r
     if (!limiteVue) {
       limiteVue = true
