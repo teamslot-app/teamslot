@@ -1,0 +1,23 @@
+# Recherche à proximité et carte des terrains (SCRUM-53), activables sans les trois autres services facultatifs.
+# INACTIF tant qu'aucun overlay ne le cite dans « components: ». Étapes : README.md du dossier parent.
+# Ne pas citer en même temps « services-facultatifs », qui contient déjà ce composant.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - search-service.yaml
+  - network-policies.yaml
+patches:
+  - target: {kind: Deployment, name: gateway}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: gateway
+      spec:
+        template:
+          spec:
+            containers:
+              - name: gateway
+                env:
+                  - name: SEARCH_URL
+                    value: "http://search-service"

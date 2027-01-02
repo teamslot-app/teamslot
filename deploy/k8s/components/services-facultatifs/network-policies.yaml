@@ -1,4 +1,4 @@
-# Flux des quatre services facultatifs. Tout le reste est refusé par default-deny-all (overlay staging).
+# Flux de team, messaging et review (ceux de la recherche : recherche/network-policies.yaml). Tout le reste est refusé par default-deny-all (overlay staging).
 # Les règles s'ajoutent à celles de network-policies.yaml : rien de ce qui existe n'est modifié.
 ---
 apiVersion: networking.k8s.io/v1
@@ -37,23 +37,6 @@ spec:
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: search-service}
-spec:
-  podSelector: {matchLabels: {app: search-service}}
-  policyTypes: [Ingress, Egress]
-  ingress:
-  - from: [{podSelector: {matchLabels: {app: gateway}}}]
-    ports: [{port: 8088}]
-  egress:
-  - to: [{podSelector: {matchLabels: {app: postgres}}}]
-    ports: [{port: 5432}]
-  - to: [{podSelector: {matchLabels: {app: kafka}}}]
-    ports: [{port: 9092}]
-  - to: [{podSelector: {matchLabels: {app: match-service}}}]
-    ports: [{port: 8082}]
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
 metadata: {name: review-service}
 spec:
   podSelector: {matchLabels: {app: review-service}}
@@ -77,7 +60,7 @@ spec:
   policyTypes: [Ingress]
   ingress:
   - from:
-    - podSelector: {matchExpressions: [{key: app, operator: In, values: [team-service, messaging-service, search-service, review-service]}]}
+    - podSelector: {matchExpressions: [{key: app, operator: In, values: [team-service, messaging-service, review-service]}]}
     ports: [{port: 5432}]
 ---
 apiVersion: networking.k8s.io/v1
@@ -88,7 +71,7 @@ spec:
   policyTypes: [Ingress]
   ingress:
   - from:
-    - podSelector: {matchExpressions: [{key: app, operator: In, values: [team-service, messaging-service, search-service, review-service]}]}
+    - podSelector: {matchExpressions: [{key: app, operator: In, values: [team-service, messaging-service, review-service]}]}
     ports: [{port: 9092}]
 ---
 apiVersion: networking.k8s.io/v1
@@ -104,17 +87,6 @@ spec:
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: {name: match-recherche}
-spec:
-  podSelector: {matchLabels: {app: match-service}}
-  policyTypes: [Ingress]
-  ingress:
-  - from:
-    - podSelector: {matchExpressions: [{key: app, operator: In, values: [search-service]}]}
-    ports: [{port: 8082}]
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
 metadata: {name: gateway-egress-services-facultatifs}
 spec:
   podSelector: {matchLabels: {app: gateway}}
@@ -124,7 +96,5 @@ spec:
     ports: [{port: 8084}]
   - to: [{podSelector: {matchLabels: {app: messaging-service}}}]
     ports: [{port: 8087}]
-  - to: [{podSelector: {matchLabels: {app: search-service}}}]
-    ports: [{port: 8088}]
   - to: [{podSelector: {matchLabels: {app: review-service}}}]
     ports: [{port: 8089}]

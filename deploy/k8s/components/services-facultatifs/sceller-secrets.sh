@@ -2,6 +2,7 @@
 # Crée les SealedSecrets des quatre bases (team, messaging, search, review) pour le staging.
 # Lancé une fois, depuis la racine du dépôt, par une personne qui a le certificat PUBLIC du cluster :
 #   bash deploy/k8s/components/services-facultatifs/sceller-secrets.sh ~/pub-cert.pem
+# Pour une partie seulement, nommer les bases : … sceller-secrets.sh ~/pub-cert.pem search
 # Le mot de passe est tiré au sort, jamais affiché ni écrit en clair : il n'existe que dans le tuyau vers kubeseal.
 # Un fichier déjà présent n'est pas remplacé (le mot de passe de la base ne correspondrait plus).
 set -euo pipefail
@@ -10,7 +11,16 @@ SORTIE="deploy/k8s/overlays/staging/sealed-secrets"
 [ -f "$CERT" ] || { echo "Certificat introuvable : $CERT" >&2; exit 1; }
 [ -d "$SORTIE" ] || { echo "À lancer depuis la racine du dépôt." >&2; exit 1; }
 
-for base in team messaging search review; do
+shift
+[ "$#" -gt 0 ] || set -- team messaging search review
+for base in "$@"; do
+  case "$base" in
+    team | messaging | search | review) ;;
+    *) echo "Base inconnue : $base (team, messaging, search ou review)." >&2; exit 1 ;;
+  esac
+done
+
+for base in "$@"; do
   fichier="$SORTIE/$base-db.yaml"
   if [ -e "$fichier" ]; then
     echo "$fichier existe déjà : gardé."
