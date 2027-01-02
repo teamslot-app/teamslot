@@ -39,6 +39,7 @@ ON CONFLICT DO NOTHING;
 -- « venue.created » via l'outbox, sinon la recherche par proximité et la carte ne les voient pas.
 -- Identifiant d'événement fixe par terrain : un rejeu ne crée pas de doublon (ON CONFLICT DO NOTHING),
 -- et la projection de search-service ignore un événement déjà traité.
+-- e2… (02/01/2027) remplace e1… : Kafka ne garde les messages que 7 jours, search-service ne les aurait plus reçus.
 INSERT INTO outbox_event (id, aggregate_id, event_type, payload, occurred_at)
 SELECT e.event_id,
        v.id,
@@ -60,8 +61,8 @@ SELECT e.event_id,
        now()
 FROM venue v
 JOIN (VALUES
-  ('a1000000-0000-4000-8000-000000000001'::uuid, 'e1000000-0000-4000-8000-000000000001'::uuid),
-  ('a1000000-0000-4000-8000-000000000002'::uuid, 'e1000000-0000-4000-8000-000000000002'::uuid),
-  ('a1000000-0000-4000-8000-000000000003'::uuid, 'e1000000-0000-4000-8000-000000000003'::uuid)
+  ('a1000000-0000-4000-8000-000000000001'::uuid, 'e2000000-0000-4000-8000-000000000001'::uuid),
+  ('a1000000-0000-4000-8000-000000000002'::uuid, 'e2000000-0000-4000-8000-000000000002'::uuid),
+  ('a1000000-0000-4000-8000-000000000003'::uuid, 'e2000000-0000-4000-8000-000000000003'::uuid)
 ) AS e(venue_id, event_id) ON e.venue_id = v.id
 ON CONFLICT DO NOTHING;

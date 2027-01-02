@@ -17,6 +17,21 @@ quotas d'AKS sont déjà au maximum (6 vCPU sur 6), un nœud de plus n'est donc 
 
 `staging-aks` reprend l'overlay `staging` : activer ici active **les deux** clusters (k3d et AKS).
 
+## La carte seule
+
+La recherche et la carte des terrains s'activent sans les trois autres services : un seul pod, **50m de CPU et 320 Mi**.
+Suivre les étapes ci-dessous avec ces différences :
+
+- étape 1 : lancer seulement `search-service` ;
+- étape 2 : `bash deploy/k8s/components/services-facultatifs/sceller-secrets.sh ~/pub-cert.pem search` ;
+- étape 3 : créer seulement la base `search` ;
+- étape 4 : citer `../../components/services-facultatifs/recherche` et mettre `fonctions: VITE_SEARCH_ENABLED`.
+
+Pour ajouter les autres services plus tard, **remplacer** cette ligne par `../../components/services-facultatifs`.
+
+Activer **dans les 7 jours** qui suivent le déploiement de venue-service : Kafka efface ensuite l'annonce des terrains de
+démo et la carte reste vide. Passé ce délai, changer leurs identifiants d'événement dans `R__demo_data.sql`.
+
 ## Étapes, dans cet ordre
 
 1. **Images.** Dans GitHub, Actions : lancer à la main (« Run workflow », branche `main`) `team-service`,
