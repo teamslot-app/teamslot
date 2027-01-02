@@ -38,6 +38,16 @@
 | SCRUM-95 Mon profil | Modifier son surnom seulement | `ProfilApiTests`, `PlateformeJoueur2.test.tsx` « Mon profil » (teamslot) | CI identity | |
 | SCRUM-82 Chercher un joueur | 30 requêtes/min, réponse minimale (surnom seulement) | `RechercheJoueursApiTests` | CI identity | |
 
+### Ajouts en local (pas encore sur le staging, sauf mention contraire)
+
+| User story | Critère vérifié | Preuve automatique | Où |
+|---|---|---|---|
+| SCRUM-61 Répartir les équipes depuis l'écran | Organisateur seulement, match confirmé et pas commencé ; refus du serveur affiché (le service est déjà sur le staging) | `Repartition.test.tsx` (teamslot), `matchs.test.tsx` (mobile) | CI teamslot, CI mobile |
+| SCRUM-80 Rejoindre une équipe, changer de capitaine | Équipe montrée avant l'envoi de la demande ; brassard transmis après confirmation | `Equipes.test.tsx`, `equipes.test.tsx` (mobile) | CI teamslot, CI mobile |
+| SCRUM-166 Fiabilité d'un joueur qui demande une place | Une seule requête pour tous les joueurs ; jamais le détail des absences d'un autre | `Repartition.test.tsx`, `matchs.test.tsx`, `compte.test.tsx` (mobile) | CI teamslot, CI mobile |
+| SCRUM-51 Discussions sur mobile | Non-participant refusé (403) ; renvoi sans doublon après un échec | `discussions.test.tsx` (mobile) | CI mobile |
+| SCRUM-53 Recherche à proximité sur mobile | Position demandée à l'appui, arrondie avant l'envoi ; refus sans aucun appel | `discussions.test.tsx` (mobile) | CI mobile |
+
 ## 2. Parcours propriétaire et gérant
 
 | User story | Critère vérifié | Preuve automatique | Où | Staging |
@@ -104,7 +114,9 @@ exécution sur staging a trouvé zéro document expiré. Aucune réponse 403 él
 - **Stockage des fichiers** : Garage remplace MinIO (dépôt GitHub de MinIO archivé le 25/04/2026, plus d'images Docker officielles depuis octobre 2025). Garage n'est pas exposé au navigateur : les photos envoyées ne s'affichent pas dans le front sur le staging. Les tests de CI utilisent toujours `cgr.dev/chainguard/minio` épinglée par empreinte.
 - **E2E automatique** : le Job peut démarrer avant que les règles réseau et les nouveaux pods soient prêts ; l'étape 9 a été prouvée par un run manuel (11/12). Les logs du Job sont supprimés au bout d'1 h (`ttlSecondsAfterFinished`) : une preuve doit être copiée tout de suite. L'étape 9 reste en mode `DOSSIER=auto` (ignorée si le stockage répond 503).
 - **Photos de plus de 1 Mo** : la limite nginx du gérant est passée à 6 Mo (#281), mais l'envoi d'une photo de plus de 1 Mo n'a pas été vérifié sur le staging.
-- **Paiement** : simulé (pas de vrai prestataire de paiement).
+- **Paiement** : Stripe Checkout en **mode test** en local (SCRUM-167, `docs/paiement-stripe.md`), aucun argent réel. Sur le staging, Stripe n'est pas configuré : le paiement en ligne y reste **simulé**.
+- **Services facultatifs** : équipes (SCRUM-80), discussions (SCRUM-51), recherche à proximité (SCRUM-53) et statistiques (SCRUM-166) fonctionnent en local, **pas sur le staging**. Leurs manifestes sont prêts mais inactifs (`deploy/k8s/components/services-facultatifs`).
+- **Application mobile** (SCRUM-163) : pas de carte dans la recherche, discussions relues toutes les 5 secondes, pas de notifications push. APK de démo signé avec la clé de debug, non publié sur un store.
 - **Arrêt de nuit d'Azure** (SCRUM-152, SCRUM-160) : les horaires du workflow `marche-arret` partaient avec 16 à 21 h de retard (constat du 15/12, aucun arrêt effectif ; coût mesuré ~0,45 $/jour). SCRUM-160 prévoyait de planifier l'arrêt dans Azure, mais l'abonnement étudiant refuse Azure Automation dans toutes les régions et l'arrêt automatique DevTestLab en denmarkeast (applies du 17/12, rien créé) : `marche-arret` passe donc **chaque heure** et agit selon l'heure réelle du run (VM à 22 h, cluster de 23 h à 7 h, démarrage de 8 h à 10 h UTC). Critère : 2 nuits vérifiées dans le journal d'activité (`Stop`/`Start` du cluster, `Deallocate` de la VM).
 - **Alertes de crédits** (SCRUM-40) : budget et alertes configurés (25, 50, 80 % et prévision à 100 %, envoyées à Aya et Sara), mais **aucune alerte de test n'a été envoyée** (décision d'équipe du 15/12, manque de temps) : la réception n'est pas prouvée.
 - **Defender for Cloud** (SCRUM-40) : niveau gratuit seulement (aucun plan payant). Au 16/12, Azure n'avait encore évalué aucune ressource (« 0 ressource évaluée ») : **pas de score ni de recommandation « Élevée » à présenter**. Captures à ajouter dès que le score existe. Liste des ressources vérifiée (rien hors de `rg-teamslot-staging`, `rg-teamslot-siem`, du groupe `MC_…` d'AKS et de `NetworkWatcherRG`) ; l'IP publique du groupe `MC_…` ne sert qu'au trafic sortant (aucun Service LoadBalancer).

@@ -1,6 +1,7 @@
 name: mobile
 # Application mobile Expo (frontend/apps/mobile) : lint, types et tests à chaque PR qui la touche.
-# Pas d'image ni de déploiement : l'app est construite à part (Expo), cette CI vérifie seulement le code.
+# À chaque PR aussi : bundle Android complet (Metro) et analyse statique mobsfscan (rapport en artefact).
+# L'APK de démo se construit à la main (« Run workflow »), voir le job « apk ».
 on:
   pull_request:
     paths:
@@ -15,6 +16,11 @@ on:
       - 'frontend/packages/shared/**'
       - 'docs/api/**'
   workflow_dispatch:
+    inputs:
+      apk:
+        description: "Construire aussi l'APK de démo"
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -46,3 +52,81 @@ jobs:
       - name: Tests
         working-directory: frontend/apps/mobile
         run: npm test -- --ci
+      # Le code compile pour Android avec tous ses modules (les tests simulent une partie de React Native).
+      - name: Bundle Android
+        working-directory: frontend/apps/mobile
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/bundle"
+
+  # Analyse statique de sécurité (mobsfscan, le moteur de règles de MobSF) sur le code et le manifeste Android généré.
+  # Informative pour l'instant : le rapport se lit avant une démo. Les failles des dépendances sont bloquées par trivy-fs.
+  analyse-statique:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/apps/mobile/package-lock.json
+      - name: Dépendances de l'app mobile
+        working-directory: frontend/apps/mobile
+        run: npm ci
+      - name: Projet Android généré par Expo
+        working-directory: frontend/apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: mobsfscan
+        working-directory: frontend/apps/mobile
+        run: |
+          pipx install mobsfscan==1.2.0
+          mkdir -p "$RUNNER_TEMP/mobsfscan"
+          mobsfscan --no-fail --json -o "$RUNNER_TEMP/mobsfscan/rapport.json" app src android/app/src/main
+      - uses: actions/upload-artifact@v5
+        with:
+          name: mobsfscan-mobile
+          path: ${{ runner.temp }}/mobsfscan/rapport.json
+          retention-days: 30
+
+  # APK de démo, à installer à la main sur un téléphone. Signé avec la clé de debug du modèle Expo : suffisant pour une
+  # démo, jamais pour le Play Store. L'adresse de la passerelle vient de la variable GitHub MOBILE_API_URL ; elle est
+  # lisible dans l'APK, et un artefact d'un dépôt public se télécharge avec un simple compte GitHub.
+  apk:
+    if: github.event_name == 'workflow_dispatch' && inputs.apk
+    needs: verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.MOBILE_API_URL }}
+    steps:
+      - name: Adresse de la passerelle
+        run: |
+          case "$EXPO_PUBLIC_API_URL" in
+            https://*) ;;
+            *) echo "::error::Définir la variable MOBILE_API_URL (adresse https de la passerelle)."; exit 1 ;;
+          esac
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Dépendances
+        run: |
+          (cd frontend/packages/shared && npm ci)
+          (cd frontend/apps/mobile && npm ci)
+      - name: Projet Android généré par Expo
+        working-directory: frontend/apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Construire l'APK
+        working-directory: frontend/apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Empreinte de l'APK
+        working-directory: frontend/apps/mobile/android/app/build/outputs/apk/release
+        run: sha256sum app-release.apk | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: teamslot-demo-apk
+          path: frontend/apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7

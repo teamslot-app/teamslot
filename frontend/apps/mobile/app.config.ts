@@ -25,6 +25,12 @@ const config: ExpoConfig = {
     },
     // Localisation : demandée seulement à l'appui sur « Autour de moi » (terrains/proximite.tsx), jamais en arrière-plan.
     permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
+    // Ajoutées par le modèle Expo, inutiles ici : superposition d'écran et accès aux fichiers du téléphone.
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
   },
   plugins: [
     'expo-router',

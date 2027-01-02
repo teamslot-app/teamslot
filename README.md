@@ -14,12 +14,23 @@ Deux plateformes sur le même backend et les mêmes comptes :
 
 - **Joueurs** (`frontend/apps/teamslot`) : trouver un terrain partout au Maroc, réserver un créneau d'1 h (prix
   calculé par le serveur, chasubles en option), ajouter ses amis au match, ouvrir des places aux joueurs du coin,
-  demander à rejoindre un match ouvert, payer (en ligne ou sur place, par le responsable), recevoir des notifications.
+  demander à rejoindre un match ouvert, répartir les deux équipes, payer (en ligne ou sur place, par le responsable),
+  recevoir des notifications, puis saisir le score et voter pour le joueur du match (MVP).
 - **Gérants de terrain** (`frontend/apps/gerant`) : créer un compte, envoyer le dossier du terrain (description,
   localisation, photos, patente), puis, une fois le dossier validé, publier ses créneaux, voir ses réservations et
   confirmer les paiements reçus sur place.
 
-Prévu mais pas encore livré : les équipes, les défis entre équipes et le vote du joueur du match (MVP).
+Une **application mobile joueur** (`frontend/apps/mobile`, Expo, ADR-020) reprend les écrans de la plateforme joueur.
+
+Quatre services facultatifs, livrés en local (profils docker-compose) et **pas encore déployés sur le staging**
+(`deploy/k8s/components/services-facultatifs`) :
+
+| Fonction | Service | Profil |
+|---|---|---|
+| Équipes et invitations (nécessaires aux défis entre équipes) | `team-service` | `teams` |
+| Discussions des matchs | `messaging-service` | `chat` |
+| Recherche à proximité, avec carte sur le web | `search-service` | `search` |
+| Statistiques des joueurs et des équipes | `review-service` | `review` |
 
 ## Ce que l'équipe veut apprendre
 - Microservices Spring Boot et Kafka, une base de données adaptée à chaque service
