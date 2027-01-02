@@ -3,6 +3,7 @@ import type { Api } from '@teamslot/shared'
 
 import { api } from '../api'
 import { INDISPONIBLE } from '../matchs/commun'
+import { payerEnLigne } from '../matchs/paiementEnLigne'
 import type { Montant } from './donnees'
 
 export { INDISPONIBLE }
@@ -14,7 +15,7 @@ export type ResultatReservation =
   { type: 'ok'; matchId: string } | { type: 'erreur'; message: string }
 
 export type ResultatPaiement =
-  { type: 'ok' } | { type: 'pas-pret' } | { type: 'erreur'; message: string }
+  { type: 'ok' } | { type: 'stripe' } | { type: 'pas-pret' } | { type: 'erreur'; message: string }
 
 /** Messages repris du web (SCRUM-97 pour les deux 409). */
 export function messageReservation(statut: number, erreur: unknown): string {
@@ -75,7 +76,8 @@ export async function reserverCreneau(
 }
 
 /**
- * POST /api/v1/payments/{matchId}/online ou /on-site, sans corps donc sans montant.
+ * En ligne : page Stripe (« stripe », le match n'est pas encore réglé) ou paiement simulé, voir payerEnLigne.
+ * Sur place : POST /on-site. Jamais de corps, donc jamais de montant.
  * 404 : payment-service crée le paiement à la réception de match.created, quelques secondes plus tard.
  */
 export async function payerMatch(
@@ -85,11 +87,15 @@ export async function payerMatch(
 ): Promise<ResultatPaiement> {
   try {
     const options = { params: { path: { matchId } } }
-    const { data, response } =
+    const { redirige, response } =
       mode === 'online'
-        ? await client.payment.POST('/api/v1/payments/{matchId}/online', options)
-        : await client.payment.POST('/api/v1/payments/{matchId}/on-site', options)
-    if (data) return { type: 'ok' }
+        ? await payerEnLigne(matchId, client)
+        : {
+            redirige: false,
+            ...(await client.payment.POST('/api/v1/payments/{matchId}/on-site', options)),
+          }
+    if (redirige) return { type: 'stripe' }
+    if (response.ok) return { type: 'ok' }
     if (response.status === 404) return { type: 'pas-pret' }
     return { type: 'erreur', message: messagePaiement(response.status) }
   } catch {

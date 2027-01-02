@@ -108,6 +108,10 @@ export default function Reservation() {
     if (resultat.type === 'ok') {
       setPaiement({ type: 'ok', mode })
       if (await animationsPermises()) setFete(true)
+    } else if (resultat.type === 'stripe') {
+      // La page Stripe est ouverte : la page du match attend la confirmation du serveur.
+      setPaiement({ type: 'choix' })
+      router.push({ pathname: '/matchs/[matchId]', params: { matchId, paiement: 'stripe' } })
     } else setPaiement(resultat)
   }
 
@@ -246,7 +250,9 @@ export default function Reservation() {
             {paiement.type !== 'ok' ? (
               <>
                 <View style={styles.option}>
-                  <Texte style={styles.petit}>Le match est confirmé tout de suite.</Texte>
+                  <Texte style={styles.petit}>
+                    Le match est confirmé dès que le paiement est reçu.
+                  </Texte>
                   <Bouton
                     libelle="Payer en ligne"
                     desactive={paiement.type === 'envoi'}
