@@ -159,6 +159,42 @@ class MyMatchesTests {
         mesMatchs(moi).andExpect(jsonPath("$.length()").value(50));
     }
 
+    // SCRUM-165 : matchs joués, pour retrouver le score et le vote du joueur du match
+
+    private ResultActions joues(UUID qui) throws Exception {
+        return mvc.perform(get("/api/v1/matches").param("period", "played").with(appelant(qui)));
+    }
+
+    @Test
+    void matchs_joues_du_plus_recent_au_plus_ancien_sans_annules_ni_impayes_ni_a_venir() throws Exception {
+        UUID ancien = matchDe(moi, "CONFIRMED", dansJours(-9));
+        UUID hier = matchDe(autre, "CONFIRMED", dansJours(-1));
+        donnees().ajouterParticipant(hier, moi, null, "CONFIRMED", autre);
+        UUID enCours = matchDe(moi, "CONFIRMED", Instant.now().minus(30, ChronoUnit.MINUTES));
+        matchDe(moi, "CANCELLED", dansJours(-2));
+        matchDe(moi, "PENDING_PAYMENT", dansJours(-2));
+        matchDe(moi, "CONFIRMED", dansJours(1));
+
+        joues(moi)
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].id").value(enCours.toString()))
+                .andExpect(jsonPath("$[1].id").value(hier.toString()))
+                .andExpect(jsonPath("$[2].id").value(ancien.toString()));
+    }
+
+    @Test
+    void matchs_joues_jamais_ceux_des_autres_et_periode_inconnue_400() throws Exception {
+        UUID refuse = matchDe(autre, "CONFIRMED", dansJours(-1));
+        donnees().ajouterParticipant(refuse, moi, null, "DECLINED", autre);
+
+        joues(moi).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/matches").param("period", "toutes").with(appelant(moi)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/matches").param("period", "played")).andExpect(status().isUnauthorized());
+    }
+
     // Détail d'un match : 404 pour les autres (même réponse qu'un match inexistant)
 
     @Test

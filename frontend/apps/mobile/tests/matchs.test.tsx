@@ -95,6 +95,25 @@ it('mes matchs : une rangée par match, avec le nom du terrain et le statut', as
   expect(router.push).toHaveBeenCalledWith('/matchs/m1')
 })
 
+it('mes matchs : les matchs joués restent là pour le score et le vote, une seule fois', async () => {
+  const ilYa = (heures: number) => new Date(Date.now() - heures * 3600_000).toISOString()
+  const enCours = { ...MATCH, id: 'm3', status: 'CONFIRMED', startsAt: ilYa(0.5) }
+  routes.push((url, requete) =>
+    requete.method === 'GET' && url.pathname === '/api/v1/matches'
+      ? json(
+          url.searchParams.get('period') === 'played'
+            ? [enCours, { ...enCours, id: 'm4', startsAt: ilYa(30) }]
+            : [enCours],
+        )
+      : null,
+  )
+  await render(<MesMatchs />)
+
+  expect(await screen.findByRole('header', { name: 'Matchs joués' })).toBeTruthy()
+  expect(screen.getAllByText('Score et vote du MVP →')).toHaveLength(1)
+  expect(screen.getAllByText('Voir le résultat →')).toHaveLength(1)
+})
+
 it('mes matchs : liste vide, lien vers les terrains', async () => {
   routes.push(chemin('GET', '/api/v1/matches', () => json([])))
   await render(<MesMatchs />)

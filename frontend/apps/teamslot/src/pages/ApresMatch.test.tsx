@@ -116,6 +116,17 @@ describe('Après le match', () => {
     expect(appels.find((a) => a.cle === 'POST /api/v1/matches/m1/result')?.corps).toEqual({ scoreA: 3, scoreB: 2 })
   })
 
+  it('le vote montre le surnom des joueurs avec compte', async () => {
+    serveur({
+      'GET /api/v1/matches/m1/competition': () => json(ETAT),
+      'GET /api/v1/users/summaries': () => json([{ id: 'u2', displayName: 'Sara', hasPhoto: false }]),
+    })
+    rendre()
+    expect(await screen.findByRole('radio', { name: 'Sara' })).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: 'Joueur 01' })).toBeNull()
+    expect(screen.queryByRole('radio', { name: 'Toi' })).toBeNull()
+  })
+
   it('vote clos : affiche le MVP ; avant le match : annonce l’ouverture ; refus du serveur : rien', async () => {
     serveur({
       'GET /api/v1/matches/m1/competition': () =>

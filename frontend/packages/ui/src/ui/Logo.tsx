@@ -1,16 +1,11 @@
 import { Link } from 'react-router-dom'
+import logo from './logo-teamslot.svg'
 
-/** Le nom, et la marque de la maquette Figma : un ballon stylisé (cercle citron et trois points). */
+/** Le logo de l'équipe : un terrain dont les lignes dessinent un T, et le nom. Fichier d'origine, non retouché. */
 export default function Logo({ gerant = false }: { gerant?: boolean }) {
   return (
-    <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 font-titre text-xl font-bold tracking-tight text-papier">
-      <svg aria-hidden="true" viewBox="0 0 28 28" className="size-7 fill-citron stroke-citron">
-        <circle cx="14" cy="14" r="12.5" fill="none" strokeWidth="2" />
-        <circle cx="8.5" cy="12" r="2" stroke="none" />
-        <circle cx="19.5" cy="12" r="2" stroke="none" />
-        <circle cx="14" cy="19.5" r="2" stroke="none" />
-      </svg>
-      TeamSlot
+    <Link to="/" className="inline-flex min-h-11 shrink-0 items-center gap-2.5">
+      <img src={logo} alt="TeamSlot" width={1052} height={200} className="h-7 w-auto sm:h-8" />
       {gerant && <span className="border border-citron px-1.5 py-0.5 text-xs font-semibold tracking-widest text-citron uppercase">Gérant</span>}
     </Link>
   )

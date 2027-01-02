@@ -15,18 +15,23 @@ import { EnTetePage } from '../../../src/ui/EnTetePage'
 import { Lien } from '../../../src/ui/Lien'
 import { Texte } from '../../../src/ui/Texte'
 
+// Créneau d'une heure, puis 24 h (docs/api/match.yaml) ; le serveur décide.
+const VOTE_OUVERT_MS = 25 * 3600_000
+const debut = (m: Match) => new Date(m.startsAt ?? 0).getTime()
+
 const FUSEAU = 'Africa/Casablanca'
 /** Morceaux de date à Marrakech, pour le bloc « calendrier » d'une rangée : jour de la semaine, numéro, mois. */
 const morceau = (iso: string, o: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: FUSEAU }).format(new Date(iso))
 
 /**
- * Mes matchs, repris du web (pages/MesMatchs.tsx, SCRUM-77) : les matchs à venir que j'organise ou où je suis
- * inscrit ; les annulés restent affichés, barrés. Aucun identifiant envoyé : le serveur lit le jeton.
+ * Mes matchs, repris du web (pages/MesMatchs.tsx, SCRUM-77) : les matchs que j'organise ou où je suis
+ * inscrit, à venir puis joués (SCRUM-165 : score et vote) ; les annulés restent affichés, barrés. Aucun identifiant envoyé : le serveur lit le jeton.
  */
 export default function MesMatchs() {
   // undefined : chargement ; null : erreur
-  const [matchs, setMatchs] = useState<Match[] | null | undefined>(undefined)
+  const [lus, setMatchs] = useState<Match[] | null | undefined>(undefined)
+  const [joues, setJoues] = useState<{ liste: Match[]; luA: number }>({ liste: [], luA: 0 })
   const [essai, setEssai] = useState(0)
   const noms = useNomsTerrains()
 
@@ -40,11 +45,23 @@ export default function MesMatchs() {
       .catch(() => {
         if (actif) setMatchs(null)
       })
+    // En cas d'échec, la page reste utilisable sans les matchs joués.
+    api()
+      .match.GET('/api/v1/matches', { params: { query: { period: 'played' } } })
+      .then(({ data }) => {
+        const luA = Date.now()
+        if (actif && data)
+          setJoues({ liste: data.filter((m) => m.startsAt && debut(m) <= luA), luA })
+      })
+      .catch(() => undefined)
     return () => {
       actif = false
     }
   }, [essai])
 
+  // Un match en cours est dans les deux listes du serveur : on le montre une fois, avec son vote.
+  const matchs = lus && lus.filter((m) => !joues.liste.some((j) => j.id === m.id))
+  const premierJoue = joues.liste[0]?.id
   const actifs = matchs?.filter((m) => m.status !== 'CANCELLED') ?? []
   const aRegler = actifs.filter((m) => m.status === 'PENDING_PAYMENT').length
 
@@ -94,7 +111,7 @@ export default function MesMatchs() {
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <FlatList
-        data={matchs ?? []}
+        data={[...(matchs ?? []), ...joues.liste]}
         refreshing={essai > 0 && matchs === undefined}
         onRefresh={() => {
           setMatchs(undefined)
@@ -110,11 +127,18 @@ export default function MesMatchs() {
             : 'Match'
           const ou = (m.venueId && noms.get(m.venueId)) ?? 'Terrain'
           const statut = STATUTS[m.status] ?? m.status
-          return (
+          const joue = joues.liste.includes(m)
+          const voteOuvert = joue && joues.luA < debut(m) + VOTE_OUVERT_MS
+          const action = voteOuvert
+            ? 'Score et vote du MVP'
+            : joue
+              ? 'Voir le résultat'
+              : 'Voir le match'
+          const rangee = (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${quand}, ${ou}, ${statut}`}
-              accessibilityHint="Voir le match"
+              accessibilityHint={action}
               onPress={() => router.push(`/matchs/${m.id}`)}
               style={({ pressed }) => [
                 styles.rangee,
@@ -134,9 +158,21 @@ export default function MesMatchs() {
                 <Texte style={styles.petit}>
                   {ou} · {statut}
                 </Texte>
-                <Text style={styles.voir}>Voir le match →</Text>
+                <Text style={styles.voir}>{action} →</Text>
               </View>
             </Pressable>
+          )
+          if (m.id !== premierJoue) return rangee
+          return (
+            <View>
+              <Text accessibilityRole="header" style={styles.titreJoues}>
+                Matchs joués
+              </Text>
+              <Texte style={styles.petit}>
+                Saisis le score et vote pour le joueur du match, jusqu’à 24 h après la fin.
+              </Texte>
+              {rangee}
+            </View>
           )
         }}
       />
@@ -150,6 +186,12 @@ const styles = StyleSheet.create({
   resume: { marginTop: 16, fontSize: 14 },
   etat: { marginTop: 32, gap: 16 },
   vide: { color: couleurs.papier, fontFamily: polices.titre, fontSize: 26 },
+  titreJoues: {
+    marginTop: 40,
+    color: couleurs.papier,
+    fontFamily: polices.titre,
+    fontSize: 26,
+  },
   rangee: {
     flexDirection: 'row',
     alignItems: 'center',

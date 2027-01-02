@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEstAdmin } from '../auth/role'
 import { useAuth } from '@teamslot/ui/auth/useAuth'
@@ -12,8 +12,9 @@ const lien = ({ isActive }: { isActive: boolean }) =>
 /**
  * Cadre des pages réservées aux utilisateurs connectés. SCRUM-154 : Mes matchs, Profil et la cloche des
  * notifications (nombre de non lues, relu à chaque changement de page ; pas d'appel en boucle).
+ * « children » : pour une page publique (Recherche) qui montre ce menu quand on est connecté.
  */
-export default function Layout() {
+export default function Layout({ children }: { children?: ReactNode }) {
   const { seDeconnecter } = useAuth()
   // SCRUM-162 : lien « Administration » seulement pour un jeton ADMIN (affichage ; le serveur décide de l'accès)
   const admin = useEstAdmin()
@@ -37,9 +38,9 @@ export default function Layout() {
     <div className="relative isolate min-h-svh">
       <FondVivant />
       <header className="border-b border-sauge/15 bg-nuit/70">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-5 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-5 xl:gap-x-5 py-3 sm:px-8">
           <Logo />
-          <div className="order-2 ml-auto flex items-center gap-4 lg:order-3 lg:ml-0">
+          <div className="order-2 ml-auto flex items-center gap-4 xl:order-3 xl:ml-0">
             <NavLink
               to="/notifications"
               className={lien}
@@ -60,7 +61,7 @@ export default function Layout() {
               aria-expanded={menuOuvert}
               aria-controls={idMenu}
               onClick={() => setMenuOuvert((o) => !o)}
-              className="inline-flex min-h-11 items-center gap-2 font-semibold text-papier lg:hidden"
+              className="inline-flex min-h-11 items-center gap-2 font-semibold text-papier xl:hidden"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 fill-none stroke-current" strokeWidth="2">
                 {menuOuvert ? (
@@ -76,7 +77,7 @@ export default function Layout() {
             id={idMenu}
             aria-label="Navigation principale"
             onClick={() => setMenuOuvert(false)}
-            className={`order-3 w-full flex-col border-t border-sauge/15 py-2 lg:order-2 lg:ml-auto lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-x-6 lg:border-0 lg:py-0 ${
+            className={`order-3 w-full flex-col border-t border-sauge/15 py-2 xl:order-2 xl:ml-auto xl:flex xl:w-auto xl:flex-row xl:items-center xl:gap-x-4 xl:text-sm xl:border-0 xl:py-0 ${
               menuOuvert ? 'flex' : 'hidden'
             }`}
           >
@@ -110,7 +111,7 @@ export default function Layout() {
           </nav>
         </div>
       </header>
-      <Outlet />
+      {children ?? <Outlet />}
       <p className="sr-only">
         <Link to="/">Accueil</Link>
       </p>

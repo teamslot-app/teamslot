@@ -147,6 +147,6 @@ describe('accueil', () => {
     expect(container.querySelector('.sphere-css')?.getAttribute('aria-hidden')).toBe('true')
     expect(container.querySelector('.coup-d-envoi')).toBeNull()
     expect(screen.queryByText(/Fais défiler/)).toBeNull()
-    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('img:not([alt="TeamSlot"])')).toBeNull() // seul le logo est une image
   })
 })
