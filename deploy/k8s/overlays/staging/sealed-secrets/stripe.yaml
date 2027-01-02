@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: stripe
+  namespace: staging
+spec:
+  encryptedData:
+    STRIPE_SECRET_KEY: AgBBT8GbLV1oEVjCRY5Anppysnjp+jR7NeiVU7TFsxfKU+wjXdBOTMv2HhUmxojZnrJ3FywcT56TwlzUtRY+ZDIBx8r2jY3CGkO8I9gQBEy9VCIJjqBtca/7NzNzzPoEJkiN3aC9UhLhZGgptIGksYx7gIuAFvAYY02ZhRJy/oJboW9KNGoZf+XnDv8cuhLLWgSjjrouYVEgY9pMT5wKqU7XEZ8R94vUvjMYNGJRZV/pvKCJNQtb0l6L8VlckQK8ZArHYS5sJRI4wgnu48ce0QZ+izqbl3QGYprIZFszKv0FjbxdtBtwS179ri0Qt1/d28KGiEEu+ldZhnSJUg3Q/d/+z/qajYPyYy4eb4YtbO81+UagucB6MaQfcL0obW875pcrekpF9QTlFhgYMgOzHMAXD18admReoFE1jWo0CXP/c1qIGE3f45LBBBm+YbucQB8a/eyHuBbtUaCqg0CcNFpKE9yGBBTT6Xs7RXV7A95xuFUvwc78Zd9c4XPBjWdPP6iUIEA95sLTX2p9Guw22FAeSVYr3SdAYVNAEP9VH/hF+WZRKmk582aLjenclATIvEENlv2I0KJr+zS6qhiWgfdJe3GB69dxVfAq6xT02nKWl0zsnCEk6xYFRdAszWM8lhnAtgXtj1VVXpYOlngFT31Wp6mRhTHIwYpSH7JO2NQe4lBM006MY/xdbwFM4mya7wc01zOKP4P2cy5Z6y7GiGrIWExJnvUkpHJBnlim2UMcNuqFipzWxMCqfsastQA6Sz4Xm3HcT0UhtrdrkH4qSOtRBkP2/KOiM4hnou/qqO/Geemq3XnodXJ1aCtuJCHSJkZRHWEEzpdznH0znQ==
+  template:
+    metadata:
+      name: stripe
+      namespace: staging

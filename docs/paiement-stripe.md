@@ -46,9 +46,33 @@ Stripe est configuré, l'ancien paiement simulé `/online` répond 409 `checkout
 
 Cartes utiles : `4000 0000 0000 9995` (refusée, fonds insuffisants), `4000 0025 0000 3155` (3-D Secure).
 
-## En cluster ou sur le serveur de démo
+## Sans webhook : le service interroge Stripe
 
-Mettre `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` dans un secret (jamais dans le dépôt), `FRONT_URL` sur
-l'adresse publique du web, et déclarer dans le tableau de bord Stripe (Developers → Webhooks) un endpoint
-`https://<adresse publique>/api/v1/payments/webhooks/stripe` pour les événements `checkout.session.completed` et
-`checkout.session.async_payment_succeeded`. Le secret de signature de cet endpoint remplace celui de `stripe listen`.
+Un staging privé (Tailscale) n'est pas joignable par Stripe, donc son webhook n'arrive jamais. payment-service lit
+alors lui-même les sessions ouvertes (`GET /v1/checkout/sessions/{id}`) : toutes les 4 secondes au début, puis de moins
+en moins souvent, pendant 25 h. La confirmation est la même que celle du webhook (montant et devise vérifiés, une
+seule fois même si les deux arrivent). En local, `stripe listen` et `STRIPE_WEBHOOK_SECRET` deviennent facultatifs.
+
+## Sur le staging
+
+Sans le secret `stripe`, le paiement en ligne reste simulé. Pour l'activer :
+
+1. Dans le tableau de bord Stripe, en **mode test** : Developers → API keys, copier la clé secrète `sk_test_…`. Ne
+   l'envoyer à personne, ni dans un message, ni dans Jira.
+2. Depuis la racine du dépôt, avec le certificat **public** du cluster :
+   `bash deploy/k8s/overlays/staging/sceller-stripe.sh ~/pub-cert.pem`. La clé se colle sans s'afficher.
+3. Commiter les deux fichiers indiqués, ouvrir la PR. Après la fusion, payment-service redémarre seul.
+4. Réserver, « Payer en ligne », carte `4242 4242 4242 4242`, date future, CVC quelconque : retour sur le match,
+   « Confirmé » quelques secondes après.
+
+Un SealedSecret ne se déchiffre que sur le cluster dont vient le certificat : en refaire un pour AKS.
+
+L'E2E choisit le paiement sur place quand Stripe est actif : la page de Stripe ne se remplit pas depuis un script.
+
+**Désactiver** : retirer `sealed-secrets/stripe.yaml` de l'overlay et changer l'annotation `teamslot.ma/stripe`.
+
+## Sur un serveur public
+
+Même secret, avec en plus `STRIPE_WEBHOOK_SECRET`, et un endpoint déclaré chez Stripe (Developers → Webhooks) :
+`https://<adresse publique>/api/v1/payments/webhooks/stripe`, événements `checkout.session.completed` et
+`checkout.session.async_payment_succeeded`.

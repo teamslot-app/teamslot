@@ -10,6 +10,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.util.UUID;
 import ma.teamslot.payment.application.OnlinePaymentGateway.Checkout;
+import ma.teamslot.payment.application.OnlinePaymentGateway.Reglement;
 import ma.teamslot.payment.domain.Payment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -43,6 +44,25 @@ class StripeGatewayTest {
 
         assertThat(c.sessionId()).isEqualTo("cs_test_1");
         assertThat(c.url()).startsWith("https://checkout.stripe.com/");
+        stripe.verify();
+    }
+
+    @Test
+    void lit_le_reglement_d_une_session_payee_et_rien_pour_une_session_ouverte() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer stripe = MockRestServiceServer.bindTo(builder).build();
+        stripe.expect(requestTo("https://api.stripe.test/v1/checkout/sessions/cs_1"))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("Authorization", "Bearer sk_test_123"))
+                .andRespond(withSuccess("{\"payment_status\":\"paid\",\"amount_total\":18000,\"currency\":\"mad\","
+                        + "\"payment_intent\":\"pi_1\"}", MediaType.APPLICATION_JSON));
+        stripe.expect(requestTo("https://api.stripe.test/v1/checkout/sessions/cs_2"))
+                .andRespond(withSuccess("{\"payment_status\":\"unpaid\",\"amount_total\":18000,\"currency\":\"mad\","
+                        + "\"payment_intent\":null}", MediaType.APPLICATION_JSON));
+        StripeGateway passerelle = new StripeGateway(config, builder);
+
+        assertThat(passerelle.lireReglement("cs_1")).contains(new Reglement(18000, "mad", "pi_1"));
+        assertThat(passerelle.lireReglement("cs_2")).isEmpty();
         stripe.verify();
     }
 

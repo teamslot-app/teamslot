@@ -2,6 +2,8 @@ package ma.teamslot.payment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -11,12 +13,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.util.HexFormat;
+import java.util.Optional;
 import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import ma.teamslot.payment.application.OnlinePaymentGateway;
 import ma.teamslot.payment.application.OnlinePaymentGateway.Checkout;
+import ma.teamslot.payment.application.OnlinePaymentGateway.Reglement;
 import ma.teamslot.payment.application.RefundService;
+import ma.teamslot.payment.application.StripeVerification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +36,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Paiement en ligne réel (Stripe Checkout, mode test) : la passerelle Stripe est remplacée, le webhook est signé. */
-@SpringBootTest(properties = "teamslot.stripe.webhook-secret=whsec_test")
+@SpringBootTest(properties = {"teamslot.stripe.webhook-secret=whsec_test", "teamslot.stripe.verification-ms=3600000"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class StripeCheckoutTests {
@@ -42,6 +47,7 @@ class StripeCheckoutTests {
     @Autowired JdbcClient jdbc;
     @Autowired RefundService remboursement;
     @Autowired TransactionTemplate transaction;
+    @Autowired StripeVerification verification;
     @MockitoBean OnlinePaymentGateway passerelle;
 
     private UUID payeur;
@@ -135,6 +141,52 @@ class StripeCheckoutTests {
 
         verify(passerelle).rembourser("pi_test_1");
         assertThat(statut()).isEqualTo("REFUNDED");
+    }
+
+    // Sans webhook (staging privé) : le service demande lui-même à Stripe
+
+    @Test
+    void sans_webhook_la_session_reglee_chez_stripe_complete_le_paiement_une_seule_fois() throws Exception {
+        appeler(payeur).andExpect(status().isOk());
+        when(passerelle.lireReglement("cs_test_1")).thenReturn(Optional.empty());
+        verification.verifier();
+        assertThat(statut()).isEqualTo("PENDING");
+
+        when(passerelle.lireReglement("cs_test_1")).thenReturn(Optional.of(new Reglement(30000, "mad", "pi_test_1")));
+        jdbc.sql("UPDATE stripe_checkouts SET last_checked_at = NULL").update();
+        verification.verifier();
+        verification.verifier();
+        String corps = evenement("cs_test_1", 30000, "mad");
+        webhook(corps, signer(corps)).andExpect(status().isOk());
+
+        assertThat(statut()).isEqualTo("COMPLETED");
+        assertThat(nombreEvenements()).isEqualTo(1);
+        verify(passerelle, times(2)).lireReglement("cs_test_1"); // plus lue une fois payée
+    }
+
+    @Test
+    void autre_montant_chez_stripe_panne_ou_stripe_inactif_rien_ne_change() throws Exception {
+        appeler(payeur).andExpect(status().isOk());
+        when(passerelle.lireReglement(any())).thenReturn(Optional.of(new Reglement(100, "mad", "pi_test_1")));
+        verification.verifier();
+        jdbc.sql("UPDATE stripe_checkouts SET last_checked_at = NULL").update();
+        when(passerelle.lireReglement(any())).thenThrow(new IllegalStateException("panne"));
+        verification.verifier();
+
+        assertThat(statut()).isEqualTo("PENDING");
+        assertThat(nombreEvenements()).isZero();
+    }
+
+    @Test
+    void stripe_inactif_ou_session_de_plus_de_25_h_jamais_lue() throws Exception {
+        appeler(payeur).andExpect(status().isOk());
+        jdbc.sql("UPDATE stripe_checkouts SET created_at = now() - INTERVAL '26 hours'").update();
+        verification.verifier();
+        jdbc.sql("UPDATE stripe_checkouts SET created_at = now()").update();
+        when(passerelle.actif()).thenReturn(false);
+        verification.verifier();
+
+        verify(passerelle, never()).lireReglement(any());
     }
 
     private ResultActions appeler(UUID appelant) throws Exception {
