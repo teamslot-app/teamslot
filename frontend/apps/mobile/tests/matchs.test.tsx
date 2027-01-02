@@ -282,3 +282,33 @@ it('défi : l’organisateur capitaine lance un défi public', async () => {
   const envoi = requetes.find((r) => r.method === 'POST' && r.url.endsWith('/challenge'))
   expect(await envoi?.clone().json()).toEqual({ teamId: 't1', visibility: 'PUBLIC' })
 })
+
+it('organisateur : répartir les équipes, puis le côté de chaque joueur', async () => {
+  mockParametres = { matchId: 'm1' }
+  let reparti = false
+  routes.push(
+    chemin('GET', '/api/v1/matches/m1', () =>
+      json({
+        ...MATCH,
+        status: 'CONFIRMED',
+        startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+      }),
+    ),
+    chemin('GET', '/api/v1/matches/m1/join-requests', () => json([])),
+    chemin('GET', '/api/v1/matches/m1/participants', () =>
+      json([{ id: 'p1', guestName: 'Yassir', side: reparti ? 'A' : undefined }]),
+    ),
+    chemin('POST', '/api/v1/matches/m1/split', () => {
+      reparti = true
+      return json({ matchId: 'm1', strategy: 'random', sideA: [], sideB: [] })
+    }),
+  )
+  await render(<PageMatch />)
+
+  await fireEvent.press(await screen.findByRole('button', { name: 'Répartir les équipes' }))
+
+  expect(await screen.findByText('Équipes tirées au sort.')).toBeOnTheScreen()
+  expect(await screen.findByText(/côté A/)).toBeOnTheScreen()
+  const tirage = requetes.find((r) => r.url.includes('/split'))
+  expect(tirage?.url).toMatch(/\?strategy=random$/)
+})

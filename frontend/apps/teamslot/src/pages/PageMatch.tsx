@@ -6,6 +6,7 @@ import { formatChiffre, formatHeure, formatJour } from '../format'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../matchs/commun'
 import ApresMatch from '../matchs/ApresMatch'
 import Defi from '../matchs/Defi'
+import Repartition from '../matchs/Repartition'
 import { lireRetourStripe, payerEnLigne } from '../matchs/paiementEnLigne'
 import { trouverTerrain, type Terrain } from '../terrains/donnees'
 import Alerte from '@teamslot/ui/ui/Alerte'
@@ -64,6 +65,7 @@ export default function PageMatch() {
   const [acceptation, setAcceptation] = useState<Action>({ type: 'repos' })
   const [annulation, setAnnulation] = useState<'repos' | 'confirmer' | 'envoi' | 'fait'>('repos')
   const [erreurAnnulation, setErreurAnnulation] = useState<string | null>(null)
+  const [ouvertA] = useState(() => Date.now()) // heure d'ouverture de la page : le tirage se fait avant le match
   const idPlaces = useId()
 
   useEffect(() => {
@@ -205,6 +207,7 @@ export default function PageMatch() {
 
   const fin = m.startsAt ? new Date(new Date(m.startsAt).getTime() + UNE_HEURE).toISOString() : null
   const joueurs = participants?.donnees ?? null
+  const aVenir = m.startsAt != null && new Date(m.startsAt).getTime() > ouvertA
 
   return (
     <Cadre
@@ -277,6 +280,15 @@ export default function PageMatch() {
               </form>
             )}
           </Section>
+
+          {!annule && organisateur && aVenir && joueurs && (confirme || m.status === 'CONFIRMED') && (
+            <Repartition
+              matchId={matchId}
+              participants={joueurs}
+              surReparti={recharger}
+              section={(titre, contenu) => <Section titre={titre}>{contenu}</Section>}
+            />
+          )}
 
           {!annule && organisateur && (
             <Defi
