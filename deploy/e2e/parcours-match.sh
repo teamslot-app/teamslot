@@ -11,6 +11,7 @@
 set -u
 
 API="${API:-http://gateway}"
+STOCKAGE="${STOCKAGE:-http://garage:3900}"
 TERRAIN="${TERRAIN:-a1000000-0000-4000-8000-000000000001}" # Terrain Démo Guéliz (profil demo de venue-service)
 # SCRUM-144 : étape 9 (dossier de terrain). auto = ignorée si le stockage répond 503 (Garage absent, SCRUM-145) ;
 # oui = 503 compte comme un échec (à mettre dans e2e-job.yaml quand Garage est dans le cluster) ; non = ignorée.
@@ -339,9 +340,11 @@ fichier() {
   corps=$(cat "$REPONSE" 2>/dev/null)
 }
 # lien URL -> GET direct (sans passerelle) du lien de stockage, code dans $code, début du contenu dans $corps
+# Le lien est signé pour l'adresse publique, que le Job ne joint pas : on appelle Garage en gardant le Host signé.
 lien() {
   : > "$REPONSE"
-  code=$(curl -s -o "$REPONSE" -w '%{http_code}' --max-time 30 "$1")
+  reste=${1#*://}
+  code=$(curl -s -o "$REPONSE" -w '%{http_code}' --max-time 30 -H "Host: ${reste%%/*}" "$STOCKAGE/${reste#*/}")
   corps=$(head -c 5 "$REPONSE" 2>/dev/null)
 }
 if [ "$DOSSIER" = non ]; then
