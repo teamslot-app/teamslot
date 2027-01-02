@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
@@ -61,10 +62,34 @@ class RechercheJoueursApiTests {
         List<Map<String, Object>> trouves = liste(reponse);
         assertThat(trouves.stream().map(t -> t.get("displayName")).toList()).containsExactly(p + "a", p + "b");
         assertThat(trouves.stream().map(t -> t.get("id")).toList()).containsExactly(a.id(), b.id());
-        assertThat(trouves).allSatisfy(t -> assertThat(t.keySet()).containsExactlyInAnyOrder("id", "displayName"));
+        assertThat(trouves).allSatisfy(t -> assertThat(t.keySet()).containsExactlyInAnyOrder("id", "displayName", "hasPhoto"));
         assertThat(reponse.body()).doesNotContain(a.phone()).doesNotContain(b.phone())
                 .doesNotContainIgnoringCase("phone").doesNotContainIgnoringCase("email");
         assertThat(reponse.headers().firstValue("Cache-Control").orElse("")).contains("no-store");
+    }
+
+    @Test
+    void deuxLettresSuffisent_pourLesSuggestions() throws Exception {
+        Compte moi = nouveauCompte(prefixe());
+
+        assertThat(chercher(moi.jeton(), "la").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void parIdentifiants_surnomsSeulement_etInconnusAbsents() throws Exception {
+        Compte moi = nouveauCompte(prefixe());
+        String surnom = prefixe();
+        Compte ami = nouveauCompte(surnom);
+
+        HttpResponse<String> reponse = appel("/api/v1/users/summaries?ids=" + ami.id() + "," + UUID.randomUUID(),
+                moi.jeton());
+
+        assertThat(reponse.statusCode()).isEqualTo(200);
+        assertThat(liste(reponse)).singleElement().satisfies(j -> assertThat(j)
+                .containsOnly(Map.entry("id", ami.id()), Map.entry("displayName", surnom), Map.entry("hasPhoto", false)));
+        String tropDIdentifiants = "00000000-0000-0000-0000-000000000000,".repeat(21).replaceAll(",$", "");
+        assertThat(appel("/api/v1/users/summaries?ids=" + tropDIdentifiants, moi.jeton()).statusCode()).isEqualTo(400);
+        assertThat(appel("/api/v1/users/summaries?ids=" + ami.id(), null).statusCode()).isEqualTo(401);
     }
 
     @Test
@@ -94,7 +119,7 @@ class RechercheJoueursApiTests {
     void texteManquantTropCourtOuTropLong_400() throws Exception {
         Compte moi = nouveauCompte(prefixe());
 
-        for (String refuse : new String[] {"ab", "  ab  ", "", "a".repeat(41)}) {
+        for (String refuse : new String[] {"a", "  a  ", "", "a".repeat(41)}) {
             HttpResponse<String> reponse = chercher(moi.jeton(), refuse);
             assertThat(reponse.statusCode()).as("[" + refuse + "]").isEqualTo(400);
             assertThat(json(reponse)).containsEntry("type", "https://teamslot.app/problems/invalid-search");
@@ -103,11 +128,11 @@ class RechercheJoueursApiTests {
     }
 
     @Test
-    void limite30parMinute_429avecRetryAfter_parCompte() throws Exception {
+    void limite60parMinute_429avecRetryAfter_parCompte() throws Exception {
         Compte moi = nouveauCompte(prefixe());
         Compte autre = nouveauCompte(prefixe());
 
-        for (int i = 1; i <= 30; i++) {
+        for (int i = 1; i <= 60; i++) {
             assertThat(chercher(moi.jeton(), "abc").statusCode()).as("recherche " + i).isEqualTo(200);
         }
         HttpResponse<String> refusee = chercher(moi.jeton(), "abc");

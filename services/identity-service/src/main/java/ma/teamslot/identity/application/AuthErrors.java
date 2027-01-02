@@ -90,7 +90,7 @@ public final class AuthErrors {
         }
     }
 
-    /** SCRUM-82 : texte de recherche refusé (400) : 3 à 40 caractères. Le message ne contient jamais ce texte. */
+    /** SCRUM-82 : texte de recherche refusé (400) : 2 à 40 caractères. Le message ne contient jamais ce texte. */
     public static final class InvalidSearch extends RuntimeException {
         public InvalidSearch(String message) {
             super(message);
@@ -108,6 +108,34 @@ public final class AuthErrors {
 
         public long retryAfterSeconds() {
             return retryAfterSeconds;
+        }
+    }
+
+    /** Changement de mot de passe : le mot de passe actuel est faux (400, pas 401 : la session reste valable). */
+    public static final class WrongPassword extends RuntimeException {
+        public WrongPassword() {
+            super("wrong password");
+        }
+    }
+
+    /** Trop d'essais du mot de passe actuel (429) ; secondes à attendre (en-tête Retry-After). */
+    public static final class TooManyPasswordAttempts extends RuntimeException {
+        private final long retryAfterSeconds;
+
+        public TooManyPasswordAttempts(long retryAfterSeconds) {
+            super("too many password attempts");
+            this.retryAfterSeconds = retryAfterSeconds;
+        }
+
+        public long retryAfterSeconds() {
+            return retryAfterSeconds;
+        }
+    }
+
+    /** Le joueur n'a pas de photo, ou n'existe pas : même réponse (404). */
+    public static final class PhotoNotFound extends RuntimeException {
+        public PhotoNotFound() {
+            super("photo not found");
         }
     }
 

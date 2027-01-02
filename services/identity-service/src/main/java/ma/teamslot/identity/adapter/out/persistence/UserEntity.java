@@ -98,6 +98,11 @@ public class UserEntity {
     public String getPhoneCountry() { return phoneCountry; }
     public ManagerStatus getManagerStatus() { return managerStatus; }
 
+    /** Empreinte BCrypt du nouveau mot de passe, jamais le mot de passe lui-même. */
+    public void changerMotDePasse(String nouvelleEmpreinte) {
+        this.passwordHash = nouvelleEmpreinte;
+    }
+
     /** SCRUM-133 : le code reçu par e-mail a été saisi correctement. */
     public void marquerEmailVerifie() {
         this.emailVerified = true;

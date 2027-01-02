@@ -147,6 +147,11 @@ public class AuthService {
         throw new AuthErrors.InvalidRefreshToken();
     }
 
+    /** Session ouverte après un changement de mot de passe (MotDePasseService), avec le rôle à jour. */
+    public TokenPair nouvelleSession(UserEntity user) {
+        return issueTokens(user.getId(), administrateurs.roleEffectif(user));
+    }
+
     private TokenPair issueTokens(UUID userId, PlatformRole role) {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
