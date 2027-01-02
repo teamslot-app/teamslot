@@ -181,6 +181,19 @@ attendu 401 "mes matchs sans jeton"
 appel GET "/api/v1/matches/$match" ""
 attendu 401 "détail d'un match sans jeton"
 
+# SCRUM-167 : avec une clé Stripe, le paiement simulé est refusé (409 checkout-required) et la carte se saisit sur la
+# page de Stripe : le test choisit alors le paiement sur place, qui confirme aussi le match. STRIPE=oui le retient.
+STRIPE=non
+payer() {
+  appel POST "/api/v1/payments/$1/online" "$orga"
+  case "$code$corps" in
+    409*checkout-required*)
+      STRIPE=oui
+      echo "    Stripe actif : paiement simulé refusé (409), paiement sur place à la place"
+      appel POST "/api/v1/payments/$1/on-site" "$orga"
+      ;;
+  esac
+}
 echo "== 5. Paiement en ligne (payment-service, puis événement Kafka vers match-service) =="
 i=0
 code=000
@@ -190,9 +203,10 @@ while [ "$i" -lt 30 ] && [ "$code" != 200 ]; do
   i=$((i + 1))
 done
 attendu 200 "paiement créé par match.created (Kafka)"
-appel POST "/api/v1/payments/$match/online" "$orga"
-attendu 200 "paiement en ligne"
-case "$corps" in *'"status":"COMPLETED"'*) reussi "paiement COMPLETED" ;; *) echoue "statut COMPLETED attendu" ;; esac
+payer "$match"
+attendu 200 "paiement du match"
+if [ "$STRIPE" = oui ]; then statut=ON_SITE_ACCEPTED; else statut=COMPLETED; fi
+case "$corps" in *"\"status\":\"$statut\""*) reussi "paiement $statut" ;; *) echoue "statut $statut attendu" ;; esac
 
 echo "== 6. Répartition (match CONFIRMED par payment.completed) =="
 i=0
@@ -272,8 +286,8 @@ while [ "$i" -lt 30 ] && [ "$code" != 200 ]; do
   [ "$code" = 200 ] || sleep 2
   i=$((i + 1))
 done
-appel POST "/api/v1/payments/$match2/online" "$orga"
-attendu 200 "paiement en ligne du second match"
+payer "$match2"
+attendu 200 "paiement du second match"
 appel POST "/api/v1/matches/$match2/cancel" "$ami"
 attendu 403 "un non-organisateur ne peut pas annuler"
 appel POST "/api/v1/matches/$match2/cancel" "$orga"
@@ -291,14 +305,18 @@ appel GET "/api/v1/matches/$match2" "$ami"
 attendu 404 "l'ami n'a pas accès au détail d'un match dont il ne fait pas partie"
 appel GET /api/v1/matches "$ami"
 case "$corps" in *"$match2"*) echoue "l'ami voit un match dont il ne fait pas partie" ;; *) reussi "jamais les matchs des autres" ;; esac
-i=0
-rembourse=non
-while [ "$i" -lt 30 ] && [ "$rembourse" = non ]; do
-  appel GET "/api/v1/payments/$match2" "$orga"
-  case "$corps" in *'"status":"REFUNDED"'*) rembourse=oui ;; *) sleep 2 ;; esac
-  i=$((i + 1))
-done
-if [ "$rembourse" = oui ]; then reussi "paiement remboursé (match.cancelled -> payment-service)"; else echoue "paiement pas REFUNDED après 60 s"; fi
+if [ "$STRIPE" = oui ]; then
+  echo "    remboursement ignoré : paiement sur place, rien n'a été débité"
+else
+  i=0
+  rembourse=non
+  while [ "$i" -lt 30 ] && [ "$rembourse" = non ]; do
+    appel GET "/api/v1/payments/$match2" "$orga"
+    case "$corps" in *'"status":"REFUNDED"'*) rembourse=oui ;; *) sleep 2 ;; esac
+    i=$((i + 1))
+  done
+  if [ "$rembourse" = oui ]; then reussi "paiement remboursé (match.cancelled -> payment-service)"; else echoue "paiement pas REFUNDED après 60 s"; fi
+fi
 i=0
 libre=non
 while [ "$i" -lt 30 ] && [ "$libre" = non ]; do

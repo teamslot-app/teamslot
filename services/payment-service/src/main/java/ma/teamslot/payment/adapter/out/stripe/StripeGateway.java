@@ -1,11 +1,15 @@
 package ma.teamslot.payment.adapter.out.stripe;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import ma.teamslot.payment.application.OnlinePaymentGateway;
 import ma.teamslot.payment.domain.Payment;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -25,7 +29,15 @@ public class StripeGateway implements OnlinePaymentGateway {
 
     @Autowired
     public StripeGateway(StripeProperties config) {
-        this(config, RestClient.builder());
+        this(config, RestClient.builder().requestFactory(avecDelais()));
+    }
+
+    /** Stripe lent ou injoignable : on abandonne vite, la lecture des sessions partage le fil du relais outbox. */
+    private static JdkClientHttpRequestFactory avecDelais() {
+        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+        JdkClientHttpRequestFactory fabrique = new JdkClientHttpRequestFactory(http);
+        fabrique.setReadTimeout(Duration.ofSeconds(10));
+        return fabrique;
     }
 
     StripeGateway(StripeProperties config, RestClient.Builder builder) {
@@ -72,6 +84,17 @@ public class StripeGateway implements OnlinePaymentGateway {
             throw new IllegalStateException("Réponse Stripe sans session.");
         }
         return new Checkout(session.get("id").toString(), session.get("url").toString());
+    }
+
+    @Override
+    public Optional<Reglement> lireReglement(String sessionId) {
+        Map<?, ?> session = stripe.get().uri("/v1/checkout/sessions/{id}", sessionId).retrieve().body(Map.class);
+        if (session == null || !"paid".equals(session.get("payment_status"))
+                || !(session.get("amount_total") instanceof Number montant)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Reglement(montant.longValue(), String.valueOf(session.get("currency")),
+                session.get("payment_intent") instanceof String intent ? intent : null));
     }
 
     @Override

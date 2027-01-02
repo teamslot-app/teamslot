@@ -110,3 +110,30 @@ patches:
   target:
     kind: Deployment
     name: venue-service
+# SCRUM-167 : Stripe en mode test. Secret facultatif : sans lui, le paiement en ligne reste simulé.
+# L'annotation change à chaque création ou rotation de la clé (sceller-stripe.sh) : le pod redémarre et la relit.
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: payment-service
+    spec:
+      template:
+        metadata:
+          annotations:
+            teamslot.ma/stripe: "aucune cle"
+        spec:
+          containers:
+            - name: payment-service
+              env:
+                - name: STRIPE_SECRET_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: stripe
+                      key: STRIPE_SECRET_KEY
+                      optional: true
+                - name: FRONT_URL
+                  value: https://amira.tail764250.ts.net:8443
+  target:
+    kind: Deployment
+    name: payment-service

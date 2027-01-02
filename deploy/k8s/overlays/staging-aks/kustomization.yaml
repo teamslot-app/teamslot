@@ -94,6 +94,22 @@ patches:
                   - name: S3_PUBLIC_ENDPOINT
                     value: https://teamslot-staging.tail764250.ts.net
 
+  # SCRUM-167 : retour sur la fiche du match après la page Stripe (remplace l'adresse de k3d).
+  - target: {kind: Deployment, name: payment-service}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: payment-service
+      spec:
+        template:
+          spec:
+            containers:
+              - name: payment-service
+                env:
+                  - name: FRONT_URL
+                    value: https://teamslot-staging.tail764250.ts.net
+
 images:
   - name: curlimages/curl
     digest: sha256:d9b4541e214bcd85196d6e92e2753ac6d0ea699f0af5741f8c6cccbfcf00ef4b
