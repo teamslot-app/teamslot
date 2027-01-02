@@ -25,6 +25,16 @@ spring:
               predicates:
                 - Path=/api/v1/template/**
 
+            # identity-service : photo de profil, 1 Mo au plus (un peu plus en Base64). Avant la route générale.
+            - id: identity-photo
+              uri: ${IDENTITY_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/users/me/photo
+              filters:
+                - name: RequestSize
+                  args:
+                    maxSize: 1500KB
+
             # identity-service : comptes, connexion, profil
             - id: identity
               uri: ${IDENTITY_URL:http://localhost:8083}

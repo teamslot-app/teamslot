@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Ticket** | SCRUM-24 |
-| **Version** | 1.7 — Sprint 4 (`venue.application_approved` et `venue.application_rejected`, SCRUM-137) |
+| **Version** | 1.8 — Sprint 4 (`identity.password_reset_requested`, mot de passe oublié) |
 | **Source** | Conception TeamSlot, section 7.3 ; contrats `docs/api/*.yaml` |
 
 Les services communiquent par événements (ADR-002). Ce catalogue est **la référence** : un producteur n'émet que des événements listés ici, avec ces noms et ces champs, et tout nouvel événement est ajouté dans ce fichier **dans la même pull request** que le code qui le produit.
@@ -69,11 +69,13 @@ La colonne **S1** marque les événements nécessaires aux stories du Sprint 1 (
 |---|---|---|---|---|
 | `user.registered` | userId | notification | userId, displayName, phone, email | ✓ |
 | `identity.email_verification_requested` | userId | notification | userId, email, displayName, code, expiresAt | |
+| `identity.password_reset_requested` | userId | notification | userId, email, displayName, code, expiresAt | |
 
 `identity.email_verification_requested` transporte le code à 6 chiffres en clair : c'est le **seul** endroit où il
 circule (en base, identity-service ne garde que son empreinte). Aucun producteur ni consommateur ne doit l'écrire
 dans un log, une trace ou un message d'erreur ; le topic `.dlt` le contient aussi, il est soumis aux mêmes règles.
 Publié via l'outbox, dans la même transaction que la création du compte ou le renvoi du code.
+`identity.password_reset_requested` (mot de passe oublié) a les mêmes champs et suit les mêmes règles.
 
 ```json
 {
@@ -180,6 +182,7 @@ sequenceDiagram
 
 | Version | Changement | Raison |
 |---|---|---|
+| 1.8 | `identity.password_reset_requested` produit par identity-service (mot de passe oublié) ; topic et `.dlt` dans `create-topics.sh`. Consommé par notification-service, qui envoie le code par e-mail. | Réinitialiser son mot de passe. Nouvel événement : aucun consommateur existant touché. |
 | 1.7 | `venue.application_approved` et `venue.application_rejected` produits par venue-service quand un administrateur valide ou refuse un dossier (SCRUM-137) ; topics et `.dlt` dans `create-topics.sh`. La validation écrit aussi `venue.created` (terrain créé), dans la même transaction. Consommés par identity-service : rôle VENUE_MANAGER à la validation, managerStatus à jour dans les deux cas. | L'administrateur juge les dossiers de terrain. Nouveaux événements : aucun consommateur existant touché. |
 | 1.6 | `venue.application_submitted` produit par venue-service à l'envoi d'un dossier de terrain (SCRUM-144) ; topic et `.dlt` dans `create-topics.sh`. Consommé par identity-service, qui passe le compte en `managerStatus = PENDING`. | Un propriétaire envoie son dossier pour devenir gérant. Nouvel événement : aucun consommateur existant touché. |
 | 1.5 | `identity.email_verification_requested` (nouveau) ; champ `email` ajouté à `user.registered` (SCRUM-131). | Inscription v2 : e-mail vérifié par code avant la première connexion. Nouvel événement et ajout de champ : aucun consommateur existant cassé. |

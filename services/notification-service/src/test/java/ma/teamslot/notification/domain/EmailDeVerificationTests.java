@@ -27,6 +27,17 @@ class EmailDeVerificationTests {
     }
 
     @Test
+    void mot_de_passe_oublie_a_son_propre_sujet_et_son_avertissement() {
+        EmailDeVerification email = new EmailDeVerification(UUID.randomUUID(), "sara.test@example.com", "<b>Sara</b>",
+                "608397", ENVOI.plusSeconds(15 * 60), EmailDeVerification.Motif.MOT_DE_PASSE_OUBLIE);
+
+        assertThat(email.sujet()).isEqualTo("Ton code pour changer de mot de passe");
+        assertThat(email.texte(ENVOI)).contains("608397").contains("ton mot de passe ne change pas")
+                .doesNotContain("activer ton compte");
+        assertThat(email.html(ENVOI)).contains("608397").contains("&lt;b&gt;Sara&lt;/b&gt;");
+    }
+
+    @Test
     void un_code_qui_n_a_pas_six_chiffres_est_refuse() {
         // Sonar S5778 : un seul appel qui peut lever une exception dans le lambda (l'identifiant est créé avant)
         UUID compte = UUID.randomUUID();

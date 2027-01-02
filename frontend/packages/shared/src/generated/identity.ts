@@ -94,6 +94,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mot de passe oublié, recevoir un code par e-mail
+         * @description Répond toujours 202, que le compte existe ou non : la réponse ne révèle rien. Le code ne part que vers un
+         *     e-mail déjà vérifié. Au plus 1 envoi par minute et 5 par heure pour un même e-mail. Un nouveau code annule
+         *     le précédent. Publie identity.password_reset_requested.
+         */
+        post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choisir un nouveau mot de passe avec le code reçu
+         * @description Code à 6 chiffres, valable 15 minutes, à usage unique, 5 essais au plus. Mêmes erreurs que
+         *     /auth/email/verify : invalid-code (400, aussi pour un e-mail inconnu), code-expired (410),
+         *     too-many-attempts (429) ; et weak-password (400) si le mot de passe ne respecte pas les règles (le code
+         *     reste alors valable). Toutes les sessions du compte sont fermées.
+         */
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -163,6 +208,93 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/api/v1/users/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changer mon mot de passe
+         * @description Le mot de passe actuel est exigé, même avec un jeton valide. Erreurs (type) : wrong-password (400),
+         *     weak-password (400), too-many-password-attempts (429, 5 essais par 15 minutes et par compte).
+         *     Toutes les sessions sont fermées ; la réponse en ouvre une nouvelle pour l'appareil qui fait le changement.
+         *     Un jeton d'accès déjà donné à un autre appareil reste valable jusqu'à son expiration (15 minutes au plus).
+         */
+        put: operations["changeMyPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ajouter ou remplacer ma photo de profil
+         * @description JPEG ou PNG, 1 Mo au plus une fois décodée, 8000 pixels de côté au plus. Le serveur recadre l'image en carré,
+         *     la réduit à 256 pixels et la ré-encode en JPEG : aucune métadonnée (dont la position GPS) n'est gardée.
+         *     Erreur invalid-profile (400) si l'image est illisible ou trop grande.
+         */
+        put: operations["putMyPhoto"];
+        post?: never;
+        /** Supprimer ma photo de profil */
+        delete: operations["deleteMyPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photo de profil d'un joueur
+         * @description Visible par tout utilisateur connecté, comme le surnom. 404 si le joueur n'a pas de photo.
+         */
+        get: operations["getUserPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Surnom de plusieurs joueurs (20 au plus)
+         * @description Pour afficher le surnom des joueurs d'un match à partir de leur identifiant. Même réponse minimale que la
+         *     recherche ; un identifiant inconnu est simplement absent du résultat.
+         */
+        get: operations["getUserSummaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -174,8 +306,9 @@ export interface paths {
          * Chercher un joueur par son surnom
          * @description SCRUM-82 : pour inviter un joueur qui a un compte. Recherche du surnom qui COMMENCE par le texte
          *     (sans tenir compte de la casse), 20 résultats au plus, triés par surnom.
-         *     Réponse minimale (UserSummary) : identifiant et surnom seulement, jamais le téléphone ni l'e-mail.
-         *     Limitation de débit par compte (claim sub) : 30 recherches par minute, puis 429.
+         *     Réponse minimale (UserSummary) : identifiant, surnom et présence d'une photo, jamais le téléphone ni l'e-mail.
+         *     Sert aux suggestions pendant la saisie : 2 caractères suffisent.
+         *     Limitation de débit par compte (claim sub) : 60 recherches par minute, puis 429.
          */
         get: operations["searchUsers"];
         put?: never;
@@ -278,6 +411,37 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        ForgotPasswordRequest: {
+            /** Format: email */
+            email: string;
+        };
+        ResetPasswordRequest: {
+            /** Format: email */
+            email: string;
+            /** @example 482913 */
+            code: string;
+            /**
+             * Format: password
+             * @description Mêmes règles qu'à l'inscription
+             */
+            newPassword: string;
+        };
+        ChangePasswordRequest: {
+            /** Format: password */
+            currentPassword: string;
+            /**
+             * Format: password
+             * @description Mêmes règles qu'à l'inscription
+             */
+            newPassword: string;
+        };
+        Photo: {
+            /**
+             * Format: byte
+             * @description Image encodée en Base64
+             */
+            image: string;
+        };
         LoginRequest: {
             phone: string;
             /** Format: password */
@@ -330,7 +494,7 @@ export interface components {
             displayName: string;
         };
         /**
-         * @description Un autre joueur, tel que la recherche le montre (SCRUM-82) : identifiant et surnom seulement.
+         * @description Un autre joueur, tel que la recherche le montre (SCRUM-82) : identifiant, surnom et présence d'une photo.
          *     Jamais de téléphone, d'e-mail, de date de naissance ni de rôle.
          */
         UserSummary: {
@@ -338,6 +502,8 @@ export interface components {
             id: string;
             /** @example Yassir */
             displayName: string;
+            /** @description La photo se lit avec GET /users/{id}/photo */
+            hasPhoto: boolean;
         };
     };
     responses: {
@@ -530,6 +696,70 @@ export interface operations {
             400: components["responses"]["BadRequest"];
         };
     };
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Demande prise en compte */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Mot de passe changé, l'utilisateur peut se connecter */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description Code expiré, en demander un nouveau */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Trop d'essais pour ce code, en demander un nouveau */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -627,10 +857,141 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    changeMyPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Mot de passe changé, nouvelle paire de jetons */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenPair"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Trop d'essais */
+            429: {
+                headers: {
+                    /** @description Secondes à attendre avant de recommencer */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    putMyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Photo"];
+            };
+        };
+        responses: {
+            /** @description Photo enregistrée */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    deleteMyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo supprimée (ou déjà absente) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getUserPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Photo en JPEG, 256 x 256 pixels */
+            200: {
+                headers: {
+                    /** @description Donnée personnelle, jamais mise en cache */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getUserSummaries: {
+        parameters: {
+            query: {
+                /** @description Identifiants séparés par des virgules (20 au plus) */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Joueurs connus parmi ceux demandés */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummary"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     searchUsers: {
         parameters: {
             query: {
-                /** @description Début du surnom, 3 caractères au moins (moins de 3 → 400) */
+                /** @description Début du surnom, 2 caractères au moins (moins de 2 → 400) */
                 displayName: string;
             };
             header?: never;
@@ -652,7 +1013,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description Trop de recherches (plus de 30 par minute pour ce compte) */
+            /** @description Trop de recherches (plus de 60 par minute pour ce compte) */
             429: {
                 headers: {
                     /** @description Secondes à attendre avant de recommencer */

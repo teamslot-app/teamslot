@@ -9,13 +9,13 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * SCRUM-82 — 30 recherches de joueurs par minute et par compte.
+ * SCRUM-82 — 60 recherches de joueurs par minute et par compte (suggestions pendant la saisie).
  * user-search:{id du compte} -> compteur, remis à zéro 1 minute après la première recherche de la fenêtre.
  */
 @Component
 public class RedisLimiteRecherche implements LimiteRecherche {
 
-    static final int RECHERCHES_PAR_MINUTE = 30;
+    static final int RECHERCHES_PAR_MINUTE = 60;
     private static final Duration FENETRE = Duration.ofMinutes(1);
     private static final String CLE = "user-search:";
 

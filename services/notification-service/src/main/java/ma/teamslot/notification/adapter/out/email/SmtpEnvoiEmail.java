@@ -60,7 +60,7 @@ class SmtpEnvoiEmail implements EnvoiEmail {
             MimeMessageHelper aide = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
             aide.setFrom(expediteur);
             aide.setTo(email.destinataire());
-            aide.setSubject(EmailDeVerification.SUJET);
+            aide.setSubject(email.sujet());
             Instant maintenant = Instant.now();
             aide.setText(email.texte(maintenant), email.html(maintenant));
             smtp.send(message);

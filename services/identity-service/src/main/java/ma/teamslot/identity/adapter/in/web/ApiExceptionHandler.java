@@ -107,6 +107,25 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                         "Trop de recherches en peu de temps. Réessaie dans " + attente + " secondes."));
     }
 
+    @ExceptionHandler(AuthErrors.WrongPassword.class)
+    ProblemDetail wrongPassword() {
+        return problem(HttpStatus.BAD_REQUEST, "wrong-password", "Mot de passe actuel incorrect",
+                "Le mot de passe actuel n'est pas le bon.");
+    }
+
+    @ExceptionHandler(AuthErrors.TooManyPasswordAttempts.class)
+    ResponseEntity<ProblemDetail> tooManyPasswordAttempts(AuthErrors.TooManyPasswordAttempts e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.retryAfterSeconds()))
+                .body(problem(HttpStatus.TOO_MANY_REQUESTS, "too-many-password-attempts", "Trop d'essais",
+                        "Trop d'essais. Réessaie dans quelques minutes, ou utilise « Mot de passe oublié »."));
+    }
+
+    @ExceptionHandler(AuthErrors.PhotoNotFound.class)
+    ProblemDetail photoNotFound() {
+        return problem(HttpStatus.NOT_FOUND, "photo-not-found", "Pas de photo", "Ce joueur n'a pas de photo.");
+    }
+
     private static ProblemDetail problem(HttpStatus status, String type, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setType(URI.create("https://teamslot.app/problems/" + type));

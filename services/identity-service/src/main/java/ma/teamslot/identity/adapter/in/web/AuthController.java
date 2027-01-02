@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Size;
 import ma.teamslot.identity.adapter.out.persistence.UserEntity;
 import ma.teamslot.identity.application.AuthErrors;
 import ma.teamslot.identity.application.AuthService;
+import ma.teamslot.identity.application.MotDePasseService;
 import ma.teamslot.identity.application.VerificationEmailService;
 import ma.teamslot.identity.application.TokenPair;
 import org.springframework.http.HttpStatus;
@@ -27,8 +28,10 @@ public class AuthController {
 
     private final AuthService auth;
     private final VerificationEmailService verificationEmail;
+    private final MotDePasseService motDePasse;
 
-    public AuthController(AuthService auth, VerificationEmailService verificationEmail) {
+    public AuthController(AuthService auth, VerificationEmailService verificationEmail, MotDePasseService motDePasse) {
+        this.motDePasse = motDePasse;
         this.auth = auth;
         this.verificationEmail = verificationEmail;
     }
@@ -44,7 +47,11 @@ public class AuthController {
     @PostMapping("/email/verify")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        switch (verificationEmail.verifier(request.email(), request.code())) {
+        exigerCodeValide(verificationEmail.verifier(request.email(), request.code()));
+    }
+
+    private static void exigerCodeValide(VerificationEmailService.Resultat resultat) {
+        switch (resultat) {
             case VERIFIE -> { }
             case CODE_INVALIDE -> throw new AuthErrors.InvalidCode();
             case CODE_EXPIRE -> throw new AuthErrors.CodeExpired();
@@ -57,6 +64,20 @@ public class AuthController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void resendEmailCode(@Valid @RequestBody ResendEmailCodeRequest request) {
         verificationEmail.renvoyer(request.email());
+    }
+
+    /** Mot de passe oublié : toujours 202, que le compte existe ou non (la réponse ne révèle rien). */
+    @PostMapping("/password/forgot")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        motDePasse.demanderCode(request.email());
+    }
+
+    /** Mêmes réponses que /email/verify, plus weak-password (400). */
+    @PostMapping("/password/reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        exigerCodeValide(motDePasse.reinitialiser(request.email(), request.code(), request.newPassword()));
     }
 
     @PostMapping("/login")
@@ -92,6 +113,15 @@ public class AuthController {
     }
 
     public record ResendEmailCodeRequest(@NotBlank @Email @Size(max = 254) String email) {
+    }
+
+    public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 254) String email) {
+    }
+
+    public record ResetPasswordRequest(
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Pattern(regexp = "^[0-9]{6}$", message = "code à 6 chiffres") String code,
+            @NotBlank @Size(max = 128) String newPassword) {
     }
 
     public record LoginRequest(@NotBlank String phone, @NotBlank String password) {

@@ -2,13 +2,13 @@ misconfigurations:
   - id: AVD-KSV-0108
     paths:
       - deploy/siem/aks-network-test/service-siem-es.yaml
-    expired_at: 2026-12-29
-    statement: "SCRUM-159 : Service ExternalName requis pour le proxy de sortie Tailscale du test AKS, limité à Elasticsearch sur TCP 9200 et vérifié par TLS."
+    expired_at: 2027-01-15
+    statement: "SCRUM-159 : Service ExternalName requis pour le proxy de sortie Tailscale du test AKS, limité à Elasticsearch sur TCP 9200 et vérifié par TLS. Prolongée une seule fois, du 29/12/2026 au 15/01/2027, date de suppression de la VM du SIEM (docs/azure.md)."
   - id: AVD-KSV-0108
     paths:
       - deploy/siem/collecteur-aks/service-siem-es.yaml
-    expired_at: 2026-12-29
-    statement: "SCRUM-159 : Service ExternalName requis pour le proxy de sortie Tailscale du collecteur Fluent Bit, limité à Elasticsearch sur TCP 9200 et vérifié par TLS."
+    expired_at: 2027-01-15
+    statement: "SCRUM-159 : Service ExternalName requis pour le proxy de sortie Tailscale du collecteur Fluent Bit, limité à Elasticsearch sur TCP 9200 et vérifié par TLS. Prolongée une seule fois, du 29/12/2026 au 15/01/2027, date de suppression de la VM du SIEM (docs/azure.md)."
   - id: AVD-KSV-0012
     paths:
       - deploy/siem/collecteur-aks/daemonset.yaml

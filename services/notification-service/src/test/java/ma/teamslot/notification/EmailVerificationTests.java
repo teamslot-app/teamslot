@@ -56,6 +56,7 @@ import tools.jackson.databind.json.JsonMapper;
 class EmailVerificationTests {
 
     private static final String TOPIC = "identity.email_verification_requested";
+    private static final String TOPIC_OUBLI = "identity.password_reset_requested";
     private static final GenericContainer<?> MAILPIT =
             new GenericContainer<>("axllent/mailpit:v1.33.1").withExposedPorts(1025, 8025);
 
@@ -68,6 +69,11 @@ class EmailVerificationTests {
         @Bean
         NewTopic verificationDemandee() {
             return TopicBuilder.name(TOPIC).partitions(1).build();
+        }
+
+        @Bean
+        NewTopic motDePasseOublie() {
+            return TopicBuilder.name(TOPIC_OUBLI).partitions(1).build();
         }
     }
 
@@ -101,6 +107,17 @@ class EmailVerificationTests {
         JsonNode detail = message(resume.get("ID").asString());
         assertThat(detail.get("Text").asString()).contains("Bonjour Yassir").contains("482913");
         assertThat(detail.get("HTML").asString()).contains("482913");
+    }
+
+    @Test
+    void mot_de_passe_oublie_l_email_porte_le_code() throws Exception {
+        kafkaTemplate.send(TOPIC_OUBLI, "cle", evenement(UUID.randomUUID(), "oubli@example.com", "Oubli", "736251",
+                dansMinutes(15)).replace(TOPIC, TOPIC_OUBLI)).get(10, TimeUnit.SECONDS);
+
+        Attente.jusqua(() -> total() == 1);
+        JsonNode resume = messages().get(0);
+        assertThat(resume.get("Subject").asString()).isEqualTo("Ton code pour changer de mot de passe");
+        assertThat(message(resume.get("ID").asString()).get("Text").asString()).contains("736251");
     }
 
     @Test

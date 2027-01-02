@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: identity-service
-  version: 2.1.0
+  version: 2.2.0
   description: |
     Comptes, authentification (JWT court + refresh révocable) et profil.
     v2 (SCRUM-131) : inscription avec e-mail, date de naissance et pays du téléphone ; e-mail vérifié par un
@@ -13,6 +13,8 @@ info:
     plateformes (joueur et propriétaire). Devenir gérant passe par le dossier du terrain (photos, patente,
     localisation) envoyé depuis l'espace propriétaire : managerStatus passe alors à PENDING ; le rôle VENUE_MANAGER
     n'est donné que par un administrateur qui valide ce dossier, jamais par la requête d'inscription.
+    v2.2 : mot de passe oublié (code par e-mail), changement de mot de passe, photo de profil, suggestions de
+    joueurs dès 2 lettres et surnom de plusieurs joueurs à partir de leur identifiant.
     Contrat issu de la conception (sections 4, 6.3 et 7.2).
     Conventions : préfixe /api/v1, erreurs Problem Details (RFC 9457), dates ISO 8601 UTC.
 servers:
@@ -131,6 +133,53 @@ paths:
       responses:
         "202": { description: Demande prise en compte }
         "400": { $ref: "#/components/responses/BadRequest" }
+  /api/v1/auth/password/forgot:
+    post:
+      tags: [auth]
+      summary: Mot de passe oublié, recevoir un code par e-mail
+      description: |
+        Répond toujours 202, que le compte existe ou non : la réponse ne révèle rien. Le code ne part que vers un
+        e-mail déjà vérifié. Au plus 1 envoi par minute et 5 par heure pour un même e-mail. Un nouveau code annule
+        le précédent. Publie identity.password_reset_requested.
+      operationId: forgotPassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ForgotPasswordRequest" }
+      responses:
+        "202": { description: Demande prise en compte }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /api/v1/auth/password/reset:
+    post:
+      tags: [auth]
+      summary: Choisir un nouveau mot de passe avec le code reçu
+      description: |
+        Code à 6 chiffres, valable 15 minutes, à usage unique, 5 essais au plus. Mêmes erreurs que
+        /auth/email/verify : invalid-code (400, aussi pour un e-mail inconnu), code-expired (410),
+        too-many-attempts (429) ; et weak-password (400) si le mot de passe ne respecte pas les règles (le code
+        reste alors valable). Toutes les sessions du compte sont fermées.
+      operationId: resetPassword
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResetPasswordRequest" }
+      responses:
+        "204": { description: "Mot de passe changé, l'utilisateur peut se connecter" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "410":
+          description: "Code expiré, en demander un nouveau"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+        "429":
+          description: "Trop d'essais pour ce code, en demander un nouveau"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
   /api/v1/auth/refresh:
     post:
       tags: [auth]
@@ -216,6 +265,127 @@ paths:
               schema: { $ref: "#/components/schemas/User" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/users/me/password:
+    put:
+      tags: [users]
+      summary: Changer mon mot de passe
+      description: |
+        Le mot de passe actuel est exigé, même avec un jeton valide. Erreurs (type) : wrong-password (400),
+        weak-password (400), too-many-password-attempts (429, 5 essais par 15 minutes et par compte).
+        Toutes les sessions sont fermées ; la réponse en ouvre une nouvelle pour l'appareil qui fait le changement.
+        Un jeton d'accès déjà donné à un autre appareil reste valable jusqu'à son expiration (15 minutes au plus).
+      operationId: changeMyPassword
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "200":
+          description: Mot de passe changé, nouvelle paire de jetons
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenPair" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429":
+          description: Trop d'essais
+          headers:
+            Retry-After:
+              schema: { type: integer, minimum: 1 }
+              description: Secondes à attendre avant de recommencer
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
+  /api/v1/users/me/photo:
+    put:
+      tags: [users]
+      summary: Ajouter ou remplacer ma photo de profil
+      description: |
+        JPEG ou PNG, 1 Mo au plus une fois décodée, 8000 pixels de côté au plus. Le serveur recadre l'image en carré,
+        la réduit à 256 pixels et la ré-encode en JPEG : aucune métadonnée (dont la position GPS) n'est gardée.
+        Erreur invalid-profile (400) si l'image est illisible ou trop grande.
+      operationId: putMyPhoto
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Photo" }
+      responses:
+        "204": { description: Photo enregistrée }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    delete:
+      tags: [users]
+      summary: Supprimer ma photo de profil
+      operationId: deleteMyPhoto
+      security:
+        - bearerAuth: []
+      responses:
+        "204": { description: "Photo supprimée (ou déjà absente)" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/users/{id}/photo:
+    get:
+      tags: [users]
+      summary: Photo de profil d'un joueur
+      description: Visible par tout utilisateur connecté, comme le surnom. 404 si le joueur n'a pas de photo.
+      operationId: getUserPhoto
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Photo en JPEG, 256 x 256 pixels
+          headers:
+            Cache-Control:
+              schema: { type: string, example: no-store }
+              description: Donnée personnelle, jamais mise en cache
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Photo" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/users/summaries:
+    get:
+      tags: [users]
+      summary: Surnom de plusieurs joueurs (20 au plus)
+      description: |
+        Pour afficher le surnom des joueurs d'un match à partir de leur identifiant. Même réponse minimale que la
+        recherche ; un identifiant inconnu est simplement absent du résultat.
+      operationId: getUserSummaries
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Identifiants séparés par des virgules (20 au plus)
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 20
+            items: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Joueurs connus parmi ceux demandés
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 20
+                items: { $ref: "#/components/schemas/UserSummary" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /api/v1/users:
     get:
       tags: [users]
@@ -223,8 +393,9 @@ paths:
       description: |
         SCRUM-82 : pour inviter un joueur qui a un compte. Recherche du surnom qui COMMENCE par le texte
         (sans tenir compte de la casse), 20 résultats au plus, triés par surnom.
-        Réponse minimale (UserSummary) : identifiant et surnom seulement, jamais le téléphone ni l'e-mail.
-        Limitation de débit par compte (claim sub) : 30 recherches par minute, puis 429.
+        Réponse minimale (UserSummary) : identifiant, surnom et présence d'une photo, jamais le téléphone ni l'e-mail.
+        Sert aux suggestions pendant la saisie : 2 caractères suffisent.
+        Limitation de débit par compte (claim sub) : 60 recherches par minute, puis 429.
       operationId: searchUsers
       security:
         - bearerAuth: []
@@ -232,8 +403,8 @@ paths:
         - name: displayName
           in: query
           required: true
-          description: Début du surnom, 3 caractères au moins (moins de 3 → 400)
-          schema: { type: string, minLength: 3, maxLength: 40 }
+          description: Début du surnom, 2 caractères au moins (moins de 2 → 400)
+          schema: { type: string, minLength: 2, maxLength: 40 }
       responses:
         "200":
           description: Joueurs trouvés (liste vide si aucun)
@@ -250,7 +421,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "429":
-          description: Trop de recherches (plus de 30 par minute pour ce compte)
+          description: Trop de recherches (plus de 60 par minute pour ce compte)
           headers:
             Retry-After:
               schema: { type: integer, minimum: 1 }
@@ -372,6 +543,29 @@ components:
       required: [email]
       properties:
         email: { type: string, format: email, maxLength: 254 }
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+    ResetPasswordRequest:
+      type: object
+      required: [email, code, newPassword]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        code: { type: string, pattern: "^[0-9]{6}$", example: "482913" }
+        newPassword: { type: string, format: password, maxLength: 128, description: "Mêmes règles qu'à l'inscription" }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, format: password, maxLength: 128 }
+        newPassword: { type: string, format: password, maxLength: 128, description: "Mêmes règles qu'à l'inscription" }
+    Photo:
+      type: object
+      required: [image]
+      properties:
+        image: { type: string, format: byte, maxLength: 1400000, description: Image encodée en Base64 }
     LoginRequest:
       type: object
       required: [phone, password]
@@ -424,11 +618,12 @@ components:
         displayName: { type: string, minLength: 1, maxLength: 40, pattern: "\\S", example: Yassir }
     UserSummary:
       type: object
-      required: [id, displayName]
+      required: [id, displayName, hasPhoto]
       additionalProperties: false
       description: |
-        Un autre joueur, tel que la recherche le montre (SCRUM-82) : identifiant et surnom seulement.
+        Un autre joueur, tel que la recherche le montre (SCRUM-82) : identifiant, surnom et présence d'une photo.
         Jamais de téléphone, d'e-mail, de date de naissance ni de rôle.
       properties:
         id: { type: string, format: uuid }
         displayName: { type: string, example: Yassir }
+        hasPhoto: { type: boolean, description: "La photo se lit avec GET /users/{id}/photo" }
