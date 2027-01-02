@@ -34,10 +34,10 @@ images:
   name: ghcr.io/teamslot-app/gerant
   newName: ghcr.io/teamslot-app/gerant
   newTag: f4cd76b04a8481b47072f65e27a07eb29e05b260
-- digest: sha256:0ce0a9fcbd1b4f4a54d77e6156d1416a40c060358b5e194951cdb2ec56d0a97b
+- digest: sha256:12f31807bd843957a6bb9e1cacd98bd2d0d5f6c605570210015b08db05bf9f9f
   name: ghcr.io/teamslot-app/identity-service
   newName: ghcr.io/teamslot-app/identity-service
-  newTag: 0403db8ae66c5d438a2a60690755dcd430f328a8
+  newTag: f4cd76b04a8481b47072f65e27a07eb29e05b260
 - digest: sha256:68ce72a1f70995a37e84f4d098ef2abac3c1e35d5154b4076336f7fb1b71f2e9
   name: ghcr.io/teamslot-app/match-service
   newName: ghcr.io/teamslot-app/match-service
