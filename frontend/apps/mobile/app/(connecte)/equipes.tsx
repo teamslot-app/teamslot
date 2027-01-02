@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState, type ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { api } from '../../src/api'
@@ -14,6 +14,7 @@ import {
 } from '../../src/equipes/donnees'
 import { BilanEquipe } from '../../src/equipes/BilanEquipe'
 import { DefisARelever } from '../../src/equipes/DefisARelever'
+import { RejoindreEquipe } from '../../src/equipes/RejoindreEquipe'
 import { couleurs, polices } from '../../src/theme/jetons'
 import { Alerte } from '../../src/ui/Alerte'
 import { Bouton } from '../../src/ui/Bouton'
@@ -165,13 +166,17 @@ export default function Equipes() {
             <Rubrique titre="Tes collectifs">
               {donnees.equipes.length === 0 ? (
                 <Texte>
-                  Tu ne fais encore partie d’aucune équipe. Crée la première ou attends une
-                  invitation.
+                  Tu ne fais encore partie d’aucune équipe. Crée la première, ou rejoins-en une avec
+                  le code de son capitaine.
                 </Texte>
               ) : null}
               {donnees.equipes.map((e) => (
                 <CarteEquipe key={e.id} equipe={e} moi={donnees.moi} occupe={occupe} agir={agir} />
               ))}
+            </Rubrique>
+
+            <Rubrique titre="Rejoindre une équipe">
+              <RejoindreEquipe mesEquipes={donnees.equipes.map((e) => e.id)} />
             </Rubrique>
 
             <Rubrique titre="Créer une équipe">
@@ -216,6 +221,9 @@ function CarteEquipe({
   const peutInviter = role === 'CAPTAIN' || role === 'VICE_CAPTAIN'
   const [recherche, setRecherche] = useState('')
   const [joueurs, setJoueurs] = useState<Joueur[]>([])
+  // Membres trouvés par la recherche : le capitaine peut leur passer le brassard.
+  const [membres, setMembres] = useState<Joueur[]>([])
+  const [futur, setFutur] = useState<Joueur | null>(null)
   const [etatRecherche, setEtatRecherche] = useState('')
   const [cherche, setCherche] = useState(false)
   const [confirme, setConfirme] = useState(false)
@@ -225,6 +233,8 @@ function CarteEquipe({
     setCherche(true)
     setEtatRecherche('')
     setJoueurs([])
+    setMembres([])
+    setFutur(null)
     try {
       const { data } = await api().identity.GET('/api/v1/users', {
         params: { query: { displayName: recherche.trim() } },
@@ -234,8 +244,14 @@ function CarteEquipe({
         return
       }
       const resultats = data.filter((j) => !equipe.members?.some((m) => m.userId === j.id))
+      const coequipiers =
+        role === 'CAPTAIN'
+          ? data.filter((j) => j.id !== moi && equipe.members?.some((m) => m.userId === j.id))
+          : []
       setJoueurs(resultats)
-      if (resultats.length === 0) setEtatRecherche('Aucun joueur disponible.')
+      setMembres(coequipiers)
+      if (resultats.length === 0 && coequipiers.length === 0)
+        setEtatRecherche('Aucun joueur disponible.')
     } catch {
       setEtatRecherche('Recherche impossible.')
     } finally {
@@ -257,6 +273,23 @@ function CarteEquipe({
     if (ok) setJoueurs((js) => js.filter((x) => x.id !== j.id))
   }
 
+  async function passerBrassard(j: Joueur) {
+    const ok = await agir(
+      async () =>
+        (
+          await api().team.POST('/api/v1/teams/{id}/captain', {
+            params: { path: { id: equipe.id } },
+            body: { userId: j.id },
+          })
+        ).response,
+      `${j.displayName} est le nouveau capitaine.`,
+    )
+    if (ok) {
+      setMembres([])
+      setFutur(null)
+    }
+  }
+
   return (
     <View style={styles.carte}>
       <Text style={styles.nomEquipe}>{equipe.name}</Text>
@@ -276,6 +309,8 @@ function CarteEquipe({
             onChangeText={(t) => {
               setRecherche(t)
               setJoueurs([])
+              setMembres([])
+              setFutur(null)
             }}
           />
           <Lien
@@ -292,6 +327,46 @@ function CarteEquipe({
               onPress={() => void inviter(j)}
             />
           ))}
+          {membres.map((j) => (
+            <Lien
+              key={j.id}
+              libelle={`Nommer ${j.displayName} capitaine`}
+              desactive={occupe}
+              onPress={() => setFutur(j)}
+            />
+          ))}
+          {futur ? (
+            <>
+              <Texte>Passer le brassard à {futur.displayName} ? Tu ne seras plus capitaine.</Texte>
+              <Bouton
+                libelle="Confirmer le nouveau capitaine"
+                variante="contour"
+                desactive={occupe}
+                onPress={() => void passerBrassard(futur)}
+              />
+              <Lien libelle="Garder le brassard" onPress={() => setFutur(null)} />
+            </>
+          ) : null}
+          {role === 'CAPTAIN' && (equipe.members?.length ?? 0) > 1 ? (
+            <Texte>Pour passer le brassard, recherche un membre de l’équipe.</Texte>
+          ) : null}
+
+          <Text style={styles.nomCarte}>Code de l’équipe</Text>
+          <Text selectable style={styles.code}>
+            {equipe.id}
+          </Text>
+          <Texte>
+            Un joueur qui a ce code peut demander à rejoindre l’équipe. Tu acceptes ou refuses
+            chaque demande.
+          </Texte>
+          <Lien
+            libelle="Partager le code"
+            onPress={() =>
+              void Share.share({
+                message: `Rejoins ${equipe.name} sur TeamSlot, onglet Équipes, avec ce code : ${equipe.id}`,
+              }).catch(() => undefined)
+            }
+          />
         </View>
       ) : null}
 
@@ -361,6 +436,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     textTransform: 'uppercase',
   },
+  code: { color: couleurs.papier, fontFamily: polices.texteMoyen, fontSize: 14 },
   inviter: {
     gap: 10,
     marginTop: 6,

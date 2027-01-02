@@ -186,3 +186,45 @@ it('montre le bilan de l’équipe dans ses matchs entre équipes (SCRUM-169)', 
   expect(screen.getByText('Victoires')).toBeOnTheScreen()
   expect(screen.getByText('9')).toBeOnTheScreen()
 })
+
+const CODE = '0b9f6c1e-5a77-4a3e-9d0b-2f1f6a3c9e10'
+
+it('rejoindre une équipe avec le lien du capitaine : montrée d’abord, demandée ensuite', async () => {
+  routes.push(
+    chemin('GET', `/api/v1/teams/${CODE}`, () =>
+      json({ id: CODE, name: 'Atlas FC', city: 'Rabat', members: [] }),
+    ),
+    chemin('POST', `/api/v1/teams/${CODE}/join-requests`, () => json({ id: 'i2' }, 201)),
+  )
+  await render(<Equipes />)
+
+  await fireEvent.changeText(
+    await screen.findByLabelText('Code ou lien de l’équipe'),
+    `https://exemple.ma/equipes?rejoindre=${CODE}`,
+  )
+  await fireEvent.press(screen.getByRole('button', { name: 'Trouver l’équipe' }))
+  expect(await screen.findByText('Atlas FC')).toBeOnTheScreen()
+  expect(requetes.some((r) => r.method === 'POST')).toBe(false)
+  await fireEvent.press(screen.getByRole('button', { name: 'Demander à rejoindre' }))
+
+  expect(await screen.findByText(/Demande envoyée/)).toBeOnTheScreen()
+})
+
+it('capitaine : passer le brassard à un membre, après confirmation', async () => {
+  equipes = [{ ...EQUIPE, members: [...EQUIPE.members, { userId: 'u2', role: 'MEMBER' }] }]
+  routes.push(
+    chemin('GET', '/api/v1/users', () => json([{ id: 'u2', displayName: 'Yassir' }])),
+    chemin('POST', '/api/v1/teams/t1/captain', () => json(EQUIPE)),
+  )
+  await render(<Equipes />)
+
+  await fireEvent.changeText(await screen.findByLabelText('Surnom du joueur'), 'Yas')
+  await fireEvent.press(screen.getByRole('link', { name: 'Rechercher' }))
+  await fireEvent.press(await screen.findByRole('link', { name: 'Nommer Yassir capitaine' }))
+  expect(requetes.some((r) => r.method === 'POST')).toBe(false)
+  await fireEvent.press(screen.getByRole('button', { name: 'Confirmer le nouveau capitaine' }))
+
+  expect(await screen.findByText('Yassir est le nouveau capitaine.')).toBeOnTheScreen()
+  const requete = requetes.find((r) => r.url.endsWith('/captain'))
+  expect(await requete?.clone().json()).toEqual({ userId: 'u2' })
+})

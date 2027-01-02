@@ -129,3 +129,108 @@ describe("Mes équipes", () => {
     expect(screen.queryByRole("button", { name: "Accepter" })).toBeNull();
   });
 });
+
+const ID = "0b9f6c1e-5a77-4a3e-9d0b-2f1f6a3c9e10";
+
+function serveurEquipes(routes: Record<string, () => Response>) {
+  const appels: { route: string; body: unknown }[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const r = input as Request;
+    const route = r.method + " " + new URL(r.url).pathname;
+    if (r.method === "POST")
+      appels.push({
+        route,
+        body: r.headers.get("Content-Type") ? await r.clone().json() : null,
+      });
+    const defaut: Record<string, () => Response> = {
+      "GET /api/v1/teams": () => json([]),
+      "GET /api/v1/invitations": () => json([]),
+      "GET /api/v1/users/me": () => json({ id: "moi" }),
+      "GET /api/v1/matches/challenges": () => json([]),
+    };
+    return ({ ...defaut, ...routes }[route] ?? (() => json({}, 404)))();
+  });
+  return appels;
+}
+
+describe("Rejoindre une équipe et changer de capitaine", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  const atlas = { ...equipe, id: ID, name: "Atlas FC", city: "Rabat", members: [] };
+
+  it("le lien du capitaine montre l’équipe, la demande ne part qu’au clic", async () => {
+    window.history.replaceState(null, "", "/equipes?rejoindre=" + ID);
+    const appels = serveurEquipes({
+      ["GET /api/v1/teams/" + ID]: () => json(atlas),
+      ["POST /api/v1/teams/" + ID + "/join-requests"]: () => json({}, 201),
+    });
+    render(<Equipes />);
+    await screen.findByRole("heading", { name: "Atlas FC" });
+    expect(appels).toEqual([]);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Demander à rejoindre" }),
+    );
+    expect(await screen.findByText(/Demande envoyée/)).toBeTruthy();
+    expect(appels.map((a) => a.route)).toEqual([
+      "POST /api/v1/teams/" + ID + "/join-requests",
+    ]);
+  });
+
+  it("un code mal écrit n’appelle pas le serveur ; un refus est expliqué", async () => {
+    serveurEquipes({
+      ["GET /api/v1/teams/" + ID]: () => json(atlas),
+      ["POST /api/v1/teams/" + ID + "/join-requests"]: () => json({}, 409),
+    });
+    render(<Equipes />);
+    const champ = await screen.findByRole("textbox", {
+      name: "Code ou lien de l’équipe",
+    });
+    await userEvent.type(champ, "atlas");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Trouver l’équipe" }),
+    );
+    expect(await screen.findByText(/n’est pas valable/)).toBeTruthy();
+    await userEvent.clear(champ);
+    await userEvent.type(champ, ID);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Trouver l’équipe" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Demander à rejoindre" }),
+    );
+    expect(await screen.findByText(/déjà dans cette équipe/)).toBeTruthy();
+  });
+
+  it("le capitaine passe le brassard à un membre, après confirmation", async () => {
+    const lions = {
+      ...equipe,
+      members: [
+        ...equipe.members,
+        { userId: "amir", role: "MEMBER", joinedAt: "2026-12-17T12:00:00Z" },
+      ],
+    };
+    const appels = serveurEquipes({
+      "GET /api/v1/teams": () => json([lions]),
+      "GET /api/v1/users": () => json([{ id: "amir", displayName: "Amir" }]),
+      "POST /api/v1/teams/e1/captain": () => json(lions),
+    });
+    render(<Equipes />);
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: "Surnom du joueur" }),
+      "Ami",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Nommer Amir capitaine" }),
+    );
+    expect(appels).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Inviter Amir" })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Confirmer le nouveau capitaine" }),
+    );
+    expect(await screen.findByText("Amir est le nouveau capitaine.")).toBeTruthy();
+    expect(appels).toEqual([
+      { route: "POST /api/v1/teams/e1/captain", body: { userId: "amir" } },
+    ]);
+  });
+});

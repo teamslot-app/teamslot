@@ -9,6 +9,8 @@ import type {
   ReviewComponents,
 } from "@teamslot/shared";
 import DefisARelever from "../matchs/DefisARelever";
+import { lienEquipe } from "../equipes";
+import RejoindreEquipe from "./RejoindreEquipe";
 
 type Team = TeamComponents["schemas"]["Team"];
 type Invitation = TeamComponents["schemas"]["Invitation"];
@@ -253,8 +255,8 @@ export default function Equipes() {
               </h2>
               {donnees.teams.length === 0 && (
                 <p className="text-sauge">
-                  Tu ne fais encore partie d’aucune équipe. Crée la première ou
-                  attends une invitation.
+                  Tu ne fais encore partie d’aucune équipe. Crée la première,
+                  ou rejoins-en une avec le code de son capitaine.
                 </p>
               )}
               {donnees.teams.map((team) => (
@@ -268,6 +270,7 @@ export default function Equipes() {
               ))}
             </section>
           </div>
+          <div className="space-y-10">
           <section className="h-fit border border-sauge/20 bg-nuit-claire/80 p-6">
             <h2 className="mb-5 font-titre text-2xl font-bold text-papier">
               Créer une équipe
@@ -302,6 +305,8 @@ export default function Equipes() {
               </button>
             </form>
           </section>
+          <RejoindreEquipe mesEquipes={donnees.teams.map((t) => t.id)} />
+          </div>
         </div>
       )}
     </main>
@@ -376,6 +381,10 @@ function CarteEquipe({
   const peutInviter = role === "CAPTAIN" || role === "VICE_CAPTAIN";
   const [recherche, setRecherche] = useState("");
   const [joueurs, setJoueurs] = useState<Joueur[]>([]);
+  // Membres trouvés par la recherche : le capitaine peut leur passer le brassard.
+  const [membres, setMembres] = useState<Joueur[]>([]);
+  const [futur, setFutur] = useState<Joueur | null>(null);
+  const [copie, setCopie] = useState("");
   const [rechercheEtat, setRechercheEtat] = useState("");
   const [cherche, setCherche] = useState(false);
   const [confirme, setConfirme] = useState(false);
@@ -385,6 +394,8 @@ function CarteEquipe({
     setCherche(true);
     setRechercheEtat("");
     setJoueurs([]);
+    setMembres([]);
+    setFutur(null);
     try {
       const { data } = await api.identity.GET("/api/v1/users", {
         params: { query: { displayName: recherche.trim() } },
@@ -396,12 +407,47 @@ function CarteEquipe({
       const resultats = data.filter(
         (j) => !team.members?.some((m) => m.userId === j.id),
       );
+      const coequipiers =
+        role === "CAPTAIN"
+          ? data.filter(
+              (j) =>
+                j.id !== me && team.members?.some((m) => m.userId === j.id),
+            )
+          : [];
       setJoueurs(resultats);
-      if (!resultats.length) setRechercheEtat("Aucun joueur disponible.");
+      setMembres(coequipiers);
+      if (!resultats.length && !coequipiers.length)
+        setRechercheEtat("Aucun joueur disponible.");
     } catch {
       setRechercheEtat("Recherche impossible.");
     } finally {
       setCherche(false);
+    }
+  }
+
+  async function copierLien() {
+    try {
+      await navigator.clipboard.writeText(lienEquipe(team.id));
+      setCopie("Lien copié.");
+    } catch {
+      setCopie("Copie impossible : sélectionne le code et copie-le.");
+    }
+  }
+
+  async function passerBrassard(j: Joueur) {
+    const ok = await agir(
+      async () =>
+        (
+          await api.team.POST("/api/v1/teams/{id}/captain", {
+            params: { path: { id: team.id } },
+            body: { userId: j.id },
+          })
+        ).response,
+      `${j.displayName} est le nouveau capitaine.`,
+    );
+    if (ok) {
+      setMembres([]);
+      setFutur(null);
     }
   }
 
@@ -434,6 +480,8 @@ function CarteEquipe({
                 onChange={(e) => {
                   setRecherche(e.target.value);
                   setJoueurs([]);
+                  setMembres([]);
+                  setFutur(null);
                 }}
                 minLength={3}
                 maxLength={40}
@@ -486,6 +534,76 @@ function CarteEquipe({
               </button>
             </div>
           ))}
+          {membres.map((j) => (
+            <div
+              key={j.id}
+              className="flex flex-wrap items-center justify-between gap-3"
+            >
+              <span className="text-papier">{j.displayName} · membre</span>
+              <button
+                type="button"
+                disabled={occupe}
+                className="lien-secondaire"
+                onClick={() => setFutur(j)}
+              >
+                Nommer {j.displayName} capitaine
+              </button>
+            </div>
+          ))}
+          {futur && (
+            <div
+              role="group"
+              aria-label="Confirmer le changement de capitaine"
+              className="flex flex-wrap items-center gap-3"
+            >
+              <p className="text-papier">
+                Passer le brassard à {futur.displayName} ? Tu ne seras plus
+                capitaine.
+              </p>
+              <button
+                type="button"
+                disabled={occupe}
+                className="bouton-contour"
+                onClick={() => void passerBrassard(futur)}
+              >
+                Confirmer le nouveau capitaine
+              </button>
+              <button
+                type="button"
+                className="lien-secondaire"
+                onClick={() => setFutur(null)}
+              >
+                Garder le brassard
+              </button>
+            </div>
+          )}
+          {role === "CAPTAIN" && (team.members?.length ?? 0) > 1 && (
+            <p className="text-sm text-sauge">
+              Pour passer le brassard, recherche un membre de l’équipe.
+            </p>
+          )}
+          <div className="space-y-2 pt-2">
+            <h4 className="font-semibold text-papier">Code de l’équipe</h4>
+            <p className="text-sm break-all text-papier select-all">
+              {team.id}
+            </p>
+            <p className="text-sm text-sauge">
+              Un joueur qui a ce code peut demander à rejoindre l’équipe. Tu
+              acceptes ou refuses chaque demande.
+            </p>
+            <button
+              type="button"
+              className="lien-secondaire"
+              onClick={() => void copierLien()}
+            >
+              Copier le lien
+            </button>
+            {copie && (
+              <p role="status" className="text-sm text-sauge">
+                {copie}
+              </p>
+            )}
+          </div>
         </div>
       )}
       {confirme ? (
