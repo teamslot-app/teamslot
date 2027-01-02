@@ -223,7 +223,7 @@ class MotDePasseEtPhotoApiTests {
         String phone = newPhone();
         String email = "mdp" + phone.substring(1) + "@exemple.ma";
         HttpResponse<String> inscription = appel("POST", "/api/v1/auth/register", null,
-                "{\"phone\":\"" + phone + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"Zyx\",\"email\":\""
+                "{\"phone\":\"" + phone + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"Zyx " + phone.substring(1) + "\",\"email\":\""
                         + email + "\"}");
         assertThat(inscription.statusCode()).isEqualTo(201);
         jdbc.sql("UPDATE app_user SET email_verified = TRUE WHERE email = :e").param("e", email).update();

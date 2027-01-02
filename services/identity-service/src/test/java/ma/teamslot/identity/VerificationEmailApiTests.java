@@ -199,7 +199,7 @@ class VerificationEmailApiTests {
 
     record Compte(String phone, String email) {
         String json() {
-            return "{\"phone\":\"" + phone + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"Yassir\","
+            return "{\"phone\":\"" + phone + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"Yassir " + phone.substring(1) + "\","
                     + "\"email\":\"" + email + "\",\"birthDate\":\"2001-05-14\",\"phoneCountry\":\"MA\"}";
         }
     }

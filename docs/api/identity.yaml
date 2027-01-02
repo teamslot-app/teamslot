@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: identity-service
-  version: 2.2.0
+  version: 2.3.0
   description: |
     Comptes, authentification (JWT court + refresh révocable) et profil.
     v2 (SCRUM-131) : inscription avec e-mail, date de naissance et pays du téléphone ; e-mail vérifié par un
@@ -54,8 +54,9 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "409":
           description: |
-            E-mail ou numéro déjà utilisé. Le message ne dit pas lequel des deux (type
-            https://teamslot.app/problems/account-exists).
+            E-mail ou numéro déjà utilisé : le message ne dit pas lequel des deux (type
+            https://teamslot.app/problems/account-exists). Ou surnom déjà pris, casse et accents ignorés (type
+            https://teamslot.app/problems/display-name-taken).
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/ProblemDetails" }
@@ -245,6 +246,7 @@ paths:
       description: |
         SCRUM-95 : seul le surnom (displayName) est modifiable ici. Téléphone, e-mail, rôle et statut de gérant
         ne se changent pas par cette route : un champ inconnu est refusé (400), il n'est jamais appliqué.
+        Un surnom appartient à un seul compte, casse et accents ignorés : sinon 409 display-name-taken.
       operationId: updateMe
       security:
         - bearerAuth: []
@@ -265,6 +267,11 @@ paths:
               schema: { $ref: "#/components/schemas/User" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: Surnom déjà pris (type https://teamslot.app/problems/display-name-taken)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetails" }
   /api/v1/users/me/password:
     put:
       tags: [users]
@@ -526,7 +533,7 @@ components:
           minLength: 10
           maxLength: 128
           description: "Règles complètes vérifiées par le serveur (12 caractères minimum à partir de SCRUM-132) : voir la description de POST /auth/register"
-        displayName: { type: string, minLength: 1, maxLength: 40 }
+        displayName: { type: string, minLength: 1, maxLength: 40, description: "Surnom, unique (casse et accents ignorés)" }
         birthDate:
           type: string
           format: date

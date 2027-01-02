@@ -32,7 +32,7 @@ export default function Profil() {
   // undefined : chargement ; null : erreur
   const [profil, setProfil] = useState<ProfilUtilisateur | null | undefined>(undefined)
   const [surnom, setSurnom] = useState('')
-  const [etat, setEtat] = useState<'repos' | 'envoi' | 'enregistre' | 'erreur'>('repos')
+  const [etat, setEtat] = useState<'repos' | 'envoi' | 'enregistre' | 'erreur' | 'pris'>('repos')
   const [numeroVisible, setNumeroVisible] = useState(false)
 
   useEffect(() => {
@@ -59,11 +59,11 @@ export default function Profil() {
     setEtat('envoi')
     try {
       // Seul displayName est envoyé : jamais le profil entier (le serveur refuserait tout autre champ)
-      const { data } = await api().identity.PATCH('/api/v1/users/me', {
+      const { data, response } = await api().identity.PATCH('/api/v1/users/me', {
         body: { displayName: propre },
       })
       if (!data) {
-        setEtat('erreur')
+        setEtat(response.status === 409 ? 'pris' : 'erreur')
         return
       }
       setProfil(data)
@@ -120,6 +120,7 @@ export default function Profil() {
                 onPress={enregistrer}
               />
               {etat === 'enregistre' ? <Info>Surnom enregistré.</Info> : null}
+              {etat === 'pris' ? <Alerte>Ce surnom est déjà pris. Choisis-en un autre.</Alerte> : null}
               {etat === 'erreur' ? (
                 <Alerte>
                   Surnom non enregistré : 1 à 40 caractères, ou serveur injoignable. Réessaie.

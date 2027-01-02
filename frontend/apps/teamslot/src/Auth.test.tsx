@@ -228,6 +228,20 @@ describe('inscription v2 (SCRUM-135)', () => {
     expect(champ.type).toBe('password')
   })
 
+  it('surnom déjà pris (409) : retour à la première étape pour en choisir un autre', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      reponse({ type: 'https://teamslot.app/problems/display-name-taken', title: 'Surnom déjà pris', status: 409 }, 409),
+    )
+    const u = userEvent.setup()
+    rendre('/inscription')
+
+    await remplir(u)
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Ce surnom est déjà pris')
+    expect(etapeCourante()).toContain('Étape 1')
+    expect(session.estConnecte()).toBe(false)
+  })
+
   it('compte existant (409) : message générique, pas de session', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       reponse(

@@ -18,6 +18,12 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
+    @ExceptionHandler(AuthErrors.DisplayNameTaken.class)
+    ProblemDetail displayNameTaken() {
+        return problem(HttpStatus.CONFLICT, "display-name-taken", "Surnom déjà pris",
+                "Ce surnom est déjà pris. Choisis-en un autre.");
+    }
+
     @ExceptionHandler(AuthErrors.AccountAlreadyExists.class)
     ProblemDetail accountAlreadyExists() {
         // ne dit pas si c'est le numéro ou l'e-mail : on ne révèle pas quels comptes existent

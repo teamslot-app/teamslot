@@ -204,6 +204,7 @@ export interface paths {
          * Modifier mon profil
          * @description SCRUM-95 : seul le surnom (displayName) est modifiable ici. Téléphone, e-mail, rôle et statut de gérant
          *     ne se changent pas par cette route : un champ inconnu est refusé (400), il n'est jamais appliqué.
+         *     Un surnom appartient à un seul compte, casse et accents ignorés : sinon 409 display-name-taken.
          */
         patch: operations["updateMe"];
         trace?: never;
@@ -393,6 +394,7 @@ export interface components {
              * @description Règles complètes vérifiées par le serveur (12 caractères minimum à partir de SCRUM-132) : voir la description de POST /auth/register
              */
             password: string;
+            /** @description Surnom, unique (casse et accents ignorés) */
             displayName: string;
             /**
              * Format: date
@@ -584,8 +586,9 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             /**
-             * @description E-mail ou numéro déjà utilisé. Le message ne dit pas lequel des deux (type
-             *     https://teamslot.app/problems/account-exists).
+             * @description E-mail ou numéro déjà utilisé : le message ne dit pas lequel des deux (type
+             *     https://teamslot.app/problems/account-exists). Ou surnom déjà pris, casse et accents ignorés (type
+             *     https://teamslot.app/problems/display-name-taken).
              */
             409: {
                 headers: {
@@ -855,6 +858,15 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            /** @description Surnom déjà pris (type https://teamslot.app/problems/display-name-taken) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     changeMyPassword: {

@@ -76,13 +76,19 @@ public class AuthService {
         if (users.existsByPhone(demande.phone()) || (email != null && users.existsByEmail(email))) {
             throw new AuthErrors.AccountAlreadyExists();
         }
+        if (users.existsByDisplayName(displayName)) {
+            throw new AuthErrors.DisplayNameTaken();
+        }
         UserEntity user = new UserEntity(UUID.randomUUID(), demande.phone(), passwordEncoder.encode(demande.rawPassword()),
                 displayName, PlatformRole.PLAYER, Instant.now(), email, demande.birthDate(), demande.phoneCountry());
         // SCRUM-136 : toujours PLAYER et managerStatus = NONE ; devenir gérant passe par le dossier du terrain
         try {
             user = users.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            // deux inscriptions simultanées avec le même numéro ou e-mail : les contraintes UNIQUE tranchent
+            // deux inscriptions simultanées avec le même surnom, numéro ou e-mail : les contraintes UNIQUE tranchent
+            if (AuthErrors.DisplayNameTaken.cause(e)) {
+                throw new AuthErrors.DisplayNameTaken();
+            }
             throw new AuthErrors.AccountAlreadyExists();
         }
         // SCRUM-133 (et SCRUM-70) : événements par l'outbox, dans la transaction de l'inscription (docs/events.md 1.5)

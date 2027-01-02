@@ -57,6 +57,7 @@ export class ErreurInscription extends ErreurAuth {
 
 const ETAPES_INSCRIPTION: Record<string, 1 | 2 | 3> = {
   'account-exists': 2,
+  'display-name-taken': 1,
   'invalid-phone': 2,
   'invalid-birth-date': 1,
   'weak-password': 3,
@@ -65,6 +66,7 @@ const ETAPES_INSCRIPTION: Record<string, 1 | 2 | 3> = {
 const MESSAGES_INSCRIPTION: Record<string, string> = {
   'account-exists':
     'Un compte existe déjà avec ce numéro ou cette adresse e-mail. Essaie de te connecter.',
+  'display-name-taken': 'Ce surnom est déjà pris. Choisis-en un autre.',
   'invalid-phone': 'Ce numéro ne correspond pas au pays choisi.',
   'invalid-birth-date': 'Vérifie ta date de naissance.',
 }
