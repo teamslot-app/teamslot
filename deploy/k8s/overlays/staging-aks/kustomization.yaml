@@ -6,6 +6,13 @@ resources:
   - ../staging
   - ingress-tailscale.yaml
   - network-policy-tailscale.yaml
+# Services facultatifs activés sur k3d seulement : AKS n'est pas encore validé, ses bases n'existent pas et ses nœuds
+# sont presque pleins. Pour les activer ici : créer les quatre bases sur AKS, vérifier la place, retirer ce bloc.
+replicas:
+  - {name: team-service, count: 0}
+  - {name: messaging-service, count: 0}
+  - {name: search-service, count: 0}
+  - {name: review-service, count: 0}
 patches:
   - target: {kind: Ingress, name: api}
     patch: |-

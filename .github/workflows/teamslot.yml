@@ -25,5 +25,7 @@ jobs:
     uses: ./.github/workflows/frontend-app.yml
     with:
       app: teamslot
+      # Pages dont le service tourne sur le staging k3d (deploy/k8s/components/services-facultatifs)
+      fonctions: VITE_TEAMS_ENABLED VITE_CHAT_ENABLED VITE_SEARCH_ENABLED
     # Le robot de déploiement (CI_BOT_PRIVATE_KEY) a besoin des secrets du dépôt
     secrets: inherit

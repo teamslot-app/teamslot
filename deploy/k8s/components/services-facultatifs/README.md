@@ -1,7 +1,10 @@
 # Services facultatifs du staging
 
 `team-service`, `messaging-service`, `search-service` et `review-service` : équipes, discussions, recherche à
-proximité, statistiques. Ce composant Kustomize est **inactif** tant que l'overlay `staging` ne le cite pas.
+proximité, statistiques. Ce composant Kustomize n'agit que si un overlay le cite.
+
+> **État au 02/01/2027** : les quatre services sont activés dans l'overlay du k3d. Sur AKS, `staging-aks` les garde à 0 pod tant que
+> le cluster n'est pas validé : ses pages facultatives s'affichent, mais leurs données ne se chargent pas.
 
 ## Avant d'activer : la place dans le cluster
 
@@ -15,7 +18,7 @@ kubectl describe nodes | grep -A 8 "Allocated resources"
 S'il n'y a pas la place, ne pas activer : les pods resteraient « Pending » et l'application Argo CD « Progressing ». Les
 quotas d'AKS sont déjà au maximum (6 vCPU sur 6), un nœud de plus n'est donc pas possible.
 
-`staging-aks` reprend l'overlay `staging` : activer ici active **les deux** clusters (k3d et AKS).
+`staging-aks` reprend l'overlay `staging` : sans son bloc `replicas` à 0, activer ici active **les deux** clusters.
 
 ## La carte seule
 
@@ -57,6 +60,9 @@ démo et la carte reste vide. Passé ce délai, changer leurs identifiants d'év
          app: teamslot
          fonctions: VITE_TEAMS_ENABLED VITE_CHAT_ENABLED VITE_SEARCH_ENABLED
    ```
+
+   La fusion ne reconstruit pas le front (`teamslot.yml` n'est pas dans ses propres chemins) : quand les pods sont prêts,
+   lancer `teamslot` à la main dans Actions (« Run workflow », branche `main`) pour afficher les pages.
 
 5. **Vérification.** Les quatre pods sont `1/1`, puis dans le navigateur : créer une équipe, ouvrir une discussion,
    chercher un terrain, lire ses statistiques.
