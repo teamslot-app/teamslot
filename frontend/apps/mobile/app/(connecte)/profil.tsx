@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../src/api'
 import { session } from '../../src/auth/session'
 import { masquerTelephone } from '../../src/telephone'
+import { MesStatistiques } from '../../src/profil/MesStatistiques'
 import { couleurs, polices } from '../../src/theme/jetons'
 import { Alerte } from '../../src/ui/Alerte'
 import { Bouton } from '../../src/ui/Bouton'
@@ -81,7 +82,7 @@ export default function Profil() {
         <EnTetePage
           surtitre="Ton compte"
           titre="Mon profil"
-          accroche="Les autres joueurs ne voient que ton surnom. Ton numéro reste entre toi et TeamSlot."
+          accroche="Les autres joueurs voient ton surnom et tes statistiques de jeu. Ton numéro reste entre toi et TeamSlot."
         />
 
         {profil === null ? (
@@ -96,7 +97,9 @@ export default function Profil() {
                 <Text style={styles.initiale}>{initiale}</Text>
               </View>
               <Text style={styles.surnom}>{profil.displayName ?? 'Sans surnom'}</Text>
-              <Texte style={styles.petit}>C’est tout ce que les autres voient de toi.</Texte>
+              <Texte style={styles.petit}>
+                Les autres voient ton surnom et tes statistiques de jeu, jamais ton numéro.
+              </Texte>
             </View>
 
             <View style={styles.bloc}>
@@ -124,6 +127,8 @@ export default function Profil() {
                 </Alerte>
               ) : null}
             </View>
+
+            <MesStatistiques />
 
             <View style={[styles.bloc, styles.separe]}>
               <Text accessibilityRole="header" style={styles.titreRubrique}>

@@ -122,3 +122,17 @@ describe('Répartition des équipes (SCRUM-61)', () => {
     expect(screen.queryByRole('button', { name: 'Répartir les équipes' })).toBeNull()
   })
 })
+
+describe('Statistiques publiques des joueurs (SCRUM-166)', () => {
+  it('aide l’organisateur à décider d’une demande, sans détail des absences', async () => {
+    const appels = serveur({
+      'GET /api/v1/matches/m1/join-requests': () => json([{ matchId: 'm1', userId: 'u9', status: 'PENDING', requestedAt: DEBUT }]),
+      'GET /api/v1/players/stats': () =>
+        json({ items: [{ userId: 'u9', matchesPlayed: 4, wins: 1, mvpCount: 0, reliabilityScore: 80 }] }),
+    })
+    rendre()
+    expect(await screen.findByText('4 matchs · 1 victoire · fiabilité 80 %')).toBeTruthy()
+    const derniere = appels.filter((a) => a.cle === 'GET /api/v1/players/stats').at(-1)
+    expect(decodeURIComponent(derniere?.recherche ?? '')).toBe('?userIds=u1,u2,u9')
+  })
+})

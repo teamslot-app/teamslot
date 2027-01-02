@@ -11,6 +11,7 @@ import { ApresMatch } from '../../../src/matchs/ApresMatch'
 import { Defi } from '../../../src/matchs/Defi'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../../../src/matchs/commun'
 import { Repartition } from '../../../src/matchs/Repartition'
+import { resumeStats, useStatsJoueurs } from '../../../src/matchs/statsJoueurs'
 import { payerEnLigne } from '../../../src/matchs/paiementEnLigne'
 import { trouverTerrain, type Terrain } from '../../../src/terrains/donnees'
 import { couleurs, polices } from '../../../src/theme/jetons'
@@ -103,6 +104,12 @@ export default function PageMatch() {
       actif = false
     }
   }, [matchId, rechargement])
+
+  const idsJoueurs = [
+    ...(participants?.donnees ?? []).flatMap((p) => (p.userId ? [p.userId] : [])),
+    ...(demandes?.donnees ?? []).map((d) => d.userId),
+  ]
+  const stats = useStatsJoueurs(idsJoueurs)
 
   if (match === null) return <Cadre accroche="Chargement du match…" />
   if (!match.donnees)
@@ -267,12 +274,15 @@ export default function PageMatch() {
         {participants?.donnees?.map((p, i) => (
           <View key={p.id} style={styles.joueur}>
             <Text style={styles.numero}>{String(i + 1).padStart(2, '0')}</Text>
-            <View>
+            <View style={styles.flex}>
               <Text style={styles.nomJoueur}>{p.guestName ?? 'Joueur avec compte'}</Text>
               <Text style={styles.typeJoueur}>
                 {p.guestName ? 'invité' : 'compte TeamSlot'}
                 {p.side ? ` · côté ${p.side}` : ''}
               </Text>
+              {p.userId && stats.has(p.userId) ? (
+                <Texte style={styles.stats}>{resumeStats(stats.get(p.userId)!)}</Texte>
+              ) : null}
             </View>
           </View>
         ))}
@@ -334,9 +344,12 @@ export default function PageMatch() {
           {demandes?.donnees?.length === 0 ? <Texte>Aucune demande pour l’instant.</Texte> : null}
           {demandes?.donnees?.map((d) => (
             <View key={d.userId} style={styles.demande}>
-              <Texte style={styles.flex}>
-                Joueur avec compte · demande à {formatHeure(d.requestedAt)}
-              </Texte>
+              <View style={styles.flex}>
+                <Texte>Joueur avec compte · demande à {formatHeure(d.requestedAt)}</Texte>
+                {stats.has(d.userId) ? (
+                  <Texte style={styles.stats}>{resumeStats(stats.get(d.userId)!)}</Texte>
+                ) : null}
+              </View>
               {!annule ? (
                 <Lien
                   libelle="Accepter"
@@ -498,6 +511,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     textTransform: 'uppercase',
   },
+  stats: { fontSize: 13, lineHeight: 18 },
   formulaire: { gap: 10 },
   sousTitre: { marginTop: 8, color: couleurs.papier, fontFamily: polices.texteGras, fontSize: 16 },
   demande: { flexDirection: 'row', alignItems: 'center', gap: 12 },

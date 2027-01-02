@@ -312,3 +312,30 @@ it('organisateur : répartir les équipes, puis le côté de chaque joueur', asy
   const tirage = requetes.find((r) => r.url.includes('/split'))
   expect(tirage?.url).toMatch(/\?strategy=random$/)
 })
+
+it('organisateur : fiabilité du joueur qui demande une place, en une seule requête', async () => {
+  mockParametres = { matchId: 'm1' }
+  routes.push(
+    chemin('GET', '/api/v1/matches/m1', () => json(MATCH)),
+    chemin('GET', '/api/v1/matches/m1/participants', () => json([{ id: 'p1', userId: 'u3' }])),
+    chemin('GET', '/api/v1/matches/m1/join-requests', () =>
+      json([{ userId: 'u2', requestedAt: '2026-12-19T10:00:00Z' }]),
+    ),
+    chemin('GET', '/api/v1/players/stats', () =>
+      json({
+        items: [
+          { userId: 'u2', matchesPlayed: 12, wins: 7, mvpCount: 2, reliabilityScore: 95 },
+          { userId: 'u3', matchesPlayed: 0, wins: 0, mvpCount: 0, reliabilityScore: null },
+        ],
+      }),
+    ),
+  )
+  await render(<PageMatch />)
+
+  expect(
+    await screen.findByText('12 matchs · 7 victoires · MVP 2 fois · fiabilité 95 %'),
+  ).toBeOnTheScreen()
+  expect(screen.getByText('nouveau joueur')).toBeOnTheScreen()
+  const derniere = requetes.filter((r) => r.url.includes('/players/stats')).at(-1)
+  expect(decodeURIComponent(derniere?.url ?? '')).toMatch(/userIds=u2,u3$/)
+})
