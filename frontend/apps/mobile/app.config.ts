@@ -23,12 +23,19 @@ const config: ExpoConfig = {
       foregroundImage: './assets/icone-adaptative.png',
       backgroundColor: '#07110d',
     },
-    // Aucune permission demandée pour l'instant (la localisation viendra avec « terrains près de moi »).
-    permissions: [],
+    // Localisation : demandée seulement à l'appui sur « Autour de moi » (terrains/proximite.tsx), jamais en arrière-plan.
+    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
   },
   plugins: [
     'expo-router',
     'expo-status-bar',
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'TeamSlot utilise ta position pour trouver les terrains et les matchs près de toi.',
+      },
+    ],
     [
       'expo-splash-screen',
       {

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { fonctions } from '../../../src/fonctions'
 import { formatChiffre, formatMontant } from '../../../src/format'
 import { listerTerrains, type Terrain } from '../../../src/terrains/donnees'
 import { couleurs, polices } from '../../../src/theme/jetons'
@@ -59,6 +60,9 @@ export default function Terrains() {
         titre="Terrains"
         accroche="Choisis un terrain pour voir ses créneaux libres."
       />
+      {fonctions.recherche ? (
+        <Lien libelle="Chercher près de moi" onPress={() => router.push('/terrains/proximite')} />
+      ) : null}
       {terrains ? (
         <View style={styles.recherche}>
           <TextInput
