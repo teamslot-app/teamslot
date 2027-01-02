@@ -79,7 +79,7 @@ export default function Profil() {
       <EnTetePage
         surtitre="Ton compte"
         titre="Mon profil"
-        accroche="Les autres joueurs ne voient que ton surnom. Ton numéro reste entre toi et TeamSlot."
+        accroche="Les autres joueurs voient ton surnom et tes statistiques de jeu. Ton numéro reste entre toi et TeamSlot."
       />
       <div className="mt-10" aria-live="polite">
         {profil === undefined && <p className="text-sauge">Chargement…</p>}
@@ -96,7 +96,7 @@ export default function Profil() {
               {initiale}
             </span>
             <p className="font-titre text-3xl font-extrabold break-words text-papier">{profil.displayName ?? 'Sans surnom'}</p>
-            <p className="text-sm text-sauge">C’est tout ce que les autres voient de toi.</p>
+            <p className="text-sm text-sauge">Les autres voient ton surnom et tes statistiques de jeu, jamais ton numéro.</p>
           </section>
 
 

@@ -96,3 +96,26 @@ it('profil : numéro masqué, seul le surnom est envoyé, déconnexion', async (
   await fireEvent.press(screen.getByRole('button', { name: 'Se déconnecter' }))
   expect(fermer).toHaveBeenCalled()
 })
+
+it('profil : mes statistiques, avec le détail de mes absences', async () => {
+  routes.push(
+    chemin('GET', '/api/v1/users/me', () =>
+      json({ id: 'u1', displayName: 'Moi', phone: '+212612345678' }),
+    ),
+    chemin('GET', '/api/v1/players/me/stats', () =>
+      json({
+        userId: 'u1',
+        matchesPlayed: 12,
+        wins: 7,
+        mvpCount: 2,
+        reliabilityScore: null,
+        noShowCount: 1,
+      }),
+    ),
+  )
+  await render(<Profil />)
+
+  expect(await screen.findByLabelText('Victoires : 7')).toBeOnTheScreen()
+  expect(screen.getByLabelText('Fiabilité : Nouveau')).toBeOnTheScreen()
+  expect(screen.getByLabelText('Absences : 1')).toBeOnTheScreen()
+})

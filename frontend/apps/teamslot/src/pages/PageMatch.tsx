@@ -7,6 +7,7 @@ import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../matchs/com
 import ApresMatch from '../matchs/ApresMatch'
 import Defi from '../matchs/Defi'
 import Repartition from '../matchs/Repartition'
+import { resumeStats, useStatsJoueurs } from '../matchs/statsJoueurs'
 import { lireRetourStripe, payerEnLigne } from '../matchs/paiementEnLigne'
 import { trouverTerrain, type Terrain } from '../terrains/donnees'
 import Alerte from '@teamslot/ui/ui/Alerte'
@@ -100,6 +101,12 @@ export default function PageMatch() {
     const minuteur = setTimeout(() => setRechargement((n) => n + 1), 2000)
     return () => clearTimeout(minuteur)
   }, [enAttenteStripe, rechargement])
+
+  const idsJoueurs = [
+    ...(participants?.donnees ?? []).flatMap((p) => (p.userId ? [p.userId] : [])),
+    ...(demandes?.donnees ?? []).map((d) => d.userId),
+  ]
+  const stats = useStatsJoueurs(idsJoueurs)
 
   if (match === null) return <Cadre accroche="Chargement du match…" />
   if (!match.donnees)
@@ -257,6 +264,9 @@ export default function PageMatch() {
                         {p.guestName ? 'invité' : 'compte TeamSlot'}
                         {p.side && <> · côté {p.side}</>}
                       </span>
+                      {p.userId && stats.has(p.userId) && (
+                        <span className="text-sm text-sauge">{resumeStats(stats.get(p.userId)!)}</span>
+                      )}
                     </span>
                   </li>
                 ))}
@@ -341,7 +351,12 @@ export default function PageMatch() {
                 <ul aria-label="Demandes pour rejoindre" className="flex flex-col gap-2">
                   {demandes.donnees.map((d) => (
                     <li key={d.userId} className="flex flex-wrap items-center gap-4 text-papier">
-                      Joueur avec compte · demande à {formatHeure(d.requestedAt)}
+                      <span className="flex flex-col">
+                        <span>Joueur avec compte · demande à {formatHeure(d.requestedAt)}</span>
+                        {stats.has(d.userId) && (
+                          <span className="text-sm text-sauge">{resumeStats(stats.get(d.userId)!)}</span>
+                        )}
+                      </span>
                       {!annule && (
                         <button type="button" disabled={acceptation.type === 'envoi'} onClick={() => accepter(d.userId)} className="lien-secondaire">
                           Accepter
