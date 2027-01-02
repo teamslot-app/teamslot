@@ -58,10 +58,10 @@ images:
   name: ghcr.io/teamslot-app/notification-service
   newName: ghcr.io/teamslot-app/notification-service
   newTag: f4cd76b04a8481b47072f65e27a07eb29e05b260
-- digest: sha256:7eb6810909ae0b00f432ef38cfbdc0f0737a8342cdaf138e87200b7c1ab513c0
+- digest: sha256:ed8f06cc6c1f6821e5a3478e0f2533e6142704042c5e5db7da27c5ec82ba4686
   name: ghcr.io/teamslot-app/payment-service
   newName: ghcr.io/teamslot-app/payment-service
-  newTag: f4cd76b04a8481b47072f65e27a07eb29e05b260
+  newTag: aed117f4c631df973a7a9bddc299e64571aad033
 - digest: sha256:a8e78e0c12ef98152cc8994a9b21dd9d6274dc50955fba08b56c2c3b43cc6838
   name: ghcr.io/teamslot-app/review-service
   newName: ghcr.io/teamslot-app/review-service
@@ -92,6 +92,8 @@ replacements:
 # SCRUM-162 : les liens présignés (photos, patente) sont signés pour l'adresse que le navigateur ouvre, puis relayés
 # à Garage par le front (même origine, CSP inchangée). L'hôte fait partie de la signature : une adresse par cluster.
 # k3d (PC d'Amira) ici ; staging-aks remplace la valeur.
+# SCRUM-167 : Stripe en mode test. Secret facultatif : sans lui, le paiement en ligne reste simulé.
+# L'annotation change à chaque création ou rotation de la clé (sceller-stripe.sh) : le pod redémarre et la relit.
 patches:
 - patch: |-
     - op: add
@@ -111,8 +113,6 @@ patches:
   target:
     kind: Deployment
     name: venue-service
-# SCRUM-167 : Stripe en mode test. Secret facultatif : sans lui, le paiement en ligne reste simulé.
-# L'annotation change à chaque création ou rotation de la clé (sceller-stripe.sh) : le pod redémarre et la relit.
 - patch: |-
     apiVersion: apps/v1
     kind: Deployment
