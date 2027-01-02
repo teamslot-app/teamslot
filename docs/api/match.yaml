@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: match-service
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Matchs de groupe et défis, organisateurs, participants avec ou sans compte,
     répartition des équipes, score et vote du MVP.
@@ -30,17 +30,26 @@ paths:
   /api/v1/matches:
     get:
       tags: [matches]
-      summary: Mes matchs à venir (SCRUM-77)
+      summary: Mes matchs, à venir ou joués (SCRUM-77)
       description: |
         Matchs dont l'appelant (sub du JWT) est l'organisateur ou un participant avec compte
         (INVITED ou CONFIRMED), et dont le créneau n'est pas terminé (startsAt + 1 h > maintenant).
         Les matchs annulés (CANCELLED) sont inclus : le joueur doit voir qu'un match a été annulé.
         Tri par startsAt croissant, 50 matchs au maximum.
         Aucun paramètre d'identité : on ne peut jamais lister les matchs d'un autre joueur.
+        period=played : les matchs déjà commencés, du plus récent au plus ancien, sans ceux annulés ni jamais payés.
+        Sert à retrouver le score et le vote du joueur du match, ouvert 24 h après la fin (SCRUM-165).
+        Un match en cours est dans les deux listes.
       operationId: listMyMatches
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: upcoming (à venir, par défaut) ou played (déjà commencés). Autre valeur, 400.
+          schema: { type: string, enum: [upcoming, played], default: upcoming }
       responses:
         '200':
-          description: Mes matchs à venir (liste vide s'il n'y en a aucun)
+          description: Mes matchs de la période demandée (liste vide s'il n'y en a aucun)
           headers:
             Cache-Control:
               schema: { type: string, example: no-store }
@@ -51,6 +60,7 @@ paths:
                 type: array
                 maxItems: 50
                 items: { $ref: '#/components/schemas/Match' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     post:
       tags: [matches]

@@ -8,7 +8,7 @@ import ma.teamslot.match.domain.Match;
 import org.springframework.stereotype.Service;
 
 /**
- * SCRUM-77 : mes matchs à venir et le détail d'un match (docs/api/match.yaml, listMyMatches et getMatch).
+ * SCRUM-77 : mes matchs (à venir ou joués) et le détail d'un match (docs/api/match.yaml, listMyMatches et getMatch).
  * L'appelant vient toujours du JWT (Appelant) : aucun paramètre ne permet de lire les matchs d'un autre joueur.
  */
 @Service
@@ -29,6 +29,11 @@ public class ListMyMatchesService {
     /** Organisateur ou participant avec compte, créneau pas terminé, annulés compris, par heure de début. */
     public List<Match> aVenir(UUID appelant) {
         return matches.mesMatchs(appelant, horloge.instant().minus(DUREE_CRENEAU), LIMITE);
+    }
+
+    /** SCRUM-165 : matchs commencés, pour retrouver le score et voter pour le joueur du match. */
+    public List<Match> joues(UUID appelant) {
+        return matches.mesMatchsJoues(appelant, horloge.instant(), LIMITE);
     }
 
     /**

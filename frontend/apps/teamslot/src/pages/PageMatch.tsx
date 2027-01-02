@@ -357,6 +357,7 @@ export default function PageMatch() {
             <ApresMatch
               matchId={matchId}
               participants={joueurs}
+              resumes={resumes}
               rechargement={rechargement}
               section={(titre, contenu) => <Section titre={titre}>{contenu}</Section>}
             />

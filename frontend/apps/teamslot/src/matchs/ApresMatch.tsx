@@ -3,6 +3,8 @@ import type { MatchComponents } from '@teamslot/shared'
 import { api } from '@teamslot/ui/api'
 import { formatHeure, formatJour } from '../format'
 import { INDISPONIBLE, messageServeur } from './commun'
+import Avatar from '../joueurs/Avatar'
+import type { Joueur } from '../joueurs/resumes'
 import Alerte from '@teamslot/ui/ui/Alerte'
 import Info from '@teamslot/ui/ui/Info'
 import { CLASSE_SAISIE } from '@teamslot/ui/ui/Champ'
@@ -13,16 +15,18 @@ type Envoi = { type: 'repos' } | { type: 'envoi' } | { type: 'erreur'; message: 
 
 const JOUEURS: Participant['status'][] = ['INVITED', 'CONFIRMED']
 
-/** Nom affiché d'un participant : surnom d'un invité, « Toi », ou numéro dans la liste des joueurs. */
-function nomDuJoueur(p: Participant, index: number, moi: string | null): string {
+/** Nom affiché d'un participant : surnom, « Toi », ou numéro dans la liste si les surnoms n'ont pas pu être lus. */
+function nomDuJoueur(p: Participant, index: number, moi: string | null, surnom?: string): string {
   if (p.guestName) return p.guestName
   if (moi && p.userId === moi) return 'Toi'
-  return `Joueur ${String(index + 1).padStart(2, '0')}`
+  return surnom ?? `Joueur ${String(index + 1).padStart(2, '0')}`
 }
 
 type Props = {
   matchId: string
   participants: Participant[] | null
+  /** Surnom et photo des joueurs avec compte, par identifiant. */
+  resumes: Map<string, Joueur>
   /** Appelé après une saisie réussie, pour relire la page. */
   rechargement: number
   section: (titre: string, contenu: ReactNode) => ReactNode
@@ -33,7 +37,7 @@ type Props = {
  * Le serveur dit ce que je peux faire (canSubmitResult, canVote, canReportNoShows) : la page n'invente aucune règle.
  * Rien ne s'affiche si le serveur refuse la lecture (ni organisateur ni participant) ou ne répond pas.
  */
-export default function ApresMatch({ matchId, participants, rechargement, section }: Props) {
+export default function ApresMatch({ matchId, participants, resumes, rechargement, section }: Props) {
   const [etat, setEtat] = useState<Etat | null>(null)
   // Heure de la lecture : le rendu ne lit jamais l'horloge (rendu pur).
   const [luA, setLuA] = useState(0)
@@ -83,7 +87,7 @@ export default function ApresMatch({ matchId, participants, rechargement, sectio
   const joueurs = (participants ?? []).filter((p) => JOUEURS.includes(p.status))
   const nom = (id: string) => {
     const i = joueurs.findIndex((p) => p.id === id)
-    return i >= 0 ? nomDuJoueur(joueurs[i], i, moi) : 'un joueur'
+    return i >= 0 ? nomDuJoueur(joueurs[i], i, moi, resumes.get(joueurs[i].userId ?? '')?.displayName) : 'un joueur'
   }
   const chemin = { params: { path: { id: matchId } } }
 
@@ -203,6 +207,7 @@ export default function ApresMatch({ matchId, participants, rechargement, sectio
                 {candidats.map((p) => (
                   <label key={p.id} className="flex items-center gap-3 text-papier">
                     <input type="radio" name="mvp" value={p.id} checked={candidat === p.id} onChange={() => setCandidat(p.id)} />
+                    <Avatar id={p.userId ?? undefined} nom={nom(p.id)} aUnePhoto={resumes.get(p.userId ?? '')?.hasPhoto} />
                     {nom(p.id)}
                   </label>
                 ))}

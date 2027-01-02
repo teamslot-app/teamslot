@@ -190,6 +190,18 @@ public class MongoMatchRepository implements MatchRepository {
     }
 
     @Override
+    public List<Match> mesMatchsJoues(UUID appelant, Instant maintenant, int limite) {
+        Query query = Query.query(new Criteria().andOperator(deLAppelant(appelant),
+                        Criteria.where(DEBUT).lte(Date.from(maintenant)),
+                        Criteria.where(STATUT).nin("PENDING_PAYMENT", "CANCELLED")))
+                .with(Sort.by(Sort.Direction.DESC, DEBUT))
+                .limit(limite);
+        return mongo.find(sansLesAutresJoueurs(query), Document.class, COLLECTION).stream()
+                .map(MongoMatchRepository::versMatch)
+                .toList();
+    }
+
+    @Override
     public Optional<Match> pourParticipant(UUID matchId, UUID appelant) {
         Query query = Query.query(new Criteria().andOperator(Criteria.where(ID).is(matchId.toString()),
                 deLAppelant(appelant)));

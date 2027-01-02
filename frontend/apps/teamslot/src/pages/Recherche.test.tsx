@@ -105,11 +105,35 @@ describe("Recherche à proximité", () => {
     ).toBe("/terrains/t1");
   });
 
+  it("connecté : le menu complet, pour revenir aux autres pages ; sans compte : « Se connecter »", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      json({ items: [] }),
+    );
+    rendre(true);
+    expect(
+      screen.getByRole("navigation", { name: "Navigation principale" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Terrains" }).getAttribute("href"),
+    ).toBe("/terrains");
+    expect(screen.getByRole("link", { name: "Profil" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Trouve ton terrain" }),
+    ).toBeTruthy();
+    cleanup();
+
+    rendre();
+    expect(screen.queryByRole("link", { name: "Profil" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Se connecter" })).toBeTruthy();
+  });
+
   it("permet de demander une place depuis un résultat public", async () => {
     const appels: string[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const r = input as Request;
       const url = new URL(r.url);
+      // Connecté, le menu lit aussi les notifications : hors du sujet de ce test.
+      if (url.pathname === "/api/v1/notifications") return json({ items: [] });
       appels.push(r.method + " " + url.pathname);
       if (r.method === "POST") return json({}, 201);
       return json({

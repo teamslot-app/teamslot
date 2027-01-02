@@ -49,6 +49,12 @@ public interface MatchRepository {
     List<Match> mesMatchs(UUID appelant, Instant depuis, int limite);
 
     /**
+     * SCRUM-165 : mêmes matchs, avec startsAt <= maintenant, sans les annulés ni ceux jamais payés,
+     * du plus récent au plus ancien, au plus limite.
+     */
+    List<Match> mesMatchsJoues(UUID appelant, Instant maintenant, int limite);
+
+    /**
      * SCRUM-77 : le match si appelant en est l'organisateur ou un participant avec compte (INVITED ou CONFIRMED) ;
      * vide si le match n'existe pas OU si appelant n'y participe pas (les deux cas donnent la même réponse).
      */

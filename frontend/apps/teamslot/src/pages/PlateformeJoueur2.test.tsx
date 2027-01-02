@@ -93,6 +93,28 @@ describe('Mes matchs', () => {
     expect(screen.getByText('en attente de paiement').previousElementSibling?.textContent).toBe('1')
   })
 
+  it('matchs joués : le vote se retrouve après le coup d’envoi, puis le résultat ; un match en cours n’apparaît qu’une fois', async () => {
+    const ilYa = (heures: number) => new Date(Date.now() - heures * 3600_000).toISOString()
+    const enCours = { ...MATCH, id: 'm3', status: 'CONFIRMED', startsAt: ilYa(0.5) }
+    const appels = serveur({
+      'GET /api/v1/matches': (r) =>
+        json(
+          new URL(r.url).searchParams.get('period') === 'played'
+            ? [enCours, { ...enCours, id: 'm4', startsAt: ilYa(20) }, { ...enCours, id: 'm5', startsAt: ilYa(30) }, MATCH]
+            : [enCours, MATCH],
+        ),
+    })
+    rendre('/mes-matchs')
+    const joues = within(await screen.findByRole('region', { name: 'Matchs joués' }))
+    const liens = joues.getAllByRole('link')
+    // MATCH commence en 2030 : jamais montré comme joué, même si un ancien serveur ignore « period »
+    expect(liens.map((l) => l.getAttribute('href'))).toEqual(['/matchs/m3', '/matchs/m4', '/matchs/m5'])
+    expect(joues.getAllByText('Score et vote du MVP')).toHaveLength(2)
+    expect(joues.getAllByText('Voir le résultat')).toHaveLength(1)
+    expect(screen.getAllByRole('link').filter((l) => l.getAttribute('href') === '/matchs/m3')).toHaveLength(1)
+    expect(appels.filter((a) => a.cle === 'GET /api/v1/matches').map((a) => a.recherche)).toEqual(['', '?period=played'])
+  })
+
   it('aucun match : lien vers les terrains ; erreur : message et « Réessayer »', async () => {
     let reponse = probleme(500)
     serveur({ 'GET /api/v1/matches': () => reponse })

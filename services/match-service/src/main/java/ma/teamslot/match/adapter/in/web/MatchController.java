@@ -22,8 +22,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1/matches")
@@ -42,12 +44,21 @@ public class MatchController {
         this.consultation = consultation;
     }
 
-    /** SCRUM-77 : mes matchs à venir. Identité lue dans le JWT seulement ; données personnelles, jamais en cache. */
+    /**
+     * SCRUM-77 : mes matchs à venir, ou déjà commencés (SCRUM-165). Identité lue dans le JWT seulement ;
+     * données personnelles, jamais en cache.
+     */
     @GetMapping
-    public ResponseEntity<List<MatchResponse>> mesMatchs(@AuthenticationPrincipal Jwt jeton) {
-        List<MatchResponse> matchs = consultation.aVenir(Appelant.de(jeton)).stream()
-                .map(MatchResponse::from)
-                .toList();
+    public ResponseEntity<List<MatchResponse>> mesMatchs(
+            @RequestParam(name = "period", defaultValue = "upcoming") String periode,
+            @AuthenticationPrincipal Jwt jeton) {
+        List<Match> trouves = switch (periode) {
+            case "upcoming" -> consultation.aVenir(Appelant.de(jeton));
+            case "played" -> consultation.joues(Appelant.de(jeton));
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Période inconnue : upcoming ou played.");
+        };
+        List<MatchResponse> matchs = trouves.stream().map(MatchResponse::from).toList();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(matchs);
     }
 

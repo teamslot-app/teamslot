@@ -11,6 +11,7 @@ import { Champ } from '../ui/Champ'
 import { Info } from '../ui/Info'
 import { Lien } from '../ui/Lien'
 import { Texte } from '../ui/Texte'
+import type { Joueur } from '../joueurs/resumes'
 import { INDISPONIBLE, messageServeur } from './commun'
 
 type Participant = MatchComponents['schemas']['Participant']
@@ -19,16 +20,18 @@ type Envoi = { type: 'repos' } | { type: 'envoi' } | { type: 'erreur'; message: 
 
 const JOUEURS: Participant['status'][] = ['INVITED', 'CONFIRMED']
 
-/** Nom affiché d'un participant : surnom d'un invité, « Toi », ou numéro dans la liste des joueurs. */
-function nomDuJoueur(p: Participant, index: number, moi: string | null): string {
+/** Nom affiché d'un participant : surnom, « Toi », ou numéro dans la liste si les surnoms n'ont pas pu être lus. */
+function nomDuJoueur(p: Participant, index: number, moi: string | null, surnom?: string): string {
   if (p.guestName) return p.guestName
   if (moi && p.userId === moi) return 'Toi'
-  return `Joueur ${String(index + 1).padStart(2, '0')}`
+  return surnom ?? `Joueur ${String(index + 1).padStart(2, '0')}`
 }
 
 type Props = {
   matchId: string
   participants: Participant[] | null
+  /** Surnom des joueurs avec compte, par identifiant. */
+  resumes: Map<string, Joueur>
   /** Change quand la page se relit. */
   rechargement: number
   rubrique: (titre: string, contenu: ReactNode) => ReactNode
@@ -39,7 +42,7 @@ type Props = {
  * du match et absents, lus par GET /matches/{id}/competition. Le serveur dit ce que je peux faire (canSubmitResult,
  * canVote, canReportNoShows). Rien ne s'affiche s'il refuse la lecture ou ne répond pas.
  */
-export function ApresMatch({ matchId, participants, rechargement, rubrique }: Props) {
+export function ApresMatch({ matchId, participants, resumes, rechargement, rubrique }: Props) {
   const [etat, setEtat] = useState<Etat | null>(null)
   // Heure de la lecture : le rendu ne lit jamais l'horloge.
   const [luA, setLuA] = useState(0)
@@ -90,7 +93,8 @@ export function ApresMatch({ matchId, participants, rechargement, rubrique }: Pr
   const joueurs = (participants ?? []).filter((p) => JOUEURS.includes(p.status))
   const nom = (id: string) => {
     const i = joueurs.findIndex((p) => p.id === id)
-    return i >= 0 ? nomDuJoueur(joueurs[i], i, moi) : 'un joueur'
+    if (i < 0) return 'un joueur'
+    return nomDuJoueur(joueurs[i], i, moi, resumes.get(joueurs[i].userId ?? '')?.displayName)
   }
   const chemin = { params: { path: { id: matchId } } }
 

@@ -12,12 +12,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Mes matchs à venir (SCRUM-77)
+         * Mes matchs, à venir ou joués (SCRUM-77)
          * @description Matchs dont l'appelant (sub du JWT) est l'organisateur ou un participant avec compte
          *     (INVITED ou CONFIRMED), et dont le créneau n'est pas terminé (startsAt + 1 h > maintenant).
          *     Les matchs annulés (CANCELLED) sont inclus : le joueur doit voir qu'un match a été annulé.
          *     Tri par startsAt croissant, 50 matchs au maximum.
          *     Aucun paramètre d'identité : on ne peut jamais lister les matchs d'un autre joueur.
+         *     period=played : les matchs déjà commencés, du plus récent au plus ancien, sans ceux annulés ni jamais payés.
+         *     Sert à retrouver le score et le vote du joueur du match, ouvert 24 h après la fin (SCRUM-165).
+         *     Un match en cours est dans les deux listes.
          */
         get: operations["listMyMatches"];
         put?: never;
@@ -768,14 +771,17 @@ export type $defs = Record<string, never>;
 export interface operations {
     listMyMatches: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description upcoming (à venir, par défaut) ou played (déjà commencés). Autre valeur, 400. */
+                period?: "upcoming" | "played";
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Mes matchs à venir (liste vide s'il n'y en a aucun) */
+            /** @description Mes matchs de la période demandée (liste vide s'il n'y en a aucun) */
             200: {
                 headers: {
                     /** @description Données personnelles, jamais mises en cache */
@@ -786,6 +792,7 @@ export interface operations {
                     "application/json": components["schemas"]["Match"][];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
         };
     };
