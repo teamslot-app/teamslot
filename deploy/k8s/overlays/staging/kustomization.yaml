@@ -17,6 +17,7 @@ resources:
 - sealed-secrets/identity-admins.yaml
 - sealed-secrets/venue-db.yaml
 - sealed-secrets/payment-db.yaml
+- sealed-secrets/stripe.yaml
 - sealed-secrets/notification-db.yaml
 - sealed-secrets/notification-smtp.yaml
 - sealed-secrets/mongodb-auth.yaml
@@ -121,7 +122,7 @@ patches:
       template:
         metadata:
           annotations:
-            teamslot.ma/stripe: "aucune cle"
+            teamslot.ma/stripe: "2027-01-02T17:24"
         spec:
           containers:
             - name: payment-service
