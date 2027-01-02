@@ -1,7 +1,7 @@
 import type { MatchComponents, PaymentComponents } from '@teamslot/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { api } from '../../../src/api'
@@ -45,6 +45,9 @@ const LIBELLES: Record<Paiement['status'], string> = {
 // Un paiement accepté confirme le match (payment.completed ou payment.on_site_accepted, puis match.confirmed).
 const PAYE: string[] = ['COMPLETED', 'ON_SITE_ACCEPTED', 'COLLECTED']
 const UNE_HEURE = 60 * 60 * 1000
+// Après la page Stripe, le statut est relu toutes les 4 s pendant 5 minutes au plus, seulement au premier plan.
+const RELECTURE_MS = 4000
+const RELECTURES_MAX = 75
 
 async function lire<T>(
   appel: () => Promise<{ data?: T; response: Response }>,
@@ -63,7 +66,10 @@ async function lire<T>(
  * d'organisateur ne s'affichent que si le serveur m'a donné les demandes pour rejoindre (200).
  */
 export default function PageMatch() {
-  const { matchId = '' } = useLocalSearchParams<{ matchId: string }>()
+  const { matchId = '', paiement: origine } = useLocalSearchParams<{
+    matchId: string
+    paiement?: string
+  }>()
   const [match, setMatch] = useState<Lecture<Match> | null>(null)
   const [terrain, setTerrain] = useState<Terrain | null>(null)
   const [rechargement, setRechargement] = useState(0)
@@ -74,7 +80,9 @@ export default function PageMatch() {
   const [sansCompte, setSansCompte] = useState(false)
   const [surnom, setSurnom] = useState('')
   const [ajout, setAjout] = useState<Action>({ type: 'repos' })
-  const [reglement, setReglement] = useState<Action>({ type: 'repos' })
+  const [reglement, setReglement] = useState<Action>({
+    type: origine === 'stripe' ? 'ok' : 'repos',
+  })
   const [places, setPlaces] = useState('')
   const [ouverture, setOuverture] = useState<Action>({ type: 'repos' })
   const [acceptation, setAcceptation] = useState<Action>({ type: 'repos' })
@@ -109,6 +117,31 @@ export default function PageMatch() {
       actif = false
     }
   }, [matchId, rechargement])
+
+  const attendPaiement =
+    reglement.type === 'ok' && paiement?.donnees != null && !PAYE.includes(paiement.donnees.status)
+
+  useEffect(() => {
+    if (!attendPaiement) return
+    let actif = true
+    let relectures = 0
+    const minuteur = setInterval(() => {
+      if (AppState.currentState === 'background') return
+      if (++relectures > RELECTURES_MAX) {
+        clearInterval(minuteur)
+        return
+      }
+      lire(() =>
+        api().payment.GET('/api/v1/payments/{matchId}', { params: { path: { matchId } } }),
+      ).then((p) => {
+        if (actif && p.donnees && PAYE.includes(p.donnees.status)) setRechargement((n) => n + 1)
+      })
+    }, RELECTURE_MS)
+    return () => {
+      actif = false
+      clearInterval(minuteur)
+    }
+  }, [attendPaiement, matchId])
 
   const idsJoueurs = [
     ...(participants?.donnees ?? []).flatMap((p) => (p.userId ? [p.userId] : [])),

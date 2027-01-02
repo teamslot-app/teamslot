@@ -1,6 +1,7 @@
 import { createApi } from '@teamslot/shared'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { router } from 'expo-router'
+import { Linking } from 'react-native'
 
 import Terrains from '../app/(connecte)/terrains/index'
 import Creneaux from '../app/(connecte)/terrains/[venueId]/index'
@@ -105,6 +106,20 @@ describe('règles reprises du web', () => {
   it('paiement pas encore créé (404) : « pas prêt »', async () => {
     expect(await payerMatch('m1', 'online')).toEqual({ type: 'pas-pret' })
   })
+
+  it('en ligne sans clé Stripe sur le serveur : paiement simulé', async () => {
+    routes = [
+      (url) =>
+        url.pathname === '/api/v1/payments/m1/checkout'
+          ? json({ type: 'https://teamslot.ma/problems/checkout-not-available' }, 409)
+          : null,
+      (url) =>
+        url.pathname === '/api/v1/payments/m1/online'
+          ? json({ id: 'p1', status: 'COMPLETED' })
+          : null,
+    ]
+    expect(await payerMatch('m1', 'online')).toEqual({ type: 'ok' })
+  })
 })
 
 describe('écrans terrains, créneaux et réservation', () => {
@@ -201,6 +216,36 @@ describe('écrans terrains, créneaux et réservation', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Payer sur place' }))
     expect(await screen.findByText(/Paiement sur place choisi/)).toBeOnTheScreen()
+  })
+
+  it('réservation : payer en ligne ouvre Stripe, puis la page du match', async () => {
+    const ouvrir = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    mockParametres = { venueId: 'v1', slotId: 's1' }
+    routes = [
+      terrainsOk,
+      (url) =>
+        url.pathname === '/api/v1/venues/v1/price'
+          ? json({ total: MAD(15000), equipmentTotal: MAD(0) })
+          : null,
+      (url) => (url.pathname === '/api/v1/matches' ? json({ id: 'm1' }, 201) : null),
+      (url) =>
+        url.pathname === '/api/v1/payments/m1/checkout'
+          ? json({ checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_1' })
+          : null,
+    ]
+    await render(<Reservation />)
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Réserver ce créneau' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Payer en ligne' }))
+
+    expect(ouvrir).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1')
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/matchs/[matchId]',
+      params: { matchId: 'm1', paiement: 'stripe' },
+    })
+    expect(requetes.some((r) => r.url.endsWith('/online'))).toBe(false)
+    // Rien n'est réglé tant que le serveur ne l'a pas confirmé.
+    expect(screen.queryByText(/Paiement effectué/)).toBeNull()
   })
 
   it('réservation : créneau pris entre-temps (409)', async () => {

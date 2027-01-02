@@ -1,3 +1,4 @@
+import type { Api } from '@teamslot/shared'
 import { Linking } from 'react-native'
 
 import { api } from '../api'
@@ -9,21 +10,22 @@ function stripeNonConfigure(error: unknown): boolean {
 
 /**
  * Payer en ligne, comme le web (matchs/paiementEnLigne.ts) : ouvre la page Stripe Checkout (mode test) dans le
- * navigateur quand le serveur a une clé Stripe, sinon garde le paiement simulé. Seul le webhook signé confirme le
- * paiement : au retour dans l'app, « Actualiser » relit le statut.
+ * navigateur quand le serveur a une clé Stripe (redirige : true), sinon garde le paiement simulé. Seul le serveur
+ * confirme le paiement, après vérification auprès de Stripe : au retour dans l'app, la page du match relit le statut.
  */
 export async function payerEnLigne(
   matchId: string,
-): Promise<{ error?: unknown; response: Response }> {
-  const client = api()
+  client: Api = api(),
+): Promise<{ redirige: boolean; error?: unknown; response: Response }> {
   const p = { params: { path: { matchId } } }
   const session = await client.payment.POST('/api/v1/payments/{matchId}/checkout', p)
   if (session.data) {
     await Linking.openURL(session.data.checkoutUrl)
-    return { response: session.response }
+    return { redirige: true, response: session.response }
   }
   if (session.response.status === 409 && stripeNonConfigure(session.error)) {
-    return client.payment.POST('/api/v1/payments/{matchId}/online', p)
+    const simule = await client.payment.POST('/api/v1/payments/{matchId}/online', p)
+    return { redirige: false, error: simule.error, response: simule.response }
   }
-  return { error: session.error, response: session.response }
+  return { redirige: false, error: session.error, response: session.response }
 }

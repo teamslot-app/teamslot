@@ -1,5 +1,5 @@
 import { createApi } from '@teamslot/shared'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { Linking } from 'react-native'
 
@@ -261,6 +261,32 @@ it('payer en ligne : Stripe configuré, la page Stripe s’ouvre dans le navigat
   expect(ouvrir).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1')
   expect(requetes.some((r) => r.url.endsWith('/online'))).toBe(false)
   expect(await screen.findByText(/la confirmation arrive/)).toBeOnTheScreen()
+})
+
+it('retour de Stripe : le statut est relu tout seul jusqu’à la confirmation', async () => {
+  jest.useFakeTimers()
+  try {
+    let statut = 'PENDING'
+    mockParametres = { matchId: 'm1', paiement: 'stripe' }
+    routes.push(
+      chemin('GET', '/api/v1/matches/m1', () => json(MATCH)),
+      chemin('GET', '/api/v1/matches/m1/participants', () => json([])),
+      chemin('GET', '/api/v1/matches/m1/join-requests', () => json([])),
+      chemin('GET', '/api/v1/payments/m1', () => json({ id: 'pay1', status: statut })),
+    )
+    await render(<PageMatch />)
+    expect(await screen.findByText(/la confirmation arrive/)).toBeOnTheScreen()
+
+    statut = 'COMPLETED'
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(4000)
+    })
+
+    expect(await screen.findByText(/payé en ligne/)).toBeOnTheScreen()
+    expect(screen.queryByText(/la confirmation arrive/)).toBeNull()
+  } finally {
+    jest.useRealTimers()
+  }
 })
 
 it('défi : l’organisateur capitaine lance un défi public', async () => {
