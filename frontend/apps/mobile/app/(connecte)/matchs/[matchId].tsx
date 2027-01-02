@@ -9,6 +9,7 @@ import { formatChiffre, formatHeure, formatJour } from '../../../src/format'
 import { ApresMatch } from '../../../src/matchs/ApresMatch'
 import { Defi } from '../../../src/matchs/Defi'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../../../src/matchs/commun'
+import { Repartition } from '../../../src/matchs/Repartition'
 import { payerEnLigne } from '../../../src/matchs/paiementEnLigne'
 import { trouverTerrain, type Terrain } from '../../../src/terrains/donnees'
 import { couleurs, polices } from '../../../src/theme/jetons'
@@ -72,6 +73,7 @@ export default function PageMatch() {
   const [acceptation, setAcceptation] = useState<Action>({ type: 'repos' })
   const [annulation, setAnnulation] = useState<'repos' | 'confirmer' | 'envoi' | 'fait'>('repos')
   const [erreurAnnulation, setErreurAnnulation] = useState<string | null>(null)
+  const [ouvertA] = useState(() => Date.now()) // le tirage des équipes se fait avant le match
 
   useEffect(() => {
     let actif = true // une réponse en retard ne doit pas écraser la plus récente
@@ -226,6 +228,7 @@ export default function PageMatch() {
 
   const fin = m.startsAt ? new Date(new Date(m.startsAt).getTime() + UNE_HEURE).toISOString() : null
   const joueurs = participants?.donnees ?? null
+  const aVenir = m.startsAt != null && new Date(m.startsAt).getTime() > ouvertA
   const horaire =
     m.startsAt && fin
       ? ` · ${formatJour(m.startsAt)}, ${formatHeure(m.startsAt)} – ${formatHeure(fin)}`
@@ -284,6 +287,15 @@ export default function PageMatch() {
           </View>
         ) : null}
       </Rubrique>
+
+      {!annule && organisateur && aVenir && joueurs && (confirme || m.status === 'CONFIRMED') ? (
+        <Repartition
+          matchId={matchId}
+          participants={joueurs}
+          surReparti={recharger}
+          rubrique={(titre, contenu) => <Rubrique titre={titre}>{contenu}</Rubrique>}
+        />
+      ) : null}
 
       {organisateur ? (
         <Rubrique titre="Compléter mon groupe">
