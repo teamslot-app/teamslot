@@ -7,6 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../../src/api'
 import { fonctions } from '../../../src/fonctions'
 import { formatChiffre, formatHeure, formatJour } from '../../../src/format'
+import { Avatar } from '../../../src/joueurs/Avatar'
+import { RechercheJoueur } from '../../../src/joueurs/RechercheJoueur'
+import { useResumes, type Joueur } from '../../../src/joueurs/resumes'
 import { ApresMatch } from '../../../src/matchs/ApresMatch'
 import { Defi } from '../../../src/matchs/Defi'
 import { INDISPONIBLE, messageServeur, STATUTS, type Match } from '../../../src/matchs/commun'
@@ -67,6 +70,8 @@ export default function PageMatch() {
   const [participants, setParticipants] = useState<Lecture<Participant[]> | null>(null)
   const [paiement, setPaiement] = useState<Lecture<Paiement> | null>(null)
   const [demandes, setDemandes] = useState<Lecture<DemandeRejoindre[]> | null>(null)
+  const [inscrit, setInscrit] = useState<Joueur | null>(null)
+  const [sansCompte, setSansCompte] = useState(false)
   const [surnom, setSurnom] = useState('')
   const [ajout, setAjout] = useState<Action>({ type: 'repos' })
   const [reglement, setReglement] = useState<Action>({ type: 'repos' })
@@ -110,6 +115,7 @@ export default function PageMatch() {
     ...(demandes?.donnees ?? []).map((d) => d.userId),
   ]
   const stats = useStatsJoueurs(idsJoueurs)
+  const resumes = useResumes(idsJoueurs)
 
   if (match === null) return <Cadre accroche="Chargement du match…" />
   if (!match.donnees)
@@ -133,6 +139,9 @@ export default function PageMatch() {
   const statutAffiche = annule ? 'Annulé' : confirme ? 'Confirmé' : (STATUTS[m.status] ?? m.status)
   const client = api()
   const chemin = { params: { path: { id: matchId } } }
+  /** Surnom de l'invité ou du joueur inscrit ; « Joueur avec compte » s'il n'a pas pu être lu. */
+  const nomJoueur = (invite: string | null | undefined, id: string | null | undefined) =>
+    invite ?? (id ? resumes.get(id)?.displayName : undefined) ?? 'Joueur avec compte'
   const recharger = () => setRechargement((n) => n + 1)
 
   async function agir(
@@ -168,6 +177,20 @@ export default function PageMatch() {
         }),
       () => {
         setSurnom('')
+        recharger()
+      },
+    )
+  }
+
+  function ajouterInscrit() {
+    if (!inscrit) return
+    const body = { userId: inscrit.id }
+    agir(
+      ajout,
+      setAjout,
+      () => client.match.POST('/api/v1/matches/{id}/participants', { ...chemin, body }),
+      () => {
+        setInscrit(null)
         recharger()
       },
     )
@@ -274,8 +297,15 @@ export default function PageMatch() {
         {participants?.donnees?.map((p, i) => (
           <View key={p.id} style={styles.joueur}>
             <Text style={styles.numero}>{String(i + 1).padStart(2, '0')}</Text>
+            {p.userId && resumes.has(p.userId) ? (
+              <Avatar
+                id={p.userId}
+                nom={resumes.get(p.userId)!.displayName}
+                aUnePhoto={resumes.get(p.userId)!.hasPhoto}
+              />
+            ) : null}
             <View style={styles.flex}>
-              <Text style={styles.nomJoueur}>{p.guestName ?? 'Joueur avec compte'}</Text>
+              <Text style={styles.nomJoueur}>{nomJoueur(p.guestName, p.userId)}</Text>
               <Text style={styles.typeJoueur}>
                 {p.guestName ? 'invité' : 'compte TeamSlot'}
                 {p.side ? ` · côté ${p.side}` : ''}
@@ -288,18 +318,37 @@ export default function PageMatch() {
         ))}
         {organisateur && !annule ? (
           <View style={styles.formulaire}>
-            <Champ
-              libelle="Surnom d’un ami"
-              maxLength={40}
-              value={surnom}
-              onChangeText={setSurnom}
-              aide="Un ami sans compte : seul son surnom est gardé, ni téléphone ni e-mail."
+            <RechercheJoueur
+              libelle="Ajouter un joueur TeamSlot"
+              exclus={(joueurs ?? []).flatMap((p) => (p.userId ? [p.userId] : []))}
+              choix={inscrit}
+              surChoix={setInscrit}
             />
-            <Lien
-              libelle={ajout.type === 'envoi' ? 'Ajout…' : 'Ajouter cet ami'}
-              desactive={ajout.type === 'envoi' || surnom.trim() === ''}
-              onPress={ajouter}
-            />
+            {inscrit ? (
+              <Bouton
+                libelle={ajout.type === 'envoi' ? 'Ajout…' : `Ajouter ${inscrit.displayName}`}
+                variante="contour"
+                desactive={ajout.type === 'envoi'}
+                onPress={ajouterInscrit}
+              />
+            ) : null}
+            <Lien libelle="Mon ami n’a pas de compte" onPress={() => setSansCompte((v) => !v)} />
+            {sansCompte ? (
+              <>
+                <Champ
+                  libelle="Surnom d’un ami"
+                  maxLength={40}
+                  value={surnom}
+                  onChangeText={setSurnom}
+                  aide="Un ami sans compte : seul son surnom est gardé, ni téléphone ni e-mail."
+                />
+                <Lien
+                  libelle={ajout.type === 'envoi' ? 'Ajout…' : 'Ajouter cet ami'}
+                  desactive={ajout.type === 'envoi' || surnom.trim() === ''}
+                  onPress={ajouter}
+                />
+              </>
+            ) : null}
             {ajout.type === 'erreur' ? <Alerte>{ajout.message}</Alerte> : null}
             {ajout.type === 'ok' ? <Info>Ami ajouté.</Info> : null}
           </View>
@@ -345,7 +394,9 @@ export default function PageMatch() {
           {demandes?.donnees?.map((d) => (
             <View key={d.userId} style={styles.demande}>
               <View style={styles.flex}>
-                <Texte>Joueur avec compte · demande à {formatHeure(d.requestedAt)}</Texte>
+                <Texte>
+                  {nomJoueur(null, d.userId)} · demande à {formatHeure(d.requestedAt)}
+                </Texte>
                 {stats.has(d.userId) ? (
                   <Texte style={styles.stats}>{resumeStats(stats.get(d.userId)!)}</Texte>
                 ) : null}

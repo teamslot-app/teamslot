@@ -5,7 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../src/api'
 import { session } from '../../src/auth/session'
 import { masquerTelephone } from '../../src/telephone'
+import { ChangerMotDePasse } from '../../src/profil/ChangerMotDePasse'
 import { MesStatistiques } from '../../src/profil/MesStatistiques'
+import { PhotoProfil } from '../../src/profil/PhotoProfil'
 import { couleurs, polices } from '../../src/theme/jetons'
 import { Alerte } from '../../src/ui/Alerte'
 import { Bouton } from '../../src/ui/Bouton'
@@ -74,15 +76,13 @@ export default function Profil() {
 
   if (profil === undefined) return <Chargement texte="Chargement du profil…" />
 
-  const initiale = (profil?.displayName ?? propre).trim().charAt(0).toUpperCase() || '?'
-
   return (
     <SafeAreaView style={styles.page} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.contenu} keyboardShouldPersistTaps="handled">
         <EnTetePage
           surtitre="Ton compte"
           titre="Mon profil"
-          accroche="Les autres joueurs voient ton surnom et tes statistiques de jeu. Ton numéro reste entre toi et TeamSlot."
+          accroche="Les autres joueurs voient ta photo, ton surnom et tes statistiques de jeu. Ton numéro reste entre toi et TeamSlot."
         />
 
         {profil === null ? (
@@ -91,14 +91,13 @@ export default function Profil() {
           </View>
         ) : (
           <>
-            <View style={styles.carte} accessibilityLabel="Ce que voient les autres joueurs">
+            <View style={styles.carte}>
               <Text style={styles.etiquette}>Ta carte de joueur</Text>
-              <View style={styles.avatar} importantForAccessibility="no-hide-descendants">
-                <Text style={styles.initiale}>{initiale}</Text>
-              </View>
+              <PhotoProfil id={profil.id} nom={profil.displayName ?? propre} />
               <Text style={styles.surnom}>{profil.displayName ?? 'Sans surnom'}</Text>
               <Texte style={styles.petit}>
-                Les autres voient ton surnom et tes statistiques de jeu, jamais ton numéro.
+                Les autres voient ta photo, ton surnom et tes statistiques de jeu, jamais ton
+                numéro.
               </Texte>
             </View>
 
@@ -129,6 +128,14 @@ export default function Profil() {
             </View>
 
             <MesStatistiques />
+
+            <ChangerMotDePasse
+              contexte={{
+                nom: profil.displayName ?? '',
+                email: profil.email ?? '',
+                telephone: profil.phone,
+              }}
+            />
 
             <View style={[styles.bloc, styles.separe]}>
               <Text accessibilityRole="header" style={styles.titreRubrique}>
@@ -178,15 +185,6 @@ const styles = StyleSheet.create({
     letterSpacing: 2.4,
     textTransform: 'uppercase',
   },
-  avatar: {
-    width: 88,
-    borderRadius: 44,
-    height: 88,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: couleurs.citron,
-  },
-  initiale: { color: couleurs.encre, fontFamily: polices.titre, fontSize: 44 },
   surnom: { color: couleurs.papier, fontFamily: polices.titre, fontSize: 28 },
   petit: { fontSize: 14, lineHeight: 20 },
   titreRubrique: {

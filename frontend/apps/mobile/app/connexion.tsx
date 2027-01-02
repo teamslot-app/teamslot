@@ -50,6 +50,10 @@ export default function Connexion() {
       sousTitre="Content de te revoir sur le terrain."
       bas={
         <>
+          <Lien
+            libelle="Mot de passe oublié ?"
+            onPress={() => router.push('/mot-de-passe-oublie')}
+          />
           <Texte>Pas encore de compte ?</Texte>
           <Lien libelle="Créer un compte" onPress={() => router.replace('/inscription')} />
         </>

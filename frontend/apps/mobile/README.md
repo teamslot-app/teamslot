@@ -72,6 +72,8 @@ npm test
 
 - Jamais d'adresse de serveur dans le dépôt : elle vient de `.env.local`, ignoré par git.
 - Position : demandée seulement à l'appui sur « Autour de moi », arrondie à environ 100 m avant l'envoi, jamais gardée.
+- Photo de profil : choisie avec le sélecteur du système (aucune permission d'accès aux photos), recadrée et réduite
+  avant l'envoi ; la position GPS du fichier d'origine ne part pas.
 - Jeton d'accès en mémoire seulement ; jeton de rafraîchissement dans le Keystore Android / Keychain iOS
   (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`), effacé à la déconnexion ou s'il est refusé. Jamais AsyncStorage.
 - Sur 401 : un seul rafraîchissement partagé, la requête est rejouée une fois ; s'il échoue, la session est fermée.
