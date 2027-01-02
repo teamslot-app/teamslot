@@ -89,6 +89,15 @@ describe('inscription', () => {
     expect((erreur as Error).message).toMatch(/Un compte existe déjà/)
   })
 
+  it('409 : surnom déjà pris, retour à l’étape 1', async () => {
+    const api = apiQuiRepond(() => probleme(409, 'display-name-taken'))
+
+    const erreur = await sInscrire(DEMANDE, api).catch((e: unknown) => e)
+
+    expect((erreur as ErreurInscription).etape).toBe(1)
+    expect((erreur as Error).message).toMatch(/Ce surnom est déjà pris/)
+  })
+
   it('400 weak-password : règles refusées listées, retour à l’étape 3', async () => {
     const api = apiQuiRepond(() =>
       probleme(400, 'weak-password', { violations: ['trop court', 'contient ton nom'] }),

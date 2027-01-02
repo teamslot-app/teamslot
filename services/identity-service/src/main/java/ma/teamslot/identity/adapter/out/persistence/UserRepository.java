@@ -12,6 +12,11 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
     boolean existsByEmail(String email);
 
+    /** Casse et accents ignorés (collation de la colonne), comme l'index unique uk_app_user_display_name. */
+    boolean existsByDisplayName(String surnom);
+
+    boolean existsByDisplayNameAndIdNot(String surnom, UUID moi);
+
     Optional<UserEntity> findByPhone(String phone);
 
     Optional<UserEntity> findByEmail(String email);

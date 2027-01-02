@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import ma.teamslot.identity.adapter.out.persistence.UserEntity;
 import ma.teamslot.identity.adapter.out.persistence.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +28,7 @@ public class ProfilService {
         return users.findById(moi).orElseThrow(AuthErrors.AccountNotFound::new);
     }
 
-    /** Espaces retirés au début et à la fin ; 1 à 40 caractères ; pas de caractère de contrôle. */
+    /** Espaces retirés au début et à la fin ; 1 à 40 caractères ; pas de caractère de contrôle ; pas le surnom d'un autre. */
     @Transactional
     public UserEntity changerSurnom(UUID moi, String surnom) {
         String propre = surnom == null ? "" : surnom.strip();
@@ -39,7 +40,17 @@ public class ProfilService {
         }
         // Lecture directe par le dépôt (pas this.monProfil) : un appel interne ignorerait son @Transactional
         UserEntity user = users.findById(moi).orElseThrow(AuthErrors.AccountNotFound::new);
-        user.changerSurnom(propre); // enregistré à la fin de la transaction (entité gérée par JPA)
-        return user;
+        if (users.existsByDisplayNameAndIdNot(propre, moi)) {
+            throw new AuthErrors.DisplayNameTaken();
+        }
+        user.changerSurnom(propre);
+        try {
+            return users.saveAndFlush(user); // écrit tout de suite : un doublon simultané est refusé ici
+        } catch (DataIntegrityViolationException e) {
+            if (AuthErrors.DisplayNameTaken.cause(e)) {
+                throw new AuthErrors.DisplayNameTaken();
+            }
+            throw e;
+        }
     }
 }

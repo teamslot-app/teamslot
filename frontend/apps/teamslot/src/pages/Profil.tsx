@@ -24,7 +24,7 @@ export default function Profil() {
   // undefined : chargement ; null : erreur
   const [profil, setProfil] = useState<ProfilUtilisateur | null | undefined>(undefined)
   const [surnom, setSurnom] = useState('')
-  const [etat, setEtat] = useState<'repos' | 'envoi' | 'enregistre' | 'erreur'>('repos')
+  const [etat, setEtat] = useState<'repos' | 'envoi' | 'enregistre' | 'erreur' | 'pris'>('repos')
   const [numeroVisible, setNumeroVisible] = useState(false)
   // SCRUM-166 : null tant que review-service n'a pas répondu (ou s'il est absent) : la section reste cachée
   const [stats, setStats] = useState<MesStats | null>(null)
@@ -61,9 +61,9 @@ export default function Profil() {
     setEtat('envoi')
     try {
       // Seul displayName est envoyé : jamais le profil entier (le serveur refuserait tout autre champ)
-      const { data } = await api.identity.PATCH('/api/v1/users/me', { body: { displayName: propre } })
+      const { data, response } = await api.identity.PATCH('/api/v1/users/me', { body: { displayName: propre } })
       if (!data) {
-        setEtat('erreur')
+        setEtat(response.status === 409 ? 'pris' : 'erreur')
         return
       }
       setProfil(data)
@@ -125,8 +125,8 @@ export default function Profil() {
                 autoComplete="nickname"
                 maxLength={SURNOM_MAX}
                 value={surnom}
-                aide="C’est le nom que voient les autres joueurs (1 à 40 caractères)."
-                erreur={surnom !== '' && !valide ? '1 à 40 caractères.' : null}
+                aide="C’est le nom que voient les autres joueurs (1 à 40 caractères). Il est unique."
+                erreur={surnom !== '' && !valide ? '1 à 40 caractères.' : etat === 'pris' ? 'Ce surnom est déjà pris. Choisis-en un autre.' : null}
                 onChange={(e) => {
                   setSurnom(e.target.value)
                   setEtat('repos')

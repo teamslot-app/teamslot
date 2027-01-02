@@ -1,5 +1,7 @@
 package ma.teamslot.identity.application;
 
+import org.springframework.dao.DataIntegrityViolationException;
+
 /** Erreurs métier d'identity-service, traduites en Problem Details par la couche web. */
 public final class AuthErrors {
 
@@ -10,6 +12,22 @@ public final class AuthErrors {
     public static final class AccountAlreadyExists extends RuntimeException {
         public AccountAlreadyExists() {
             super("account already exists");
+        }
+    }
+
+    /** Surnom déjà pris par un autre compte (409). Un surnom est public : le dire ne révèle rien de plus. */
+    public static final class DisplayNameTaken extends RuntimeException {
+        /** Index unique de app_user (V10), cité par MySQL dans l'erreur de doublon. */
+        static final String INDEX = "uk_app_user_display_name";
+
+        public DisplayNameTaken() {
+            super("display name already taken");
+        }
+
+        /** Deux demandes simultanées : la base tranche, on regarde quel index a refusé. */
+        static boolean cause(DataIntegrityViolationException e) {
+            String message = e.getMostSpecificCause().getMessage();
+            return message != null && message.contains(INDEX);
         }
     }
 

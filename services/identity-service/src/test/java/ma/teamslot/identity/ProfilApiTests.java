@@ -80,7 +80,7 @@ class ProfilApiTests {
         assertThat(profil)
                 .containsEntry("id", compte.id())
                 .containsEntry("phone", compte.phone())
-                .containsEntry("displayName", "Yassir")
+                .containsEntry("displayName", surnomDe(compte.phone()))
                 .containsEntry("platformRole", "PLAYER");
         assertThat(reponse.body()).doesNotContain(PASSWORD).doesNotContainIgnoringCase("password").doesNotContain("$2");
         assertThat(reponse.headers().firstValue("Cache-Control").orElse("")).contains("no-store");
@@ -131,7 +131,7 @@ class ProfilApiTests {
 
         Map<String, Object> profil = json(appel("GET", "/api/v1/users/me", compte.jeton(), null));
         assertThat(profil)
-                .containsEntry("displayName", "Yassir")
+                .containsEntry("displayName", surnomDe(compte.phone()))
                 .containsEntry("platformRole", "PLAYER")
                 .containsEntry("managerStatus", "NONE")
                 .containsEntry("phone", compte.phone());
@@ -142,13 +142,50 @@ class ProfilApiTests {
         Compte moi = nouveauCompte();
         Compte autre = nouveauCompte();
 
-        patch(moi, "{\"displayName\":\"Karim\"}");
+        assertThat(patch(moi, "{\"displayName\":\"Karim " + moi.phone() + "\"}").statusCode()).isEqualTo(200);
 
-        assertThat(json(appel("GET", "/api/v1/users/me", autre.jeton(), null))).containsEntry("displayName", "Yassir");
+        assertThat(json(appel("GET", "/api/v1/users/me", autre.jeton(), null))).containsEntry("displayName", surnomDe(autre.phone()));
         assertThat(json(appel("GET", "/api/v1/users/me", moi.jeton(), null))).containsEntry("id", moi.id());
     }
 
+    // ---------- surnom unique ----------
+
+    @Test
+    void surnomDUnAutre_409_memeAvecUneAutreCasseOuUnAccent_leMienResteModifiable() throws Exception {
+        Compte elodie = nouveauCompte();
+        Compte moi = nouveauCompte();
+        String fin = elodie.phone().substring(5);
+        assertThat(patch(elodie, "{\"displayName\":\"Elodie " + fin + "\"}").statusCode()).isEqualTo(200);
+
+        for (String pris : new String[] {"Elodie " + fin, "elodie " + fin, "ÉLODIE " + fin, "  Elodie " + fin + " "}) {
+            HttpResponse<String> reponse = patch(moi, "{\"displayName\":\"" + pris + "\"}");
+            assertThat(reponse.statusCode()).as(pris).isEqualTo(409);
+            assertThat(json(reponse)).containsEntry("type", "https://teamslot.app/problems/display-name-taken");
+        }
+        assertThat(users.findByPhone(moi.phone()).orElseThrow().getDisplayName()).isEqualTo(surnomDe(moi.phone()));
+        // changer seulement la casse de son propre surnom reste possible
+        assertThat(patch(elodie, "{\"displayName\":\"ELODIE " + fin + "\"}").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void inscriptionAvecUnSurnomPris_409_etAucunCompteCree() throws Exception {
+        Compte existant = nouveauCompte();
+        String phone = newPhone();
+
+        HttpResponse<String> reponse = appel("POST", "/api/v1/auth/register", null, "{\"phone\":\"" + phone
+                + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"" + surnomDe(existant.phone()).toUpperCase() + "\"}");
+
+        assertThat(reponse.statusCode()).isEqualTo(409);
+        assertThat(json(reponse)).containsEntry("type", "https://teamslot.app/problems/display-name-taken");
+        assertThat(users.findByPhone(phone)).isEmpty();
+    }
+
     // ---------- outils ----------
+
+    /** Un surnom par compte : il est unique. */
+    static String surnomDe(String phone) {
+        return "Yassir " + phone.substring(1);
+    }
 
     record Compte(String id, String phone, String jeton) {
     }
@@ -156,7 +193,7 @@ class ProfilApiTests {
     Compte nouveauCompte() throws Exception {
         String phone = newPhone();
         HttpResponse<String> inscription = appel("POST", "/api/v1/auth/register", null,
-                "{\"phone\":\"" + phone + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"Yassir\"}");
+                "{\"phone\":\"" + phone + "\",\"password\":\"" + PASSWORD + "\",\"displayName\":\"" + surnomDe(phone) + "\"}");
         assertThat(inscription.statusCode()).isEqualTo(201);
         HttpResponse<String> connexion = appel("POST", "/api/v1/auth/login", null,
                 "{\"phone\":\"" + phone + "\",\"password\":\"" + PASSWORD + "\"}");

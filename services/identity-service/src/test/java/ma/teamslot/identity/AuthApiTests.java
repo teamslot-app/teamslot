@@ -163,7 +163,7 @@ class AuthApiTests {
         // affectation de masse : un client ne peut pas se donner un rôle en ajoutant des champs à l'inscription
         String phone = newPhone();
         HttpResponse<String> response = post("/api/v1/auth/register", "{\"phone\":\"" + phone + "\",\"password\":\""
-                + PASSWORD + "\",\"displayName\":\"Yassir\",\"accountType\":\"VENUE_MANAGER\","
+                + PASSWORD + "\",\"displayName\":\"Yassir " + phone.substring(1) + "\",\"accountType\":\"VENUE_MANAGER\","
                 + "\"platformRole\":\"ADMIN\",\"managerStatus\":\"APPROVED\"}");
 
         assertThat(response.statusCode()).isEqualTo(201);
@@ -249,14 +249,14 @@ class AuthApiTests {
 
     HttpResponse<String> register(String phone, String password) throws Exception {
         return post("/api/v1/auth/register",
-                "{\"phone\":\"" + phone + "\",\"password\":\"" + password + "\",\"displayName\":\"Yassir\"}");
+                "{\"phone\":\"" + phone + "\",\"password\":\"" + password + "\",\"displayName\":\"Yassir " + phone.substring(1) + "\"}");
     }
 
     /** Inscription v2 : les champs null ne sont pas envoyés (comme un ancien client). */
     HttpResponse<String> registerV2(String phone, String password, String email, String birthDate, String country)
             throws Exception {
         StringBuilder body = new StringBuilder("{\"phone\":\"" + phone + "\",\"password\":\"" + password
-                + "\",\"displayName\":\"Yassir\"");
+                + "\",\"displayName\":\"Yassir " + phone.substring(1) + "\"");
         if (email != null) {
             body.append(",\"email\":\"").append(email).append('"');
         }
