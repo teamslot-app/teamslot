@@ -58,6 +58,10 @@ images:
   name: ghcr.io/teamslot-app/review-service
   newName: ghcr.io/teamslot-app/review-service
   newTag: c2b33726917d09848d3ae4d4a6f3081649a6a68e
+- digest: sha256:d7d11f48a931408b85f53b130e91daaa487c7e9379ef57ef69e8e4e365103617
+  name: ghcr.io/teamslot-app/search-service
+  newName: ghcr.io/teamslot-app/search-service
+  newTag: c2b33726917d09848d3ae4d4a6f3081649a6a68e
 - digest: sha256:e93a1d6093230729891176ff5546117412a06389f09cafe525e2ef451abad022
   name: ghcr.io/teamslot-app/service-template
   newName: ghcr.io/teamslot-app/service-template
