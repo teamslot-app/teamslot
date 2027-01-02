@@ -42,6 +42,10 @@ images:
   name: ghcr.io/teamslot-app/match-service
   newName: ghcr.io/teamslot-app/match-service
   newTag: f4cd76b04a8481b47072f65e27a07eb29e05b260
+- digest: sha256:fb7065c675cb55dd489c4117f77cdf663da5b18022b9e8a697b5dce5aa7bf111
+  name: ghcr.io/teamslot-app/messaging-service
+  newName: ghcr.io/teamslot-app/messaging-service
+  newTag: c2b33726917d09848d3ae4d4a6f3081649a6a68e
 - digest: sha256:12c90305382dbe99ec91f9db95aff0ec1d9d874ae8b9b76b980ac9272170f923
   name: ghcr.io/teamslot-app/notification-service
   newName: ghcr.io/teamslot-app/notification-service
