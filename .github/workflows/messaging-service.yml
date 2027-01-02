@@ -35,6 +35,5 @@ jobs:
     with:
       service: services/messaging-service
       name: messaging-service
-      deploy_staging: false
       racine: true
     secrets: inherit

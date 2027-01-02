@@ -1,0 +1,34 @@
+# Services facultatifs : team, messaging, search, review (équipes, discussions, recherche, statistiques).
+# INACTIF tant qu'aucun overlay ne le cite dans « components: ». Étapes d'activation : README.md de ce dossier.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - team-service.yaml
+  - messaging-service.yaml
+  - search-service.yaml
+  - review-service.yaml
+  - network-policies.yaml
+patches:
+  # La passerelle a déjà les routes ; il lui manque l'adresse des quatre services dans le cluster.
+  - target: {kind: Deployment, name: gateway}
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: gateway
+      spec:
+        template:
+          spec:
+            containers:
+              - name: gateway
+                env:
+                  - name: TEAM_URL
+                    value: "http://team-service"
+                  - name: MESSAGING_URL
+                    value: "http://messaging-service"
+                  - name: MESSAGING_WS_URL
+                    value: "ws://messaging-service"
+                  - name: SEARCH_URL
+                    value: "http://search-service"
+                  - name: REVIEW_URL
+                    value: "http://review-service"

@@ -12,6 +12,11 @@ on:
         description: "Dossier dans frontend/apps (contient package.json, Dockerfile, nginx.conf.template), ex. teamslot"
         required: true
         type: string
+      fonctions:
+        description: "Pages facultatives à afficher (ARG du Dockerfile mis à true), séparées par des espaces, ex. VITE_TEAMS_ENABLED"
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -77,7 +82,11 @@ jobs:
       - name: Construire l'image (PR, sans publication)
         env:
           APP: ${{ inputs.app }}
-        run: docker build -f "frontend/apps/$APP/Dockerfile" -t "$IMAGE" frontend
+          FONCTIONS: ${{ inputs.fonctions }}
+        run: |
+          args=()
+          for f in $FONCTIONS; do args+=(--build-arg "$f=true"); done
+          docker build "${args[@]}" -f "frontend/apps/$APP/Dockerfile" -t "$IMAGE" frontend
 
       - name: Scanner l'image avec Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -108,12 +117,15 @@ jobs:
       - name: Construire l'image (sans la publier)
         env:
           APP: ${{ inputs.app }}
-        run: >
-          docker build
-          --label org.opencontainers.image.source=https://github.com/${{ github.repository }}
-          -f "frontend/apps/$APP/Dockerfile"
-          -t "$IMAGE"
-          frontend
+          FONCTIONS: ${{ inputs.fonctions }}
+        run: |
+          args=()
+          for f in $FONCTIONS; do args+=(--build-arg "$f=true"); done
+          docker build "${args[@]}" \
+            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+            -f "frontend/apps/$APP/Dockerfile" \
+            -t "$IMAGE" \
+            frontend
 
       - name: Scanner l'image avec Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
