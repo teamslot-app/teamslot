@@ -29,6 +29,9 @@ resources:
 - sealed-secrets/messaging-db.yaml
 - sealed-secrets/search-db.yaml
 - sealed-secrets/review-db.yaml
+# Équipes, discussions, recherche avec carte, statistiques (SCRUM-80, 51, 53, 166). staging-aks les garde à 0 pod.
+components:
+- ../../components/services-facultatifs
 images:
 - digest: sha256:233e9944355ecbfdfd44b5d922d9c75b302fba577cc32d510737eabacc611562
   name: ghcr.io/teamslot-app/gateway
