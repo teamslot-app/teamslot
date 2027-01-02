@@ -1,0 +1,102 @@
+# review-service : statistiques et fiabilité (SCRUM-166).
+# Même modèle que notification-service (non-root, rootfs en lecture seule, seccomp RuntimeDefault).
+# Base « review » dans l'instance PostgreSQL existante ; identifiants : SealedSecret review-db (voir README.md).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: review-service
+  labels:
+    app: review-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: review-service
+  template:
+    metadata:
+      labels:
+        app: review-service
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: review-service
+          image: ghcr.io/teamslot-app/review-service
+          ports:
+            - name: http
+              containerPort: 8089
+          env:
+            - name: DB_URL
+              value: "jdbc:postgresql://postgres:5432/review"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: review-db
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: review-db
+                  key: DB_PASSWORD
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: "kafka:9092"
+            - name: JWT_JWK_SET_URI
+              value: "http://identity-service/.well-known/jwks.json"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          # 50m demandés : un service au repos consomme quelques millicœurs (4m mesurés pour service-template le
+          # 17/12) et les nœuds d'AKS sont presque pleins. La limite d'1 CPU sert au démarrage de la JVM.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 320Mi
+            limits:
+              cpu: "1"
+              memory: 640Mi
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8089
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8089
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8089
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 4
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: review-service
+  labels:
+    app: review-service
+spec:
+  selector:
+    app: review-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

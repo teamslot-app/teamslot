@@ -1,0 +1,54 @@
+# Services facultatifs du staging
+
+`team-service`, `messaging-service`, `search-service` et `review-service` : équipes, discussions, recherche à
+proximité, statistiques. Ce composant Kustomize est **inactif** tant que l'overlay `staging` ne le cite pas.
+
+## Avant d'activer : la place dans le cluster
+
+Les quatre pods demandent ensemble **200m de CPU et 1 280 Mi de mémoire**. Les nœuds d'AKS étaient presque pleins le
+17/12 (SCRUM-161). Amira vérifie d'abord la place libre :
+
+```bash
+kubectl describe nodes | grep -A 8 "Allocated resources"
+```
+
+S'il n'y a pas la place, ne pas activer : les pods resteraient « Pending » et l'application Argo CD « Progressing ». Les
+quotas d'AKS sont déjà au maximum (6 vCPU sur 6), un nœud de plus n'est donc pas possible.
+
+`staging-aks` reprend l'overlay `staging` : activer ici active **les deux** clusters (k3d et AKS).
+
+## Étapes, dans cet ordre
+
+1. **Images.** Dans GitHub, Actions : lancer à la main (« Run workflow », branche `main`) `team-service`,
+   `messaging-service`, `search-service` et `review-service`. Le robot écrit alors leurs quatre images dans
+   `deploy/k8s/overlays/staging/kustomization.yaml`. Vérifier que ces paquets GHCR sont publics, comme les autres.
+2. **Secrets.** Depuis la racine du dépôt :
+   `bash deploy/k8s/components/services-facultatifs/sceller-secrets.sh ~/pub-cert.pem`. Une PR ajoute les quatre
+   fichiers et leurs lignes dans `resources:` de l'overlay `staging`. Attendre la synchronisation d'Argo CD.
+3. **Bases.** Amira crée chaque base une fois, avec la commande de `docs/bases-de-donnees.md` (« Ajouter une base
+   PostgreSQL dans le staging existant »), en remplaçant `notification` par `team`, `messaging`, `search`, puis
+   `review`. À faire sur **chaque** cluster.
+4. **Activation.** Une PR ajoute le composant à l'overlay et affiche les pages du front :
+
+   ```yaml
+   # deploy/k8s/overlays/staging/kustomization.yaml
+   components:
+     - ../../components/services-facultatifs
+   ```
+
+   ```yaml
+   # .github/workflows/teamslot.yml
+       with:
+         app: teamslot
+         fonctions: VITE_TEAMS_ENABLED VITE_CHAT_ENABLED VITE_SEARCH_ENABLED
+   ```
+
+5. **Vérification.** Les quatre pods sont `1/1`, puis dans le navigateur : créer une équipe, ouvrir une discussion,
+   chercher un terrain, lire ses statistiques.
+
+`search-service` et `review-service` se remplissent avec les événements Kafka encore gardés : les terrains ou les
+matchs plus anciens que la rétention de Kafka n'y apparaissent pas.
+
+## Revenir en arrière
+
+Annuler la PR de l'étape 4 : les pods et les pages disparaissent, les bases et leurs données restent.
