@@ -17,6 +17,7 @@ import Profil from './pages/Profil'
 import Reservation from './pages/Reservation'
 import Recherche from './pages/Recherche'
 import Terrains from './pages/Terrains'
+import MotDePasseOublie from './pages/MotDePasseOublie'
 import VerificationEmail from './pages/VerificationEmail'
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
       <Route path="/connexion" element={<Connexion />} />
       <Route path="/inscription" element={<Inscription />} />
       <Route path="/verification" element={<VerificationEmail />} />
+      <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
       {import.meta.env.VITE_SEARCH_ENABLED === "true" && <Route path="/recherche" element={<Recherche />} />}
       <Route
         element={

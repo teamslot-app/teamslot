@@ -8,6 +8,7 @@ import InscrireMonTerrain from './pages/InscrireMonTerrain'
 import Layout from './pages/Layout'
 import MonTerrain from './pages/MonTerrain'
 import Reservations from './pages/Reservations'
+import MotDePasseOublie from './pages/MotDePasseOublie'
 import VerificationEmail from './pages/VerificationEmail'
 
 /** « / » : connexion si personne n'est connecté, espace gérant si le jeton porte VENUE_MANAGER, sinon le dossier. */
@@ -25,6 +26,7 @@ export default function App() {
       <Route path="/connexion" element={<Connexion />} />
       <Route path="/inscription" element={<Inscription />} />
       <Route path="/verification" element={<VerificationEmail />} />
+      <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
       <Route
         path="/inscrire-mon-terrain"
         element={

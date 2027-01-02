@@ -13,6 +13,10 @@ export default function Connexion() {
       sousTitre="Gère ton terrain, tes créneaux et tes réservations."
       bas={
         <>
+          <Link to="/mot-de-passe-oublie" className="lien-brassard mb-3">
+            Mot de passe oublié ?
+          </Link>
+          <br />
           Tu proposes un terrain ?{' '}
           <Link to="/inscription" className="lien-brassard">
             Inscrire mon terrain

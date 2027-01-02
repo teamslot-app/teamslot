@@ -259,7 +259,8 @@ describe('Page d’un match', () => {
     const u = userEvent.setup()
     rendre('/matchs/m1')
 
-    await u.type(await screen.findByLabelText('Surnom d’un ami'), 'Ilyas')
+    await u.click(await screen.findByRole('button', { name: 'Mon ami n’a pas de compte' }))
+    await u.type(screen.getByLabelText('Surnom d’un ami'), 'Ilyas')
     await u.click(screen.getByRole('button', { name: 'Ajouter cet ami' }))
     expect(await screen.findByText('Ami ajouté.')).toBeTruthy()
     expect(appels.find((a) => a.cle === 'POST /api/v1/matches/m1/participants')?.corps).toEqual({ guestName: 'Ilyas' })
@@ -305,7 +306,8 @@ describe('Page d’un match', () => {
     const u = userEvent.setup()
     rendre('/matchs/m1')
 
-    await u.type(await screen.findByLabelText('Surnom d’un ami'), 'Ilyas')
+    await u.click(await screen.findByRole('button', { name: 'Mon ami n’a pas de compte' }))
+    await u.type(screen.getByLabelText('Surnom d’un ami'), 'Ilyas')
     await u.click(screen.getByRole('button', { name: 'Ajouter cet ami' }))
     expect(await screen.findByText('Le match est complet.')).toBeTruthy()
 

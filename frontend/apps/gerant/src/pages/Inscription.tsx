@@ -93,6 +93,10 @@ export default function Inscription() {
           <Link to="/connexion" className="lien-brassard">
             Se connecter
           </Link>
+          <br />
+          <Link to="/mot-de-passe-oublie" className="lien-brassard mt-3">
+            Mot de passe oublié ?
+          </Link>
         </>
       }
     >

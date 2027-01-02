@@ -111,3 +111,56 @@ export async function renvoyerCode(email: string): Promise<void> {
   const resultat = await api.identity.POST('/api/v1/auth/email/resend', { body: { email } }).catch(() => null)
   if (!resultat || resultat.response.status >= 500) throw new ErreurAuth(MESSAGE_INDISPONIBLE)
 }
+
+/** « Mot de passe refusé : au moins 12 caractères. » à partir de la liste du serveur, sinon null. */
+function refusMotDePasse(erreur: unknown): string | null {
+  const { violations } = (erreur ?? {}) as { violations?: unknown }
+  return Array.isArray(violations) ? `Mot de passe refusé : ${violations.join(', ')}.` : null
+}
+
+/** Mot de passe oublié : demande un code par e-mail. Toujours 202 : on ne sait pas si un compte a cet e-mail. */
+export async function demanderCodeMotDePasse(email: string): Promise<void> {
+  const resultat = await api.identity.POST('/api/v1/auth/password/forgot', { body: { email } }).catch(() => null)
+  if (!resultat || resultat.response.status >= 500) throw new ErreurAuth(MESSAGE_INDISPONIBLE)
+  if (!resultat.response.ok) throw new ErreurAuth('Vérifie ton adresse e-mail.')
+}
+
+/** Mot de passe oublié : choisit le nouveau mot de passe avec le code reçu (204 si c'est bon). */
+export async function reinitialiserMotDePasse(email: string, code: string, newPassword: string): Promise<void> {
+  const resultat = await api.identity
+    .POST('/api/v1/auth/password/reset', { body: { email, code, newPassword } })
+    .catch(() => null)
+  if (!resultat) throw new ErreurAuth(MESSAGE_INDISPONIBLE)
+  if (resultat.response.ok) return
+  const type = ((resultat.error ?? {}) as { type?: string }).type?.split('/').pop() ?? ''
+  throw new ErreurAuth(
+    refusMotDePasse(resultat.error) ??
+      MESSAGES_VERIFICATION[type] ??
+      (resultat.response.status >= 500 ? MESSAGE_INDISPONIBLE : MESSAGES_VERIFICATION['invalid-code']),
+  )
+}
+
+/**
+ * Change le mot de passe du compte connecté. Le serveur ferme toutes les sessions et en ouvre une nouvelle pour cet
+ * appareil : on remplace donc les jetons en mémoire.
+ */
+export async function changerMotDePasse(currentPassword: string, newPassword: string): Promise<void> {
+  const resultat = await api.identity
+    .PUT('/api/v1/users/me/password', { body: { currentPassword, newPassword } })
+    .catch(() => null)
+  if (!resultat) throw new ErreurAuth(MESSAGE_INDISPONIBLE)
+  if (resultat.data) {
+    session.ouvrir(resultat.data)
+    return
+  }
+  const { status } = resultat.response
+  const type = ((resultat.error ?? {}) as { type?: string }).type?.split('/').pop()
+  throw new ErreurAuth(
+    refusMotDePasse(resultat.error) ??
+      (type === 'wrong-password'
+        ? 'Le mot de passe actuel n’est pas le bon.'
+        : status === 429
+          ? 'Trop d’essais. Réessaie dans quelques minutes.'
+          : MESSAGE_INDISPONIBLE),
+  )
+}

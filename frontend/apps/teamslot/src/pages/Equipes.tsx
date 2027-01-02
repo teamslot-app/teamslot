@@ -5,16 +5,16 @@ import Champ from "@teamslot/ui/ui/Champ";
 import EnTetePage, { Chiffre } from "@teamslot/ui/ui/EnTetePage";
 import type {
   TeamComponents,
-  IdentityComponents,
   ReviewComponents,
 } from "@teamslot/shared";
 import DefisARelever from "../matchs/DefisARelever";
 import { lienEquipe } from "../equipes";
+import RechercheJoueur from "../joueurs/RechercheJoueur";
+import type { Joueur } from "../joueurs/resumes";
 import RejoindreEquipe from "./RejoindreEquipe";
 
 type Team = TeamComponents["schemas"]["Team"];
 type Invitation = TeamComponents["schemas"]["Invitation"];
-type Joueur = IdentityComponents["schemas"]["UserSummary"];
 type Donnees = {
   teams: Team[];
   invitations: Invitation[];
@@ -379,51 +379,13 @@ function CarteEquipe({
 }) {
   const role = team.members?.find((m) => m.userId === me)?.role;
   const peutInviter = role === "CAPTAIN" || role === "VICE_CAPTAIN";
-  const [recherche, setRecherche] = useState("");
-  const [joueurs, setJoueurs] = useState<Joueur[]>([]);
-  // Membres trouvés par la recherche : le capitaine peut leur passer le brassard.
-  const [membres, setMembres] = useState<Joueur[]>([]);
+  // Joueur choisi dans les suggestions : à inviter, ou déjà membre (le capitaine peut lui passer le brassard).
+  const [choix, setChoix] = useState<Joueur | null>(null);
   const [futur, setFutur] = useState<Joueur | null>(null);
+  const choixMembre =
+    choix !== null && team.members?.some((m) => m.userId === choix.id);
   const [copie, setCopie] = useState("");
-  const [rechercheEtat, setRechercheEtat] = useState("");
-  const [cherche, setCherche] = useState(false);
   const [confirme, setConfirme] = useState(false);
-
-  async function chercher(e: FormEvent) {
-    e.preventDefault();
-    setCherche(true);
-    setRechercheEtat("");
-    setJoueurs([]);
-    setMembres([]);
-    setFutur(null);
-    try {
-      const { data } = await api.identity.GET("/api/v1/users", {
-        params: { query: { displayName: recherche.trim() } },
-      });
-      if (!data) {
-        setRechercheEtat("Recherche impossible.");
-        return;
-      }
-      const resultats = data.filter(
-        (j) => !team.members?.some((m) => m.userId === j.id),
-      );
-      const coequipiers =
-        role === "CAPTAIN"
-          ? data.filter(
-              (j) =>
-                j.id !== me && team.members?.some((m) => m.userId === j.id),
-            )
-          : [];
-      setJoueurs(resultats);
-      setMembres(coequipiers);
-      if (!resultats.length && !coequipiers.length)
-        setRechercheEtat("Aucun joueur disponible.");
-    } catch {
-      setRechercheEtat("Recherche impossible.");
-    } finally {
-      setCherche(false);
-    }
-  }
 
   async function copierLien() {
     try {
@@ -446,7 +408,7 @@ function CarteEquipe({
       `${j.displayName} est le nouveau capitaine.`,
     );
     if (ok) {
-      setMembres([]);
+      setChoix(null);
       setFutur(null);
     }
   }
@@ -472,84 +434,47 @@ function CarteEquipe({
       {peutInviter && (
         <div className="space-y-3 border-t border-sauge/20 pt-5">
           <h4 className="font-semibold text-papier">Inviter un joueur</h4>
-          <form onSubmit={chercher} className="flex flex-wrap items-end gap-3">
-            <div className="min-w-48 flex-1">
-              <Champ
-                libelle="Surnom du joueur"
-                value={recherche}
-                onChange={(e) => {
-                  setRecherche(e.target.value);
-                  setJoueurs([]);
-                  setMembres([]);
-                  setFutur(null);
-                }}
-                minLength={3}
-                maxLength={40}
-                required
-              />
-            </div>
+          <RechercheJoueur
+            libelle="Surnom du joueur"
+            exclus={role === "CAPTAIN" ? [me] : (team.members?.map((m) => m.userId) ?? [])}
+            choix={choix}
+            surChoix={(j) => {
+              setChoix(j);
+              setFutur(null);
+            }}
+          />
+          {choix && !choixMembre && (
             <button
-              type="submit"
+              type="button"
+              disabled={occupe}
               className="bouton-contour"
-              disabled={cherche || recherche.trim().length < 3}
+              onClick={async () => {
+                const ok = await agir(
+                  async () =>
+                    (
+                      await api.team.POST("/api/v1/teams/{id}/invitations", {
+                        params: { path: { id: team.id } },
+                        body: { userId: choix.id },
+                      })
+                    ).response,
+                  "Invitation envoyée.",
+                );
+                if (ok) setChoix(null);
+              }}
             >
-              Rechercher
+              Inviter {choix.displayName}
             </button>
-          </form>
-          {rechercheEtat && (
-            <p role="status" className="text-sauge">
-              {rechercheEtat}
-            </p>
           )}
-          {joueurs.map((j) => (
-            <div
-              key={j.id}
-              className="flex flex-wrap items-center justify-between gap-3"
+          {choix && choixMembre && !futur && (
+            <button
+              type="button"
+              disabled={occupe}
+              className="bouton-contour"
+              onClick={() => setFutur(choix)}
             >
-              <span className="text-papier">{j.displayName}</span>
-              <button
-                type="button"
-                disabled={occupe}
-                className="lien-secondaire"
-                onClick={async () => {
-                  if (
-                    await agir(
-                      async () =>
-                        (
-                          await api.team.POST(
-                            "/api/v1/teams/{id}/invitations",
-                            {
-                              params: { path: { id: team.id } },
-                              body: { userId: j.id },
-                            },
-                          )
-                        ).response,
-                      "Invitation envoyée.",
-                    )
-                  )
-                    setJoueurs((js) => js.filter((x) => x.id !== j.id));
-                }}
-              >
-                Inviter {j.displayName}
-              </button>
-            </div>
-          ))}
-          {membres.map((j) => (
-            <div
-              key={j.id}
-              className="flex flex-wrap items-center justify-between gap-3"
-            >
-              <span className="text-papier">{j.displayName} · membre</span>
-              <button
-                type="button"
-                disabled={occupe}
-                className="lien-secondaire"
-                onClick={() => setFutur(j)}
-              >
-                Nommer {j.displayName} capitaine
-              </button>
-            </div>
-          ))}
+              Nommer {choix.displayName} capitaine
+            </button>
+          )}
           {futur && (
             <div
               role="group"

@@ -20,6 +20,10 @@ export default function Connexion() {
       sousTitre="Content de te revoir sur le terrain."
       bas={
         <>
+          <Link to="/mot-de-passe-oublie" className="lien-secondaire mb-3">
+            Mot de passe oublié ?
+          </Link>
+          <br />
           Pas encore de compte ?{' '}
           <Link to="/inscription" className="lien-secondaire">
             Créer un compte
