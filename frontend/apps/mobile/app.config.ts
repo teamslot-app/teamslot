@@ -30,6 +30,15 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-status-bar',
     [
+      'expo-image-picker',
+      {
+        photosPermission: 'TeamSlot ouvre tes photos pour que tu choisisses ta photo de profil.',
+        // Galerie seulement : ni appareil photo, ni micro.
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
+    [
       'expo-location',
       {
         locationWhenInUsePermission:

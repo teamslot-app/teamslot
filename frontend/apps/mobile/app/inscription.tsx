@@ -133,6 +133,10 @@ export default function Inscription() {
         <>
           <Texte>Déjà un compte ?</Texte>
           <Lien libelle="Se connecter" onPress={() => router.replace('/connexion')} />
+          <Lien
+            libelle="Mot de passe oublié ?"
+            onPress={() => router.push('/mot-de-passe-oublie')}
+          />
         </>
       }
     >

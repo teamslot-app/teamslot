@@ -15,6 +15,7 @@ import {
 import { BilanEquipe } from '../../src/equipes/BilanEquipe'
 import { DefisARelever } from '../../src/equipes/DefisARelever'
 import { RejoindreEquipe } from '../../src/equipes/RejoindreEquipe'
+import { RechercheJoueur } from '../../src/joueurs/RechercheJoueur'
 import { couleurs, polices } from '../../src/theme/jetons'
 import { Alerte } from '../../src/ui/Alerte'
 import { Bouton } from '../../src/ui/Bouton'
@@ -219,45 +220,11 @@ function CarteEquipe({
 }) {
   const role = equipe.members?.find((m) => m.userId === moi)?.role
   const peutInviter = role === 'CAPTAIN' || role === 'VICE_CAPTAIN'
-  const [recherche, setRecherche] = useState('')
-  const [joueurs, setJoueurs] = useState<Joueur[]>([])
-  // Membres trouvés par la recherche : le capitaine peut leur passer le brassard.
-  const [membres, setMembres] = useState<Joueur[]>([])
+  // Joueur choisi dans les suggestions : à inviter, ou déjà membre (le capitaine peut lui passer le brassard).
+  const [choix, setChoix] = useState<Joueur | null>(null)
   const [futur, setFutur] = useState<Joueur | null>(null)
-  const [etatRecherche, setEtatRecherche] = useState('')
-  const [cherche, setCherche] = useState(false)
+  const choixMembre = choix !== null && equipe.members?.some((m) => m.userId === choix.id)
   const [confirme, setConfirme] = useState(false)
-
-  async function chercher() {
-    if (recherche.trim().length < 3 || cherche) return
-    setCherche(true)
-    setEtatRecherche('')
-    setJoueurs([])
-    setMembres([])
-    setFutur(null)
-    try {
-      const { data } = await api().identity.GET('/api/v1/users', {
-        params: { query: { displayName: recherche.trim() } },
-      })
-      if (!data) {
-        setEtatRecherche('Recherche impossible.')
-        return
-      }
-      const resultats = data.filter((j) => !equipe.members?.some((m) => m.userId === j.id))
-      const coequipiers =
-        role === 'CAPTAIN'
-          ? data.filter((j) => j.id !== moi && equipe.members?.some((m) => m.userId === j.id))
-          : []
-      setJoueurs(resultats)
-      setMembres(coequipiers)
-      if (resultats.length === 0 && coequipiers.length === 0)
-        setEtatRecherche('Aucun joueur disponible.')
-    } catch {
-      setEtatRecherche('Recherche impossible.')
-    } finally {
-      setCherche(false)
-    }
-  }
 
   async function inviter(j: Joueur) {
     const ok = await agir(
@@ -270,7 +237,7 @@ function CarteEquipe({
         ).response,
       'Invitation envoyée.',
     )
-    if (ok) setJoueurs((js) => js.filter((x) => x.id !== j.id))
+    if (ok) setChoix(null)
   }
 
   async function passerBrassard(j: Joueur) {
@@ -285,7 +252,7 @@ function CarteEquipe({
       `${j.displayName} est le nouveau capitaine.`,
     )
     if (ok) {
-      setMembres([])
+      setChoix(null)
       setFutur(null)
     }
   }
@@ -302,39 +269,31 @@ function CarteEquipe({
       {peutInviter ? (
         <View style={styles.inviter}>
           <Text style={styles.nomCarte}>Inviter un joueur</Text>
-          <Champ
+          <RechercheJoueur
             libelle="Surnom du joueur"
-            maxLength={40}
-            value={recherche}
-            onChangeText={(t) => {
-              setRecherche(t)
-              setJoueurs([])
-              setMembres([])
+            exclus={role === 'CAPTAIN' ? [moi] : (equipe.members?.map((m) => m.userId) ?? [])}
+            choix={choix}
+            surChoix={(j) => {
+              setChoix(j)
               setFutur(null)
             }}
           />
-          <Lien
-            libelle={cherche ? 'Recherche…' : 'Rechercher'}
-            desactive={cherche || recherche.trim().length < 3}
-            onPress={chercher}
-          />
-          {etatRecherche ? <Texte>{etatRecherche}</Texte> : null}
-          {joueurs.map((j) => (
-            <Lien
-              key={j.id}
-              libelle={`Inviter ${j.displayName}`}
+          {choix && !choixMembre ? (
+            <Bouton
+              libelle={`Inviter ${choix.displayName}`}
+              variante="contour"
               desactive={occupe}
-              onPress={() => void inviter(j)}
+              onPress={() => void inviter(choix)}
             />
-          ))}
-          {membres.map((j) => (
-            <Lien
-              key={j.id}
-              libelle={`Nommer ${j.displayName} capitaine`}
+          ) : null}
+          {choix && choixMembre && !futur ? (
+            <Bouton
+              libelle={`Nommer ${choix.displayName} capitaine`}
+              variante="contour"
               desactive={occupe}
-              onPress={() => setFutur(j)}
+              onPress={() => setFutur(choix)}
             />
-          ))}
+          ) : null}
           {futur ? (
             <>
               <Texte>Passer le brassard à {futur.displayName} ? Tu ne seras plus capitaine.</Texte>

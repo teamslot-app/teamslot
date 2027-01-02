@@ -94,10 +94,8 @@ it('capitaine : chercher un joueur par son surnom et l’inviter', async () => {
   await render(<Equipes />)
 
   await fireEvent.changeText(await screen.findByLabelText('Surnom du joueur'), 'Yas')
-  await fireEvent.press(screen.getByRole('link', { name: 'Rechercher' }))
-  // un membre de l'équipe n'est pas proposé
-  expect(screen.queryByRole('link', { name: 'Inviter Moi' })).toBeNull()
-  await fireEvent.press(await screen.findByRole('link', { name: 'Inviter Yassir' }))
+  await fireEvent.press(await screen.findByRole('button', { name: 'Choisir Yassir' }))
+  await fireEvent.press(screen.getByRole('button', { name: 'Inviter Yassir' }))
 
   expect(await screen.findByText('Invitation envoyée.')).toBeOnTheScreen()
   const invitation = requetes.find((r) => r.method === 'POST' && r.url.endsWith('/invitations'))
@@ -219,8 +217,8 @@ it('capitaine : passer le brassard à un membre, après confirmation', async () 
   await render(<Equipes />)
 
   await fireEvent.changeText(await screen.findByLabelText('Surnom du joueur'), 'Yas')
-  await fireEvent.press(screen.getByRole('link', { name: 'Rechercher' }))
-  await fireEvent.press(await screen.findByRole('link', { name: 'Nommer Yassir capitaine' }))
+  await fireEvent.press(await screen.findByRole('button', { name: 'Choisir Yassir' }))
+  await fireEvent.press(screen.getByRole('button', { name: 'Nommer Yassir capitaine' }))
   expect(requetes.some((r) => r.method === 'POST')).toBe(false)
   await fireEvent.press(screen.getByRole('button', { name: 'Confirmer le nouveau capitaine' }))
 
