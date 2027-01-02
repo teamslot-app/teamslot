@@ -4,6 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { api } from '../../../src/api'
+import { fonctions } from '../../../src/fonctions'
 import { formatHeure, formatJour } from '../../../src/format'
 import { STATUTS, useNomsTerrains, type Match } from '../../../src/matchs/commun'
 import { couleurs, polices } from '../../../src/theme/jetons'
@@ -59,6 +60,9 @@ export default function MesMatchs() {
           {actifs.length} {actifs.length > 1 ? 'matchs à venir' : 'match à venir'} · {aRegler} en
           attente de paiement
         </Texte>
+      ) : null}
+      {fonctions.discussions ? (
+        <Lien libelle="Discussions" onPress={() => router.push('/matchs/discussions')} />
       ) : null}
       {matchs === undefined ? (
         <View style={styles.etat}>

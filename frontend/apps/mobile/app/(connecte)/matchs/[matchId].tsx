@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { api } from '../../../src/api'
+import { fonctions } from '../../../src/fonctions'
 import { formatChiffre, formatHeure, formatJour } from '../../../src/format'
 import { ApresMatch } from '../../../src/matchs/ApresMatch'
 import { Defi } from '../../../src/matchs/Defi'
@@ -247,6 +248,13 @@ export default function PageMatch() {
       accroche={`${terrain?.name ?? 'Terrain'}${horaire}`}
     >
       {resume.length > 0 ? <Texte style={styles.resume}>{resume.join(' · ')}</Texte> : null}
+
+      {fonctions.discussions ? (
+        <Lien
+          libelle="Discussion du match"
+          onPress={() => router.push(`/matchs/discussion/${matchId}`)}
+        />
+      ) : null}
 
       <Rubrique titre="Les joueurs">
         {participants === null ? <Texte>Chargement…</Texte> : null}

@@ -2,9 +2,14 @@
 
 Application **joueur** de TeamSlot en React Native avec **Expo** et **expo-router** (ADR-020, SCRUM-163).
 Ce dossier contient le **squelette**, la **configuration de la passerelle**, le **client d'API** `@teamslot/shared`,
-les **composants du thème** « Terrain de nuit » et l'**authentification** (accueil, inscription en 3 étapes, code
-reçu par e-mail, connexion, session gardée, profil provisoire avec déconnexion). Les écrans terrains, matchs et
-notifications, puis la CI mobile, arrivent dans les étapes suivantes.
+les **composants du thème** « Terrain de nuit » et tous les écrans du joueur : authentification, terrains, recherche à
+proximité, réservation, matchs, répartition des équipes, après-match, paiement, discussions, équipes, notifications et
+profil avec statistiques.
+
+Les discussions, la recherche et les équipes demandent les profils docker-compose `chat`, `search` et `teams`. Si le
+serveur visé ne les a pas, masquer ces écrans dans `.env.local` (voir `.env.example` et `src/fonctions.ts`). Différences
+avec le web : pas de carte dans la recherche, et les discussions se relisent toutes les 5 secondes (pas de WebSocket,
+donc ni « Lu » ni « Un joueur écrit… »).
 
 Les fichiers `src/telephone.ts`, `src/motDePasse.ts`, `src/pays.ts` et `src/auth/actions.ts` sont des **copies**
 de la plateforme joueur web (gel du code avant la soutenance) : à déplacer dans `@teamslot/shared` ensuite.
@@ -60,12 +65,13 @@ npm test
 | `src/ui/` | composants du thème : `Texte`, `Titre`, `Bouton`, `Champ`, `Alerte`, `EnTetePage`, `Chargement` |
 | `metro.config.js` | permet à Metro de lire `frontend/packages/shared` (hors du dossier de l'app) |
 | `tests/` | tests (jest-expo + Testing Library), hors de `app/` pour ne pas devenir des routes |
-| `app.config.ts` | nom, identifiants, réglages Android (`allowBackup: false`, aucune permission) |
+| `app.config.ts` | nom, identifiants, réglages Android (`allowBackup: false`, localisation seulement à l'appui sur « Autour de moi ») |
 | `assets/` | icône et écran de démarrage (ballon dessiné par l'équipe, script Pillow, sans métadonnées) |
 
 ## Sécurité
 
 - Jamais d'adresse de serveur dans le dépôt : elle vient de `.env.local`, ignoré par git.
+- Position : demandée seulement à l'appui sur « Autour de moi », arrondie à environ 100 m avant l'envoi, jamais gardée.
 - Jeton d'accès en mémoire seulement ; jeton de rafraîchissement dans le Keystore Android / Keychain iOS
   (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`), effacé à la déconnexion ou s'il est refusé. Jamais AsyncStorage.
 - Sur 401 : un seul rafraîchissement partagé, la requête est rejouée une fois ; s'il échoue, la session est fermée.

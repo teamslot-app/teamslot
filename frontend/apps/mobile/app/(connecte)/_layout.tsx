@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/js-tabs'
 import type { ColorValue } from 'react-native'
 
 import { useEstConnecte } from '../../src/auth/useSession'
+import { fonctions } from '../../src/fonctions'
 import { couleurs, polices } from '../../src/theme/jetons'
 import { IconeOnglet, type NomIcone } from '../../src/ui/IconeOnglet'
 
@@ -34,7 +35,14 @@ export default function GroupeConnecte() {
         options={{ title: 'Matchs ouverts', tabBarLabel: 'Ouverts', tabBarIcon: repere('ouverts') }}
       />
       <Tabs.Screen name="matchs" options={{ title: 'Mes matchs', tabBarIcon: repere('matchs') }} />
-      <Tabs.Screen name="equipes" options={{ title: 'Équipes', tabBarIcon: repere('equipes') }} />
+      <Tabs.Screen
+        name="equipes"
+        options={{
+          title: 'Équipes',
+          tabBarIcon: repere('equipes'),
+          href: fonctions.equipes ? undefined : null,
+        }}
+      />
       <Tabs.Screen
         name="notifications"
         options={{
