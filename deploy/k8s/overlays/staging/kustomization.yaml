@@ -25,6 +25,10 @@ resources:
 - sealed-secrets/staging-tls.yaml
 - sealed-secrets/garage-auth.yaml
 - sealed-secrets/garage-venue-key.yaml
+- sealed-secrets/team-db.yaml
+- sealed-secrets/messaging-db.yaml
+- sealed-secrets/search-db.yaml
+- sealed-secrets/review-db.yaml
 images:
 - digest: sha256:233e9944355ecbfdfd44b5d922d9c75b302fba577cc32d510737eabacc611562
   name: ghcr.io/teamslot-app/gateway
