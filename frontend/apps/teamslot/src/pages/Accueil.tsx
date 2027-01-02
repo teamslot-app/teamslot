@@ -84,7 +84,7 @@ const FIL_DU_MATCH = [
 const GARANTIES = [
   {
     titre: 'Ton numéro reste privé',
-    texte: 'Les autres joueurs voient ton surnom et tes statistiques de jeu. Jamais ton téléphone, jamais ton e-mail.',
+    texte: 'Les autres joueurs voient ton surnom, ta photo et tes statistiques de jeu. Jamais ton téléphone, jamais ton e-mail.',
   },
   {
     titre: 'Le prix vient du terrain',

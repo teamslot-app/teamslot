@@ -156,6 +156,10 @@ export default function Inscription() {
           <Link to="/connexion" className="lien-secondaire">
             Se connecter
           </Link>
+          <br />
+          <Link to="/mot-de-passe-oublie" className="lien-secondaire mt-3">
+            Mot de passe oublié ?
+          </Link>
           {URL_PLATEFORME_GERANT && (
             <span className="mt-3 block">
               Tu gères un terrain ?{' '}

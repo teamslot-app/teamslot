@@ -5,6 +5,8 @@ import EnTetePage from '@teamslot/ui/ui/EnTetePage'
 import Champ from '@teamslot/ui/ui/Champ'
 import Info from '@teamslot/ui/ui/Info'
 import { masquerTelephone } from '@teamslot/ui/telephone'
+import ChangerMotDePasse from '../profil/ChangerMotDePasse'
+import PhotoProfil from '../profil/PhotoProfil'
 
 const lireProfil = () => api.identity.GET('/api/v1/users/me')
 type ProfilUtilisateur = NonNullable<Awaited<ReturnType<typeof lireProfil>>['data']>
@@ -72,14 +74,12 @@ export default function Profil() {
     }
   }
 
-  const initiale = (profil?.displayName ?? propre).trim().charAt(0).toUpperCase() || '?'
-
   return (
     <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
       <EnTetePage
         surtitre="Ton compte"
         titre="Mon profil"
-        accroche="Les autres joueurs voient ton surnom et tes statistiques de jeu. Ton numéro reste entre toi et TeamSlot."
+        accroche="Les autres joueurs voient ta photo, ton surnom et tes statistiques de jeu. Ton numéro reste entre toi et TeamSlot."
       />
       <div className="mt-10" aria-live="polite">
         {profil === undefined && <p className="text-sauge">Chargement…</p>}
@@ -89,14 +89,9 @@ export default function Profil() {
         <div className="grid gap-12 lg:grid-cols-[20rem_1fr]">
           <section aria-label="Ce que voient les autres joueurs" className="flex flex-col gap-5 border border-sauge/20 bg-nuit-claire/80 p-6">
             <p className="text-xs tracking-[0.2em] text-sauge uppercase">Ta carte de joueur</p>
-            <span
-              aria-hidden="true"
-              className="flex size-24 items-center justify-center bg-citron font-titre text-5xl font-extrabold text-encre"
-            >
-              {initiale}
-            </span>
+            <PhotoProfil id={profil.id} nom={profil.displayName ?? propre} />
             <p className="font-titre text-3xl font-extrabold break-words text-papier">{profil.displayName ?? 'Sans surnom'}</p>
-            <p className="text-sm text-sauge">Les autres voient ton surnom et tes statistiques de jeu, jamais ton numéro.</p>
+            <p className="text-sm text-sauge">Les autres voient ta photo, ton surnom et tes statistiques de jeu, jamais ton numéro.</p>
           </section>
 
 
@@ -149,6 +144,10 @@ export default function Profil() {
                 <Alerte>Surnom non enregistré : 1 à 40 caractères, ou serveur injoignable. Réessaie.</Alerte>
               )}
             </form>
+
+            <ChangerMotDePasse
+              contexte={{ nom: profil.displayName ?? '', email: profil.email ?? '', telephone: profil.phone }}
+            />
 
             <section aria-labelledby="titre-telephone" className="flex flex-col gap-3 border-t border-sauge/15 pt-8">
               <h2 id="titre-telephone" className="text-sm font-semibold tracking-[0.2em] text-citron uppercase">

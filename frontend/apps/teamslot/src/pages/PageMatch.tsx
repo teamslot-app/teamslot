@@ -9,6 +9,9 @@ import Defi from '../matchs/Defi'
 import Repartition from '../matchs/Repartition'
 import { resumeStats, useStatsJoueurs } from '../matchs/statsJoueurs'
 import { lireRetourStripe, payerEnLigne } from '../matchs/paiementEnLigne'
+import Avatar from '../joueurs/Avatar'
+import RechercheJoueur from '../joueurs/RechercheJoueur'
+import { useResumes, type Joueur } from '../joueurs/resumes'
 import { trouverTerrain, type Terrain } from '../terrains/donnees'
 import Alerte from '@teamslot/ui/ui/Alerte'
 import Champ, { CLASSE_SAISIE } from '@teamslot/ui/ui/Champ'
@@ -58,6 +61,8 @@ export default function PageMatch() {
   const [participants, setParticipants] = useState<Chargement<Participant[]> | null>(null)
   const [paiement, setPaiement] = useState<Chargement<Paiement> | null>(null)
   const [demandes, setDemandes] = useState<Chargement<DemandeRejoindre[]> | null>(null)
+  const [inscrit, setInscrit] = useState<Joueur | null>(null)
+  const [sansCompte, setSansCompte] = useState(false)
   const [surnom, setSurnom] = useState('')
   const [ajout, setAjout] = useState<Action>({ type: 'repos' })
   const [reglement, setReglement] = useState<Action>({ type: 'repos' })
@@ -107,6 +112,7 @@ export default function PageMatch() {
     ...(demandes?.donnees ?? []).map((d) => d.userId),
   ]
   const stats = useStatsJoueurs(idsJoueurs)
+  const resumes = useResumes(idsJoueurs)
 
   if (match === null) return <Cadre accroche="Chargement du match…" />
   if (!match.donnees)
@@ -148,6 +154,10 @@ export default function PageMatch() {
     }
   }
 
+  /** Surnom de l'invité ou du joueur inscrit ; « Joueur avec compte » s'il n'a pas pu être lu. */
+  const nomJoueur = (invite: string | null | undefined, id: string | null | undefined) =>
+    invite ?? (id ? resumes.get(id)?.displayName : undefined) ?? 'Joueur avec compte'
+
   const recharger = () => setRechargement((n) => n + 1)
   const chemin = { params: { path: { id: matchId } } }
 
@@ -158,6 +168,15 @@ export default function PageMatch() {
     // ni téléphone ni e-mail pour un invité
     agir(ajout, setAjout, () => api.match.POST('/api/v1/matches/{id}/participants', { ...chemin, body: { guestName: nom } }), () => {
       setSurnom('')
+      recharger()
+    })
+  }
+
+  function ajouterInscrit() {
+    if (!inscrit) return
+    const body = { userId: inscrit.id }
+    agir(ajout, setAjout, () => api.match.POST('/api/v1/matches/{id}/participants', { ...chemin, body }), () => {
+      setInscrit(null)
       recharger()
     })
   }
@@ -258,8 +277,11 @@ export default function PageMatch() {
                     <span aria-hidden="true" className="font-titre text-2xl font-extrabold text-sauge/50 tabular-nums">
                       {String(i + 1).padStart(2, '0')}
                     </span>
+                    {p.userId && resumes.has(p.userId) && (
+                      <Avatar id={p.userId} nom={resumes.get(p.userId)!.displayName} aUnePhoto={resumes.get(p.userId)!.hasPhoto} />
+                    )}
                     <span className="flex flex-col">
-                      <span className="font-semibold text-papier">{p.guestName ?? 'Joueur avec compte'}</span>
+                      <span className="font-semibold text-papier">{nomJoueur(p.guestName, p.userId)}</span>
                       <span className="text-xs tracking-widest text-sauge uppercase">
                         {p.guestName ? 'invité' : 'compte TeamSlot'}
                         {p.side && <> · côté {p.side}</>}
@@ -273,21 +295,44 @@ export default function PageMatch() {
               </ol>
             )}
             {organisateur && !annule && (
-              <form onSubmit={ajouter} noValidate className="mt-4 flex flex-col gap-3">
-                <Champ
-                  libelle="Surnom d’un ami"
-                  name="guestName"
-                  maxLength={40}
-                  value={surnom}
-                  onChange={(e) => setSurnom(e.target.value)}
-                  aide="Un ami sans compte : seul son surnom est gardé, ni téléphone ni e-mail."
+              <div className="mt-4 flex flex-col gap-4">
+                <RechercheJoueur
+                  libelle="Ajouter un joueur TeamSlot"
+                  exclus={(joueurs ?? []).flatMap((p) => (p.userId ? [p.userId] : []))}
+                  choix={inscrit}
+                  surChoix={setInscrit}
                 />
-                <button type="submit" disabled={ajout.type === 'envoi' || surnom.trim() === ''} className="lien-secondaire self-start">
-                  {ajout.type === 'envoi' ? 'Ajout…' : 'Ajouter cet ami'}
+                {inscrit && (
+                  <button type="button" disabled={ajout.type === 'envoi'} onClick={ajouterInscrit} className="bouton-contour self-start disabled:opacity-50">
+                    {ajout.type === 'envoi' ? 'Ajout…' : `Ajouter ${inscrit.displayName}`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-expanded={sansCompte}
+                  onClick={() => setSansCompte((v) => !v)}
+                  className="lien-secondaire self-start"
+                >
+                  Mon ami n’a pas de compte
                 </button>
+                {sansCompte && (
+                  <form onSubmit={ajouter} noValidate className="flex flex-col gap-3">
+                    <Champ
+                      libelle="Surnom d’un ami"
+                      name="guestName"
+                      maxLength={40}
+                      value={surnom}
+                      onChange={(e) => setSurnom(e.target.value)}
+                      aide="Un ami sans compte : seul son surnom est gardé, ni téléphone ni e-mail."
+                    />
+                    <button type="submit" disabled={ajout.type === 'envoi' || surnom.trim() === ''} className="lien-secondaire self-start">
+                      {ajout.type === 'envoi' ? 'Ajout…' : 'Ajouter cet ami'}
+                    </button>
+                  </form>
+                )}
                 {ajout.type === 'erreur' && <Alerte>{ajout.message}</Alerte>}
                 {ajout.type === 'ok' && <Info>Ami ajouté.</Info>}
-              </form>
+              </div>
             )}
           </Section>
 
@@ -352,7 +397,7 @@ export default function PageMatch() {
                   {demandes.donnees.map((d) => (
                     <li key={d.userId} className="flex flex-wrap items-center gap-4 text-papier">
                       <span className="flex flex-col">
-                        <span>Joueur avec compte · demande à {formatHeure(d.requestedAt)}</span>
+                        <span>{nomJoueur(null, d.userId)} · demande à {formatHeure(d.requestedAt)}</span>
                         {stats.has(d.userId) && (
                           <span className="text-sm text-sauge">{resumeStats(stats.get(d.userId)!)}</span>
                         )}

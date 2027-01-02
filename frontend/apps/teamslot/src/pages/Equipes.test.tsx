@@ -45,7 +45,7 @@ describe("Mes équipes", () => {
           goalsAgainst: 5,
         });
       if (route === "GET /api/v1/users")
-        return json([{ id: "joueur", displayName: "Amir" }]);
+        return json([{ id: "joueur", displayName: "Amir", hasPhoto: false }]);
       if (route === "POST /api/v1/teams") {
         appels.push({ path: u.pathname, body: await r.json() });
         cree = true;
@@ -69,10 +69,10 @@ describe("Mes équipes", () => {
     expect(bilan.textContent).toContain("Victoires2");
     expect(bilan.textContent).toContain("Buts contre5");
     await user.type(
-      screen.getByRole("textbox", { name: "Surnom du joueur" }),
+      screen.getByRole("combobox", { name: "Surnom du joueur" }),
       "Ami",
     );
-    await user.click(screen.getByRole("button", { name: "Rechercher" }));
+    await user.click(await screen.findByRole("option", { name: "Amir" }));
     await user.click(
       await screen.findByRole("button", { name: "Inviter Amir" }),
     );
@@ -211,15 +211,15 @@ describe("Rejoindre une équipe et changer de capitaine", () => {
     };
     const appels = serveurEquipes({
       "GET /api/v1/teams": () => json([lions]),
-      "GET /api/v1/users": () => json([{ id: "amir", displayName: "Amir" }]),
+      "GET /api/v1/users": () => json([{ id: "amir", displayName: "Amir", hasPhoto: false }]),
       "POST /api/v1/teams/e1/captain": () => json(lions),
     });
     render(<Equipes />);
     await userEvent.type(
-      await screen.findByRole("textbox", { name: "Surnom du joueur" }),
+      await screen.findByRole("combobox", { name: "Surnom du joueur" }),
       "Ami",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Amir" }));
     await userEvent.click(
       await screen.findByRole("button", { name: "Nommer Amir capitaine" }),
     );
